@@ -226,7 +226,8 @@ import ProjectIcon from './ProjectIcon.vue'
 import FilterItem from './SearchFilterItem.vue'
 import { urls, safeHtml, keySort, safeURI } from '@screenx/core/utils.js'
 import { searchResultHighlight } from './utils'
-import { sortBy, throttle } from 'lodash'
+import sortBy from 'lodash/sortBy'
+import throttle from 'lodash/throttle'
 import TextEllipsis from "@screenx/core/components/TextEllipsis.vue"
 
 const props = defineProps({

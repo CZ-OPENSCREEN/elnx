@@ -9,7 +9,7 @@ import customFilters from "./customFilters.js";
 import {decodeHash, fp2idlist} from "./browse.js";
 import {getSortmap} from "./browseComponent.js";
 // import settings from "/config/settings.js";
-import { isEqual } from "lodash";
+import isEqual from "lodash/isEqual";
 
 export default function(
     cfg, idsPage, queryIds, setIds, getQueryIds,
