@@ -1,8 +1,11 @@
-import requests
 import json
-import re
+import logging
 
-from .utils_service_base import OntologyService, PROXIES
+from screenx import protected_http_client as client
+
+from .utils_service_base import PROXIES, OntologyService
+
+logger = logging.getLogger(__name__)
 
 
 BASE_URL = "https://reactome.org/ContentService/search/query"
@@ -27,24 +30,32 @@ class Reactome(OntologyService):
         }]
 
     def search(self, ontologies, q, children_of=None, idx=0):
-        resp = requests.get(
-            BASE_URL,
-            headers={"Accept": "application/json"},
-            params={
-                "query": q,
-                "species": "Homo sapiens",
-                "types": "Pathway",
-                "rows": 20,
-                "Start row": idx * 20,  # yes, really
-                "cluster": "true",
-                "parserType": "STD",
-            },
-            proxies=PROXIES
-        )
         res = []
         count = 0
-        if resp.status_code == 200:
-            results = resp.json()["results"][0]
+        params = {
+            "query": q,
+            "species": "Homo sapiens",
+            "types": "Pathway",
+            "rows": 20,
+            "Start row": idx * 20,  # yes, really
+            "cluster": "true",
+            "parserType": "STD",
+        }
+        try:
+            resp = client.get(
+                BASE_URL,
+                headers={
+                    "Accept": "application/json",
+                    "User-Agent": (  # pacifier for Cloudflare
+                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                        "(KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36"
+                    )
+                },
+                params=params,
+                proxies=PROXIES
+            )
+
+            results = json.loads(resp)["results"][0]
             count = results["entriesCount"]
             for entry in results["entries"]:
                 res.append({
@@ -55,4 +66,6 @@ class Reactome(OntologyService):
                     "ontology_prefix": "R-HSA",
                     "short_form": entry['id'],
                 })
+        except Exception:
+            logger.exception("Unable to get query from Reactome: %s", json.dumps(params))
         return {"results": res, "count": count}

@@ -1,7 +1,11 @@
-import requests
 import json
+import logging
 
-from .utils_service_base import OntologyService, PROXIES
+from screenx import protected_http_client as client
+
+from .utils_service_base import PROXIES, OntologyService
+
+logger = logging.getLogger(__name__)
 
 
 class Cellosaurus(OntologyService):
@@ -20,15 +24,16 @@ class Cellosaurus(OntologyService):
 
     def search(self, ontologies, q, children_of=None, idx=0):
         BASE_URL = "https://api.cellosaurus.org/search/cell-line"
-        resp = requests.get(
-            BASE_URL,
-            params={"q": q, "rows": "20", "fields": "idsy,ac,sx,ca,ag,ox,sy", "start": idx * 20},
-            headers={"Accept": "application/json"},
-            proxies=PROXIES
-        )
         res = []
-        if resp.status_code == 200:
-            data = json.loads(resp.text)
+        params = {"q": q, "rows": "20", "fields": "idsy,ac,sx,ca,ag,ox,sy", "start": idx * 20}
+        try:
+            resp = client.get(
+                BASE_URL,
+                params=params,
+                headers={"Accept": "application/json"},
+                proxies=PROXIES
+            )
+            data = json.loads(resp)
             for d in data["Cellosaurus"]["cell-line-list"]:
                 clid = None
                 for al in d["accession-list"]:
@@ -64,5 +69,7 @@ class Cellosaurus(OntologyService):
                     "synonym": list(synonym),
                 }
                 res.append(r)
+        except Exception:
+            logger.exception("Failed to get Cellosaurus request - params: %s", json.dumps(params))
 
         return {"results": res}

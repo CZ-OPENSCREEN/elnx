@@ -1,22 +1,12 @@
-import re
 import json
+import re
 
-from django.http import JsonResponse
-from django.db.models import Q
 from django.core.exceptions import MultipleObjectsReturned
-
-# from screenx.views import ScreenxView
+from django.db.models import Q
+from django.http import JsonResponse
 from screenx.utils import browse_model
 
-from . import utils
-from . import models
-# from . import utils_ols
-from . import utils_service
-
-
-# class Test(ScreenxView):
-
-#     app = "ontoTest"
+from . import models, utils, utils_service
 
 
 def list_ontologies(req):

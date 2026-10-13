@@ -1,12 +1,11 @@
+import copy
+import io
 import os
 import pickle
-import copy
 import re
 import sys
-import io
 from urllib import parse
 
-from django.apps import apps
 from django.conf import settings
 from django.utils.safestring import mark_safe
 
@@ -16,8 +15,9 @@ stde = sys.stderr  # hide slow parser warning, Ain't nobody got time for that
 sio = io.StringIO()
 sys.stderr = sio
 try:
-    from owlready2 import World, Thing
-    from owlready2.class_construct import Restriction, _restriction_type_2_label as RT2LABEL
+    from owlready2 import Thing, World
+    from owlready2.class_construct import Restriction
+    from owlready2.class_construct import _restriction_type_2_label as RT2LABEL
     from owlready2.entity import ThingClass
 except Exception:
     sys.stderr = stde
@@ -40,8 +40,7 @@ if not os.path.exists(ontology_dir):
 
 
 def get_ontologies(suppress_errors=False):
-    # for name, o in apps.get_app_config("ontology").ontologies.items():
-    for name, o in getattr(settings, "ONTOLOGIES", {}).items():
+    for name in getattr(settings, "ONTOLOGIES", {}):
         try:
             yield get_ontology(name)
         except Exception as e:
@@ -51,8 +50,6 @@ def get_ontologies(suppress_errors=False):
 
 
 def get_ontology(name):
-    # app_cfg = apps.get_app_config("ontology")
-    # ont = app_cfg.ontologies[name]
     ont = getattr(settings, "ONTOLOGIES", {}).get(name)
     if name not in ONTOLOGIES:
         if ont["file"].lower().startswith("http"):
@@ -102,15 +99,13 @@ def load_ontology(name, filepath, construct_subclass=False):
     if not os.path.exists(filepath) and not filepath.lower().startswith("http"):
         raise Exception("Ontology file '{}' does not exist".format(filepath))
 
-    # app_cfg = apps.get_app_config("ontology")
 
-    # cache_dir = os.path.join(app_cfg.path, "ontologies", "cache")
     cache_dir = os.path.join(ontology_dir, "cache")
     if not os.path.exists(cache_dir):
         os.mkdir(cache_dir)
 
     # Make separate world for each ontology. Caused some problems when all were in one
-    world = World(filename=os.path.join(cache_dir, "{}.sqlite".format(name)), exclusive=False)
+    world = World(filename=os.path.join(cache_dir, f"{name}.sqlite"), exclusive=False)
 
     # if ontology is not loaded, get if from file
     if not world.ontologies:
@@ -119,7 +114,7 @@ def load_ontology(name, filepath, construct_subclass=False):
         world.save()
 
     # also cache root(s) to improve performance
-    cache_filepath = os.path.join(cache_dir, "{}_cache.pickle".format(name))
+    cache_filepath = os.path.join(cache_dir, f"{name}_cache.pickle")
     world._construct_subclass = construct_subclass
     if not os.path.exists(cache_filepath):
         cache = {
@@ -139,7 +134,7 @@ def get_class(ontology, c):
     if res is None:
         res = ontology.search_one(id=c)
     if res is None:
-        raise Exception("Class '{}' not found".format(c))
+        raise Exception(f"Class '{c}' not found")
     return res
 
 
@@ -205,7 +200,7 @@ def get_descendants(node):
 
     @node - OwlreadyNode
     """
-    res = set([node])
+    res = {node}
 
     def walk(n):
         for ch in get_children(n):
@@ -240,11 +235,10 @@ def get_parents(node):
         elif isinstance(p, ThingClass):
             # scres.append(("class", p))
             res.append(("class", p))
-        if csc:
-            if isinstance(p, Restriction):
-                if csc is True or RT2LABEL.get(p.type) in csc:
-                    pval = p.value
-                    res.append((p.property.label.first(), pval))
+        if csc and isinstance(p, Restriction):
+            # if csc is True or RT2LABEL.get(p.type) in csc:
+            pval = p.value
+            res.append((p.property.label.first(), pval))
     return res
 
 
@@ -252,18 +246,16 @@ def get_children(node):
     """
     @node - OwlreadyNode
     """
-    res = []
     csc = node.namespace.world._construct_subclass
-    for subclass in node.subclasses():
-        res.append(subclass)
+    res = [*node.subclasses()]
     if csc:
         for construct in node.constructs():
             if all([
                 isinstance(construct, Restriction),
                 (csc is True or RT2LABEL.get(construct.type) in csc)
             ]):
-                for sc in construct.subclasses():
-                    res.append(sc)
+
+                res.extend([*construct.subclasses()])
     return res
 
 
@@ -498,11 +490,11 @@ def serialize_term(ontology_name, node_id):
     res_u = {}
     for attr in ["label", "definition"]:
         # print(attr, ont_cfg)
-        if attr in props and props[attr]:
+        if props.get(attr):
             res_u[attr] = props.pop(attr)[0]
         elif attr in ont_cfg:
             for alt_attr in ont_cfg[attr]:
-                if alt_attr in props and props[alt_attr]:
+                if props.get(alt_attr):
                     res_u[attr] = str(props.pop(alt_attr)[0])
                     break
 

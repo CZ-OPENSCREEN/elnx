@@ -1,9 +1,11 @@
-import requests
-import json
+import logging
 import re
 
-from .utils_service_base import OntologyService, PROXIES
+from screenx import protected_http_client as client
 
+from .utils_service_base import PROXIES, OntologyService
+
+logger = logging.getLogger(__name__)
 
 class KEGG(OntologyService):
 
@@ -25,13 +27,13 @@ class KEGG(OntologyService):
     def search(self, ontologies, q, children_of=None, idx=0):
         BASE_URL = "https://rest.kegg.jp/find/path/"
         mq = '+'.join(re.split(r'\s+', q))
-        resp = requests.get(
-            f"{BASE_URL}/{mq}",
-            headers={"Accept": "application/json"},
-            proxies=PROXIES
-        )
-        if resp.status_code == 200:
-            res = []
+        res = []
+        try:
+            resp = client.get(
+                f"{BASE_URL}/{mq}",
+                headers={"Accept": "application/json"},
+                proxies=PROXIES
+            )
             id_pattern = re.compile(r"path:map(\d+)")
             for line in resp.text.split("\n")[idx * 20:idx * 20 + 20]:
                 if line:
@@ -45,4 +47,6 @@ class KEGG(OntologyService):
                         "ontology_name": "kegg",
                         "ontology_prefix": "KEGG",
                     })
+        except Exception:
+            logger.exception("Could not get KEGG terms: %s:", q)
         return {"results": res}

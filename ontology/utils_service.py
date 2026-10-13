@@ -29,7 +29,7 @@ def search_terms(ontology, q, children_of=None, idx=0):
         children_of = [children_of]
     try:
         idx = int(idx)
-    except Exception:
+    except ValueError, TypeError:
         idx = 0
     onts = ontology.split(",")
 
@@ -45,9 +45,10 @@ def search_terms(ontology, q, children_of=None, idx=0):
     if not svc2onts and not OntologyCache.objects.all().count():
         cache_ols()
         svc2onts = get_svc2onts(onts)
-
     res = []
+    print(svc2onts)
     for service in services:
+        print(service.name, svc2onts.keys())
         if service.name in svc2onts:
             res.extend(service.search(onts, q, children_of, idx)["results"])
     return {"results": res}

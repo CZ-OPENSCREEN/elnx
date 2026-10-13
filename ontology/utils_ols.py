@@ -1,12 +1,13 @@
 import json
+import logging
 import os
-# import re
-from urllib import parse
 
-import requests
+# import requests
+from screenx import protected_http_client as client
 
-from .utils_service_base import OntologyService, PROXIES
+from .utils_service_base import PROXIES, OntologyService
 
+logger = logging.getLogger(__name__)
 
 BASE_URL = "http://www.ebi.ac.uk/ols4/api/"
 
@@ -24,7 +25,7 @@ def get_params(page=0, size=20):
 
 def get_root(ontology):
     url = os.path.join(BASE_URL, "ontologies", ontology, "terms", "roots")
-    req = requests.get(url, params=get_params(), proxies=PROXIES)
+    req = client.get(url, params=get_params(), proxies=PROXIES)
     resp = json.loads(req.text)
     terms = resp["_embedded"]["terms"]
     res = []
@@ -62,34 +63,39 @@ def search_term(ontology, q, children_of=None, idx=0):
         #     parse.quote_plus(ch) for ch in children_of
         # ])
 
-    resp = requests.get(
-        url, params=params, headers={"Accept": "application/json"},
-        proxies=PROXIES
-    )
-    if resp.status_code == 200:
-        res = json.loads(resp.text)
+    try:
+        resp = client.get(
+            url, params=params, headers={"Accept": "application/json"},
+            proxies=PROXIES
+        )
+        res = json.loads(resp)
 
         return {
             "results": res["response"]["docs"],
             "count": res["response"]["numFound"],
             "q": res["responseHeader"]["params"]["q"]
         }
+    except Exception:
+        logger.exception("Cound not search term '%s' from ontology %s", ontology, q)
+    return None
 
 
-def get_term(ontology, iri=None):
-    url = os.path.join(
-        BASE_URL, "ontologies", ontology, "terms",
-        parse.quote(parse.quote_plus(
-            "http://www.bioassayontology.org/bao#BAO_0140011"
-        ))  # WTF?
-    )
-    resp = requests.get(
-        url, headers={"Accept": "application/json"}, proxies=PROXIES
-    )
-    res = None
-    if resp.status_code == 200:
-        res = json.loads(resp.text)
-    return res
+# def get_term(ontology, iri=None):
+#     url = os.path.join(
+#         BASE_URL, "ontologies", ontology, "terms",
+#         parse.quote(parse.quote_plus(
+#             "http://www.bioassayontology.org/bao#BAO_0140011"
+#         ))  # WTF?
+#     )
+#     res = None
+#     try:
+#         resp = client.get(
+#             url, headers={"Accept": "application/json"}, proxies=PROXIES
+#         )
+#         res = json.loads(resp)
+#     except Exception:
+#         logger.exception("Could not get term %s from ontology %s", iri, ontology)
+#     return res
     # if node_id is None:
     #     return get_root()
     # else:
@@ -114,15 +120,16 @@ def get_ontology(name):
         BASE_URL, "ontologies", name,
     )
 
-    resp = requests.get(
-        url, headers={"Accept": "application/json"},
-        proxies=PROXIES
-    )
     res = None
-    if resp.status_code == 200:
-        res = json.loads(resp.text)
+    try:
+        resp = client.get(
+            url, headers={"Accept": "application/json"},
+            proxies=PROXIES
+        )
+        res = json.loads(resp)
+    except Exception:
+        logger.exception("Failed to get ontology %s, url: %s", name, url)
     return res
-
 
 class OLS(OntologyService):
 
@@ -142,15 +149,18 @@ class OLS(OntologyService):
         }
 
         def get_page(page=0):
-            resp = requests.get(
-                url,
-                params={**params, "page": page},
-                headers={"Accept": "application/json"},
-                proxies=PROXIES
-            )
-            if resp.status_code == 200:
-                return json.loads(resp.text)
-            raise Exception("Bad response")
+            pd = {**params, "page": page}
+            try:
+                resp = client.get(
+                    url,
+                    params=pd,
+                    headers={"Accept": "application/json"},
+                    proxies=PROXIES
+                )
+                return json.loads(resp)
+            except Exception:
+                logger.exception("Failed to get ontology result page: url: %s, params %s", url, json.dumps(pd))
+                raise Exception("Bad response")
 
         def process_page(page):
             # buff = []
