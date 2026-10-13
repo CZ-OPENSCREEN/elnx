@@ -44,9 +44,9 @@ def search_terms(ontology, q, children_of=None, idx=0):
         cache_ols()
         svc2onts = get_svc2onts(onts)
     res = []
-    print(svc2onts)
     for service in services:
-        print(service.name, svc2onts.keys())
         if service.name in svc2onts:
-            res.extend(service.search(onts, q, children_of, idx)["results"])
+            res.extend(
+                (service.search(onts, q, children_of, idx) or {}).get("results") or []
+            )
     return {"results": res}

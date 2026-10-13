@@ -57,19 +57,17 @@ def search_term(ontology, q, children_of=None, idx=0):
             "short_form,description,id,label,obo_id,synonym"
         )
     }
+    pt = [(k, v) for k,v in params.items()]
     if children_of:
-        params["childrenOf"] = children_of
-        # ",".join([
-        #     parse.quote_plus(ch) for ch in children_of
-        # ])
+        for ch in children_of:
+            pt.append(("childrenOf", ch))
 
     try:
         resp = client.get(
-            url, params=params, headers={"Accept": "application/json"},
+            url, params=pt, headers={"Accept": "application/json"},
             proxies=PROXIES
         )
         res = json.loads(resp)
-
         return {
             "results": res["response"]["docs"],
             "count": res["response"]["numFound"],
