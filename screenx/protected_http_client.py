@@ -7,7 +7,7 @@ from io import BytesIO
 import pycurl
 from django.conf import settings
 from urllib.parse import urlencode
-from typing import Literal
+from typing import Literal, get_args
 import json
 
 logger = logging.getLogger(__name__)
@@ -106,13 +106,13 @@ def _opensocket(curl, purpose, curl_address):
     return s
 
 
-allowed_methods = {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"}
+allowed_methods = Literal["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"]
 
 
 def _prepare(
     url, force_tls=True, proxies: dict | None = None,
     params: dict | None = None, headers: dict | None = None,
-    method: Literal[*allowed_methods] | None = None,
+    method: allowed_methods | None = None,
     params_encode: Literal["urlencode", "multipart", "json"] = "urlencode"
 ):
     buffer = BytesIO()
@@ -134,8 +134,8 @@ def _prepare(
             if pval:
                 c.setopt(pycurl.PROXY, pval)
 
-    if method:
-        assert method in allowed_methods
+    if method is not None:
+        assert method in get_args(allowed_methods)
         c.setopt(pycurl.CUSTOMREQUEST, method)
     if params:
         if method is None or method == "GET":
