@@ -1,15 +1,13 @@
 # import re
 from collections import defaultdict
+
 # import os
-
 # from django.db.models import Q
-
 from .models import OntologyCache
-from .utils_ols import OLS
 from .utils_cellosaurus import Cellosaurus
 from .utils_kegg import KEGG
+from .utils_ols import OLS
 from .utils_reactome import Reactome
-
 
 services = [OLS(), Cellosaurus(), KEGG(), Reactome()]
 
@@ -29,7 +27,7 @@ def search_terms(ontology, q, children_of=None, idx=0):
         children_of = [children_of]
     try:
         idx = int(idx)
-    except ValueError, TypeError:
+    except (ValueError, TypeError):
         idx = 0
     onts = ontology.split(",")
 
