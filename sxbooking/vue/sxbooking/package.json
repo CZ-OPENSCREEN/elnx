@@ -1,4 +1,7 @@
 {
   "name": "@screenx/sxbooking",
-  "version": "1.0.0"
+  "version": "1.0.0",
+  "dependencies": {
+    "@quasar/quasar-ui-qcalendar": "^5.3.0"
+  }
 }

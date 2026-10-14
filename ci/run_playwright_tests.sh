@@ -2,8 +2,10 @@
 
 set -euo pipefail
 
+export DJANGO_SETTINGS_MODULE=ci.settings_local_ci
+uv run ./manage.py link_frontend
 
-pushd frontend
+pushd screenx/frontend
     echo -e "\e[0Ksection_start:$(date +%s):section_npm_install[collapsed=true]\r\e[0KNPM install"
     if ! npm ci; then
         npm ci --verbose || true
@@ -19,13 +21,13 @@ pushd frontend
 popd
 
 
-export DJANGO_SETTINGS_MODULE=ci.settings_local_ci
 export BASE_URL=http://localhost:8000
 
 echo -e "\e[0Ksection_start:$(date +%s):section_uitest_db_init[collapsed=true]\r\e[0KUI test database init"
 
 psql -h host.containers.internal -p 5432 -U postgres -c "create database screenx_ci;"
 # psql -h host.containers.internal -p 5432 -U postgres -d screenx_ci -c "create extension rdkit; create extension unaccent;"
+
 
 uv run ./manage.py init_test_db
 uv run ./manage.py collectstatic --noinput

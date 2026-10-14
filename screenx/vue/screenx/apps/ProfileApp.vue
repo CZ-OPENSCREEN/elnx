@@ -14,7 +14,11 @@
                         <q-tab :name="`hook-${ht.name}`"
                             v-if="!ht.hide_if_empty || ((hookInit[ht.component] || []).length)"
                             :icon="ht.icon || null" :label="ht.label"
-                        />
+                        >
+                            <q-spinner v-if="hookLoading[ht.component]"
+                                color="primary" size="1rem" class="q-ml-sm"
+                            />
+                        </q-tab>
                     </template>
                 </q-tabs>
                 <!-- <div class="sx-title fs-12 q-pb-xs">
@@ -94,7 +98,10 @@
                         </q-card>
                     </q-tab-panel>
                     <q-tab-panel :name="`hook-${h.name}`" :key="`hook-${h.name}`" v-for="h in hooks.tab" class="q-px-xs">
-                        <component :is="hookComponents[h.component]" :data="hookInit[h.component]" />
+                        <div v-if="hookLoading[h.component]" class="flex justify-center items-center q-py-xl">
+                            <q-spinner color="primary" size="2.5rem" />
+                        </div>
+                        <component v-else :is="hookComponents[h.component]" :data="hookInit[h.component]" />
                     </q-tab-panel>
                 </q-tab-panels>
             </div>
@@ -127,17 +134,19 @@
 <script>
     import {ref, computed, toRefs, inject, defineAsyncComponent, reactive} from "vue";
 
-    import initData from "../initData.js";
-    import {urls, hasKey} from "../utils.js";
+    import {processGlobImport} from "../utils.js";
 
     import ProfileForm from "../components/forms/ProfileForm.vue";
     import GroupSettings from "../components/forms/GroupSettings.vue";
     import CustomSettings from "../components/forms/CustomSettings.vue";
+
+    const hookModules = processGlobImport(/\/packages\/(\w+)\/hooks\/(\w+)\.vue/, import.meta.glob("/packages/*/hooks/*.vue"));
+
     export default {
         components: {
           ProfileForm, GroupSettings, CustomSettings
         },
-        props: ["deviceBooking", "notifications", "settings", "hooks"],
+        props: ["notifications", "settings", "hooks"],
         setup(props){
 
             const {notifications: notif, settings, hooks} = toRefs(props);
@@ -162,30 +171,39 @@
             });
 
             const user = inject("user");
-            // const groups = computed(function(){
-            //     const res = [];
-            //     for(const g of user.groups){
-            //         if(g.head){
-            //             res.push(g);
-            //         }
-            //     }
-            //     return res;
-            // });
 
             const userSettings = ref({...settings.value});
 
             const hookComponents = {};
-            // const hookComponents = {main: [], tabs: []};
             const hookInit = reactive({});
+            // hookLoading: init data not loaded yet — the tab (once visible)
+            // shows a spinner and its panel shows a loading placeholder.
+            const hookLoading = reactive({});
             for(const ht of Object.values(hooks.value)){
                 for(const h of ht){
-                    const ip = import(`@screenx/${h.module}/hooks/${h.component}`);
+                    const ip = hookModules[h.module][h.component]();
                     if(h.init_data){
                         hookInit[h.component] = [];
+                        hookLoading[h.component] = true;
                         (async function(promise, hook){
-                            const r = await promise;
-                            if(r.getData){
-                                hookInit[hook.component] = await r.getData();
+                            try{
+                                const r = await promise;
+                                // The module may export a getMeta() pre-check
+                                // resolving tab visibility from a cheap payload
+                                // (with .length) long before the heavy getData()
+                                // finishes — the tab shows up early (with a
+                                // spinner) without ever flickering for hooks
+                                // that end up hidden.
+                                if(hook.hide_if_empty && r.getMeta){
+                                    const meta = await r.getMeta();
+                                    if(!meta || !meta.length) return;
+                                    hookInit[hook.component] = meta;
+                                }
+                                if(r.getData){
+                                    hookInit[hook.component] = await r.getData();
+                                }
+                            } finally {
+                                hookLoading[hook.component] = false;
                             }
                         })(ip, h)
                     }
@@ -197,7 +215,8 @@
 
             return{
                 notifications, notifLabels, extraData, tab, /*groups,*/ userSettings,
-                settingsRef, user, hookComponents, hookInit
+                settingsRef, user, hookComponents, hookInit,
+                hookLoading
             }
         }
     }

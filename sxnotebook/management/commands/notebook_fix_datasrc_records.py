@@ -1,4 +1,4 @@
-from diff_match_patch import diff_match_patch
+from diff_match_patch import diff_match_patch  # pyrefly: ignore[implicit-reexport]
 
 from django.core.management.base import BaseCommand
 from django.db.transaction import atomic

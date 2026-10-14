@@ -11,7 +11,7 @@ from typing import Iterable, NamedTuple, Any
 import uuid
 import datetime
 
-from diff_match_patch import diff_match_patch
+from diff_match_patch import diff_match_patch  # pyrefly: ignore[implicit-reexport]
 from collections import defaultdict, OrderedDict
 from html_diff import diff as html_diff
 
@@ -169,13 +169,14 @@ class NotebookBrowse(ProjectBrowse):
     def browse_cfg(self):
         ret = super().browse_cfg()
         ret["recordLockDuration"] = settings.NOTEBOOK_RECORD_LOCK_DURATION
+        ret["module"] = "sxnotebook"
         return ret
 
 
 def project_summary(project_id: int):
     return {
         "summary": collection_summary(project_id).get(None),
-        "has_concept": has_concept(project_id)[None],
+        "has_concept": has_concept(project_id).get(None, (False, False)),
     }
 
 
@@ -410,8 +411,11 @@ class NotebookView(ScreenxView, MetadataEditBase):
                 rec = models.Record.objects.get(pk=kwargs["record"])
                 if rec.user != req.user or rec.project:
                     raise PermissionDenied()
-                rec.recordversion_set.all().delete()
-                rec.delete()
+                if data.get("revision", False):
+                    rec.recordversion_set.filter(concept=True).delete()
+                else:
+                    rec.recordversion_set.all().delete()
+                    rec.delete()
             else:
                 rec = None
                 if "record" in kwargs:

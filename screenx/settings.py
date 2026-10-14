@@ -54,7 +54,8 @@ INSTALLED_APPS = [
     'drf_spectacular',
     'drf_spectacular_sidecar',
     'sxmetadata.apps.SxmetadataConfig',
-    'webpack_loader',
+    # 'webpack_loader',
+    'django_vite',
     'taggit',
     'sxassay.apps.AssayConfig',
     'sxcm.apps.CompoundManagementConfig',
@@ -72,7 +73,6 @@ INSTALLED_APPS = [
     'rest_framework.authtoken',
     'django_filters',
     # 'ontodemo',
-    # 'screenx_migrate',
     'ModelTracker',
     # 'sxczos',
     # 'sxinventory'
@@ -99,7 +99,7 @@ MIDDLEWARE = [
 
 SECURE_CSP = {
     # prevents sandboxed iframe in RecordFile.vue from sending data elsewhere by navigation
-    "child-src": "'self'",
+    "frame-src": "'self'",
 }
 
 X_FRAME_OPTIONS = "SAMEORIGIN"
@@ -258,21 +258,6 @@ TAGGIT_TAGS_FROM_STRING = 'screenx.utils.comma_splitter'
 
 SXCM_SAMPLE_MODEL = "sxcm.Sample"
 
-WEBPACK_LOADER = {
-    'DEFAULT': {
-        'CACHE': not DEBUG,
-        'BUNDLE_DIR_NAME': 'vue/',  # must end with slash
-        # 'STATS_FILE': os.path.join(VUE_FRONTEND_DIR, 'webpack-stats.json'),
-        'STATS_FILE': os.path.join(
-            BASE_DIR, "webpack-stats.json"
-        ),
-        'POLL_INTERVAL': 0.5,
-        'TIMEOUT': None,
-        'IGNORE': [r'.+\.hot-update.js', r'.+\.map'],
-        'LOADER_CLASS': 'webpack_loader.loader.WebpackLoader',
-    }
-}
-
 # this dict will be filled in app configs
 # SCREENX_IMPORT = []
 
@@ -296,10 +281,10 @@ HTML_HEAD = [
         "tag": "link", "href": "screenx/favicon/favicon-16x16.png",
         "attrs": {"rel": "icon", "type": "image/png", "sizes": "16x16"}
     },
-    {
-        "tag": "link", "href": "screenx/favicon/site.webmanifest",
-        "attrs": {"rel": "manifest"}
-    },
+    # {
+    #     "tag": "link", "href": "screenx/favicon/site.webmanifest",
+    #     "attrs": {"rel": "manifest"}
+    # },
     {
         "tag": "link", "href": "screenx/favicon/safari-pinned-tab.svg",
         "attrs": {"rel": "mask-icon", "color": "#5bbad5"}
@@ -335,7 +320,7 @@ MINIPAINT_URL = "https://github.com/viliusle/miniPaint/archive/refs/tags/v4.14.2
 
 STATIC_ROOT = os.path.join(BASE_DIR, "static")
 
-STATICFILES_DIRS = [os.path.join(BASE_DIR, "static_external")]
+STATICFILES_DIRS = [os.path.join(BASE_DIR, "static_external"), BASE_DIR / "assets"]
 
 PEOPLE_BOOKING_FILTER_USERGROUP = True
 

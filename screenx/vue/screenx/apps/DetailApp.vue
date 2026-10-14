@@ -1,9 +1,9 @@
 <template>
-    <screenx-template>
+    <screenx-template v-if="components">
         <template #page>
             <div class="flex flex-center">
                 <component
-                    :is="detailComponent" v-bind="$attrs"
+                    :is="components.detail" v-bind="$attrs"
                     :object="objectLoc" :cfg="cfg"
                     @refresh-object="refreshObject"
                     @edit="edit"
@@ -11,10 +11,10 @@
                     <template #actions>
                         <div class="flex justify-end">
                             <component
-                                :is="actionsComponent" :object="objectLoc" :cfg="cfg" type="detail" class="q-mr-xs"
+                                :is="components.actions" :object="objectLoc" :cfg="cfg" type="detail" class="q-mr-xs"
                                 no-expand force-redirect @tag-edit="editTags=true" @refresh-object="refreshObject"
                             />
-                            <component :is="exportComponent" :cfg="cfg" :ids="[objectLoc.pk]" :object="objectLoc"></component>
+                            <component :is="components.export" :cfg="cfg" :ids="[objectLoc.pk]" :object="objectLoc"></component>
                         </div>
                     </template>
                 </component>
@@ -27,13 +27,13 @@
 </template>
 
 <script>
-    import {ref, toRefs} from "vue";
+    import {ref, toRefs, shallowRef} from "vue";
 
     import {getInstance as getBrowse} from "../config/browse.js";
     import BrowseExport from "../components/BrowseExport.vue";
     import TagEditDialog from "../components/TagEditDialog.vue";
     import initData from "../initData.js";
-    
+
     export default {
         components: {
             // ScreenxTemplate,
@@ -51,16 +51,20 @@
                 objectLoc.value = id.object;
             }
 
-            const bcfg = getBrowse(cfg.value);
-            const detailComponent = bcfg.getComponent("detail");
-            const actionsComponent = bcfg.getComponent("objectActions");
-            const exportComponent = bcfg.getComponent("export");
+            const components = shallowRef(null);
+            getBrowse(cfg.value).then(bcfg=>{
+                components.value = {
+                    detail: bcfg.getComponent("detail"),
+                    actions: bcfg.getComponent("objectActions"),
+                    export: bcfg.getComponent("export"),
+                };
+            });
 
             function edit(){
                 window.location = cfg.value.urls.edit.replace('0000', object.value[cfg.value.table.idCol.field]);
             }
 
-            return {objectLoc, editTags, refreshObject, detailComponent, actionsComponent, exportComponent, edit};
+            return {objectLoc, editTags, refreshObject, edit, components};
         }
-    };    
+    };
 </script>

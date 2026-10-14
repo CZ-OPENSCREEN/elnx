@@ -87,7 +87,7 @@
     import {checkConceptCore} from "../composables/notebook.js";
 
     // side-steps circular import
-    const RecordForm = defineAsyncComponent(()=>import("./RecordForm"));
+    const RecordForm = defineAsyncComponent(()=>import("./RecordForm.vue"));
     export default {
         components: {RecordForm, DialogHeader, RecordWrapper},
         inheritAttrs: false,
@@ -145,7 +145,7 @@
                     r.color = color;
                 }
                 _templates.value = res;
-                
+
             }
             const _templates = ref([])
             const revision = ref(null);
@@ -213,7 +213,7 @@
             }
             checkConcept(null, false, null).then(function(c){
                 if(c && c.result){
-                    newConcept.value = true;    
+                    newConcept.value = true;
                 }
                 else{
                     newConcept.value = false;
@@ -236,6 +236,7 @@
                     );
                     getTemplates();
                     Notify.create({
+                        type: "positive",
                         message: `Template ${t.latest.label} deleted`,
                     })
                 });

@@ -56,6 +56,7 @@
                             <q-input
                                 type="number" v-model.number="scope.value" @keyup.enter="scope.set"
                                 label="Page" min="1" :max="pages" step="1" autofocus
+                                @focus="input=>input.target.select()"
                             />
                         </q-popup-edit>
                     </div>
@@ -374,7 +375,7 @@
     import PrefilterSelect from './browse/PrefilterSelect.vue'
     import main from "./browse/composables/main.js";
     import {useFilterList} from "./browse/composables/filterList.js";
-    import {getHookMap} from "@screenx/core/components/browse/utils.js";
+    import {getHookMap} from "../components/browse/utils.js";
 
     export default {
         components: {
@@ -397,14 +398,14 @@
             embedded: {
                 type: Boolean,
                 default: false,
-            }
+            },
+            browseObject: Object,
             // BaseTemplate: Object,
             // module: Object,
         },
         setup(props){
-            const {cfg, module: mdl, actionsLinks, noHash} = toRefs(props);
+          const {cfg, module: mdl, actionsLinks, noHash, browseObject} = toRefs(props);
           provide("browseCfg", cfg);
-            console.log(cfg.value)
             const table = ref(cfg.value.table.default);
             const {
                 page, onPage, recFirst, recLast, pages, idsPage, setIds, getQueryIds,
@@ -440,19 +441,20 @@
 
             const sortBy = ref(null); // filter that is used for sorting, must contain 'sortMap' key
 
-            const bcfg = getBrowse(cfg.value);
-            const RowComponent = bcfg.getComponent('row');
-            const BrowseActions = bcfg.getComponent('actions');
-            const ObjectActions = bcfg.getComponent('objectActions');
-            const ExportComponent = bcfg.getComponent('export');
-            const DetailComponent = bcfg.getComponent('detail');
-            const EditComponent = bcfg.getComponent('edit');
-            const TopLeftComponent = bcfg.getComponent('topLeft');
-            const TopRightComponent = bcfg.getComponent('topRight');
-            const AfterFiltersComponent = bcfg.getComponent('afterFilters');
-            const StatisticComponent =  bcfg.getComponent('statistics');
-            const UnderFilters = bcfg.getComponent('underFilters');
-            const AppendFilters = bcfg.getComponent('appendFilters');
+            // const bcfg = getBrowse(cfg.value);
+            // console.log(bcfg);
+            const RowComponent = browseObject.value.getComponent('row');
+            const BrowseActions = browseObject.value.getComponent('actions');
+            const ObjectActions = browseObject.value.getComponent('objectActions');
+            const ExportComponent = browseObject.value.getComponent('export');
+            const DetailComponent = browseObject.value.getComponent('detail');
+            const EditComponent = browseObject.value.getComponent('edit');
+            const TopLeftComponent = browseObject.value.getComponent('topLeft');
+            const TopRightComponent = browseObject.value.getComponent('topRight');
+            const AfterFiltersComponent = browseObject.value.getComponent('afterFilters');
+            const StatisticComponent =  browseObject.value.getComponent('statistics');
+            const UnderFilters = browseObject.value.getComponent('underFilters');
+            const AppendFilters = browseObject.value.getComponent('appendFilters');
 
             const tableCells = {};
             const hookComps = getHookMap(cfg.value, "browseTable");
@@ -461,7 +463,7 @@
             }
             for(const f of cfg.value.table.fields){
                 if(f.component){
-                    tableCells[f.name] = bcfg.getTableCol(f.component);
+                    tableCells[f.name] = browseObject.value.getTableCol(f.component);
                 }
             }
 
@@ -497,7 +499,7 @@
             const browseMain = main(
                 cfg, idsPage, queryIds, setIds, getQueryIds,
                 sortBy, sortMap, sortOrder, eh, filtersChanged, evalPrefilters,
-                filtersComp, actionsLinks, prefiltersOptions, bcfg, page, onPage,
+                filtersComp, actionsLinks, prefiltersOptions, browseObject.value, page, onPage,
                 filterList, customFilterList
             );
 
@@ -577,15 +579,15 @@
 
             return {
                 page, onPage, recFirst, recLast, pages, idsPage, setIds, getQueryIds,
-                queryIds, sortMap, sortOrder, filters, records, headerHeight,
+                queryIds, sortMap, sortOrder, records, headerHeight,
                 filtersChanged, prefiltersModel, prefiltersOptions,
                 sortBy, eh, hashValue, table, RowComponent, ObjectActions, ExportComponent, BrowseActions,
                 TopLeftComponent, TopRightComponent, AfterFiltersComponent, StatisticComponent, UnderFilters,
-                browseCfg: bcfg, tableCells, statsOn, statsEnabled, ids,
+                browseCfg: browseObject, tableCells, statsOn, statsEnabled, ids,
                 DetailComponent, EditComponent, onPageNV, onPageChoices, onPageFilter,
                 filtersComp, filters, filterList, customFilterList, hasFilters,
                 ...browseMain, tableColsHooks, //, tileHooks
-                templateComponents: bcfg.getTemplateComponents(), customFilterProps: bcfg.customFilterProps,
+                templateComponents: browseObject.value.getTemplateComponents(), customFilterProps: browseObject.value.customFilterProps,
                 AppendFilters, stdFilters,
                 user: inject("user"),
             }

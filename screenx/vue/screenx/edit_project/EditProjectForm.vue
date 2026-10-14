@@ -10,7 +10,7 @@
                     <span v-if="objectId">Edit {{data.name}}</span>
                     <span v-else>Create project {{ siteTitle == 'ELNX' ? 'notebook' : ''}}</span>
                 </div>
-                
+
                 <div class="sx-buttons">
                     <q-btn color="sx-red" @click="$emit('cancel')">
                         <i class="fs-15 fas fa-times-circle"></i>
@@ -26,7 +26,7 @@
                     </q-btn>
                 </div>
             </div>
-            
+
             <div class="sx-form-section q-mt-sm">
                 <div class="d-grid grid-md-col-2 grid-gap-15">
                     <q-input v-bind="fields.name" class="col"></q-input>
@@ -102,7 +102,7 @@
                         Roles
                     </div>
                 </div>
-                
+
                 <div class="sx-form-section">
                     <django-form-set :errors="rErrors" :form="rolesForm" :data="rData">
                         <template #form="{formCfg, data, index}">
@@ -144,11 +144,11 @@
                             </div>
                         </template>
                     </django-form-set>
-                
+
                     <q-btn icon="fa fa-plus" color="accent" @click="addEmptyRole()" class="q-mt-md">
                         <q-tooltip>Add role</q-tooltip>
                     </q-btn>
-                
+
                 </div>
             </div>
 
@@ -197,16 +197,18 @@
     import {ref, toRefs, onMounted, inject, watchEffect, computed} from "vue";
     import {Dialog} from "quasar";
     import {form as frm, formsetValues, DjangoFormSet} from "@maddogcz/djangoforms";
-    
-    import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete.vue";
-    import RemoveForm from "@screenx/core/components/forms/RemoveForm.vue";
-    import AttachmentManager from "@screenx/core/components/AttachmentManager.vue";
-    import {editFormSubmit} from "@screenx/core/components/forms/composables.js";
-    import {urls, keySort, safeHtml} from "@screenx/core/utils.js";
-    import unloadCheck from "@screenx/core/unload";
+
+    import ModelAutocomplete from "../components/forms/ModelAutocomplete.vue";
+    import RemoveForm from "../components/forms/RemoveForm.vue";
+    import AttachmentManager from "../components/AttachmentManager.vue";
+    import {editFormSubmit} from "../components/forms/composables.js";
+    import {urls, keySort, safeHtml} from "../utils.js";
+    import unloadCheck from "../unload";
     import MetadataEditBlock from "@screenx/sxmetadata/components/MetadataEditBlock.vue";
 
     import TagWidget from "../components/forms/TagWidget.vue";
+
+    import icon from "@screenx/core/assets/img/icons/project_icon.svg";
 
     export default {
         components: {
@@ -352,9 +354,9 @@
             const usergroupOptionSort = keySort(function(ug){
                 return [ugSet.has(ug.value) ? 0 : 1, ug.label];
             });
-            
+
             return {
-                icon: require("@screenx/core/assets/img/icons/project_icon.svg"),
+                icon,
 
                 fields, data, errors, fieldType, htmlForm,
 

@@ -7,13 +7,11 @@ from collections import defaultdict
 from typing import TypedDict, Annotated, NotRequired, Literal
 
 import pyotp
-from django.apps import apps
 
 from django.conf import settings
 from django.contrib.auth import (
     _get_backends,  # noqa: PLC2701  # type: ignore
     authenticate,
-    get_user_model,
     login,
     logout,
 )
@@ -41,6 +39,7 @@ from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from django.views.decorators.http import require_http_methods
+from django_registration.backends.activation.forms import ActivationForm
 from django_registration.backends.activation.views import ActivationView
 from django_registration.backends.activation.views import RegistrationView as BaseRegistrationView
 
@@ -55,13 +54,13 @@ from screenx.utils import get_cursor
 # from screenx.api.serializers import ScreenXSerializer
 from . import forms  # , views_cryo
 from . import models as screenx_models
+from .models import User
 from .api.serializers import UserSerializer
 from .base import Browse, ScreenxView
 from .utils_invite import InviteError, UserForm, invite_users
 from .utils_settings import GROUP_SETTINGS, CustomSettings, NotificationSettings
 
 logger = logging.getLogger(__name__)
-User = get_user_model()
 REGISTRATION_SALT = getattr(settings, "REGISTRATION_SALT", "registration")
 
 user_settings = CustomSettings()
@@ -74,22 +73,11 @@ user_notifications.add_setting("project", "Project.created", "Project created")
 user_notifications.add_setting("project", "Project.role", "Project role changed")
 user_notifications.add_setting("project", "Project.status", "Project status changed")
 
-
-# def add_section(section, label):
-#     user_settings.add_section(section, label)
+LOGIN_OPTIONS = []
 
 
-# def add_setting(*args, **kwargs):
-#     user_settings.add_setting(*args, **kwargs)
-
-
-# def add_dynamic_settings(*args, **kwargs):
-#     user_settings.add_dynamic_settings(*args, **kwargs)
-
-
-# USER_SETTINGS_SECTIONS = {
-#     "slack": "Slack notifications"
-# }
+def register_login_option(module, method, label):
+    LOGIN_OPTIONS.append({"module": module, "method": method, "label": label})
 
 
 def slack_name(user):
@@ -106,35 +94,13 @@ def slack_name(user):
 
 user_settings.add_dynamic_setting("slack", slack_name)
 
-user_settings.add_setting(section="zenodo", name="zenodo_access_token", label="Zenodo access token", type=str, default="")
-user_settings.add_setting(section="zenodo", name="zenodo_sand_access_token", label="Sandbox Zenodo access token", type=str, default="")
-
-# if settings.CRYOBASE_CONNECTION:
-#     user_settings.add_section("cryobase", "Cryobase connection")
-
-#     def cryobase(user):
-#         def function(settings):
-#             cryo_settings = settings.get("cryobase")
-#             if cryo_settings and cryo_settings.get("access_token"):
-#                 resp = views_cryo.cryo_connection(cryo_settings, "")
-#                 if resp["status"] != 200:
-#                     views_cryo.refresh_cryobase_tokens(user)
-#                     cryo_settings = user.settings.get("settings", {}).get("cryobase")
-#             if cryo_settings and "code" not in cryo_settings:
-#                 res = {
-#                     "type": "label",
-#                     "label": f"Cryobase Connected",
-#                 }
-#             else:
-#                 url = reverse("obtain_cryobase_token")
-#                 res = {
-#                     "type": "button",
-#                     "label": "Connect Cryobase",
-#                     "href": url
-#                 }
-#             return res
-#         return function
-#     user_settings.add_dynamic_setting("cryobase", cryobase)
+user_settings.add_setting(
+    section="zenodo", name="zenodo_access_token", label="Zenodo access token", type=str, default=""
+)
+user_settings.add_setting(
+    section="zenodo", name="zenodo_sand_access_token", label="Sandbox Zenodo access token",
+    type=str, default=""
+)
 
 
 def is_user_2fa_locked(user):
@@ -197,11 +163,8 @@ class Login(ScreenxView):
         ret = super().init_data()
         ret["component"] = "login"
         ret["label"] = "Login"
-        ret["login_options"] = []
-        if apps.is_installed("sxwebauthn"):
-            ret["login_options"].append(
-                {"label": "Passkey authentication", "function": "sxwebauthn/composables/webauthn"}
-            )
+        ret["loginOptions"] = LOGIN_OPTIONS
+
         return ret
 
     @method_decorator(sensitive_post_parameters("password", "otp"))
@@ -573,9 +536,11 @@ class ScreenxActivationView(ScreenxView):
         # rv = RegistrationView(request=self.request)
         # print(rv.get_activation_key(User.objects.get(username="test")))
 
-        av = ActivationView(request=self.request)
         try:
-            username = av.validate_key(self.activation_key)
+            key_form = ActivationForm({"activation_key": self.activation_key})
+            if not key_form.is_valid():
+                raise ActivationError(str(key_form.errors["activation_key"][0]))
+            username = key_form.cleaned_data["activation_key"]
             if not username:
                 raise ActivationError(
                     ActivationView.ALREADY_ACTIVATED_MESSAGE, code="already_activated"
@@ -605,7 +570,10 @@ class ScreenxActivationView(ScreenxView):
         if form.is_valid():
             try:
                 av = ActivationView(request=self.request)
-                user = av.activate(activation_key=activation_key)
+                key_form = ActivationForm({"activation_key": activation_key})
+                if not key_form.is_valid():
+                    raise ActivationError(str(key_form.errors["activation_key"][0]))
+                user = av.activate(key_form)
                 if not user.has_usable_password() or user.ldap:
                     return JsonResponse({
                         "status": False,
@@ -814,7 +782,6 @@ def session_expiration(req):
 
 @require_http_methods(["GET", "POST"])
 def object_notifications(req: HttpRequest):
-    obj = None
     try:
         data = req.GET if req.method == "GET" else req.POST
         model = data["model"]

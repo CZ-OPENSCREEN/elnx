@@ -94,9 +94,9 @@
     import {Notify, Cookies} from "quasar";
     import axios from "axios";
     import QRCode from "qrcode";
-    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
+    import DialogHeader from "../DialogHeader.vue";
 
-    import {urls} from "@screenx/core/utils.js";
+    import {urls} from "../../utils.js";
 
     const passwords = new Set(["passwd", "passwd_again"]);
     let initData;
@@ -187,7 +187,7 @@
             }
 
             return {
-                formEl, fields: fieldsCfg(), data, qrcanvas, getData, showQR, authWarning, submit, data,
+                formEl, fields: fieldsCfg(), data, qrcanvas, getData, showQR, authWarning, submit,
                 authConfirmError, cleanOtp, errors, addPhone,
             }
         },

@@ -1,15 +1,15 @@
-import {ref, nextTick, computed, watch, onMounted} from "vue";
+import {ref, nextTick, computed, watch, onMounted, inject} from "vue";
 import {Loading, Notify, date, Screen} from "quasar";
 import axios from "axios";
-import initData from "@screenx/core/initData.js";
-import {hasKey} from "@screenx/core/utils.js";
+import initData from "../../../initData.js";
+import {hasKey} from "../../../utils.js";
 
 import {idFilterSortMap} from "../utils.js";
 import customFilters from "./customFilters.js";
 import {decodeHash, fp2idlist} from "./browse.js";
 import {getSortmap} from "./browseComponent.js";
-import settings from "/config/settings.js";
-import { isEqual } from "lodash";
+// import settings from "/config/settings.js";
+import isEqual from "lodash/isEqual";
 
 export default function(
     cfg, idsPage, queryIds, setIds, getQueryIds,
@@ -74,8 +74,10 @@ export default function(
         }
     }
 
+
+    const loadingProps = inject("loading");
     async function getObjectsPage(){
-        Loading.show(settings.loading || null);
+        Loading.show(loadingProps);
 
         try {
             // we gotta be sure we still work with the same numbers (since the array is reactive and all)
@@ -134,7 +136,7 @@ export default function(
     }
 
     function exportIds(){
-        return [...queryIds.value]; 
+        return [...queryIds.value];
     }
 
     function showDetail(pk, keepCfg=false){
@@ -154,7 +156,7 @@ export default function(
 
     async function edit(pk=null, ecfg=null){
         if(ecfg){
-            editCfg.value = ecfg;    
+            editCfg.value = ecfg;
         }
         else{
             const url = pk ? cfg.value.urls.edit.replace("0000", pk) : cfg.value.urls.add;
@@ -242,7 +244,7 @@ export default function(
                     const sm = idFilterSortMap(filter);
                     if(sm){
                         filter.sortMap = sm;
-                        filter.sortable = true;   
+                        filter.sortable = true;
                     }
                 }
                 filtersComp.value.addFilter(filter);
@@ -284,6 +286,7 @@ export default function(
         }
         else if(sb != sortBy.value){
             Loading.show({
+                ...loadingProps,
                 delay: 200,
             });
             sortMap.value = await getSortmap(cfg.value, sb);
@@ -337,7 +340,7 @@ export default function(
                 filter = filterMap.value[key];
             }
             const col = {
-                name, field: name, 
+                name, field: name,
                 label: label ? label : (filter ? filter.label : name),
                 align: "left", sortable: filter && filter.sortable,
                 style: browseCfg.getTableColStyle(cfg.value.appNamespace, name),

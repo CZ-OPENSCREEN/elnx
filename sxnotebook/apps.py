@@ -1,5 +1,6 @@
-from typing import Iterable
+import datetime
 import os
+from typing import Annotated, Iterable, TypedDict
 # import zipfile
 # import shutil
 # import io
@@ -8,14 +9,22 @@ import os
 # from django.apps import AppConfig
 from screenx.apps import ScreenxURLsAutohook
 from django.conf import settings
-from django.urls import reverse, path, include
+from django.urls import include, path, reverse
 from . import settings as s  # noqa
 
 from screenx.file_utils import join_path
 from screenx.utils_static import get_static_project
 
 
-def project_notebooks(instance_ids: Iterable[int]):
+class ProjectNotebookDict(TypedDict):
+    url: str
+    records: Annotated[int, "Number of notebook records in this project"]
+    collections: Annotated[int, "Number of notebook collections in the project"]
+    # TODO: why False instead like None?
+    modified: Annotated[bool | datetime.datetime, "Last time a record was modified or created"]
+    signed: Annotated[bool | datetime.datetime, "Last time a record was signed"]
+
+def project_notebooks(instance_ids: Iterable[int]) -> dict[int, ProjectNotebookDict]:
     from screenx import utils
     from sxnotebook.models import RecordVersion
 
@@ -27,9 +36,9 @@ def project_notebooks(instance_ids: Iterable[int]):
     # print(utils.group_by(records, "record__project_id"))
     # return utils.group_by(records, "record__project_id")
     proj2recs = utils.group_by(records, "record__project_id")
-    ret = {}
+    ret: dict[int, ProjectNotebookDict] = {}
     for iid in instance_ids:
-        res = {
+        res: ProjectNotebookDict = {
             "url": reverse("notebook:project", args=(iid, )),
             "records": 0,
             "collections": 0,

@@ -14,6 +14,7 @@
                     <div class="text-h3" v-else>Create new {{modelName}}</div>
                 </template>
                 <component
+                    v-if="bcfg"
                     :is="EditComponent"
                     v-bind="$attrs"
                     :cfg="bcfg"
@@ -26,8 +27,7 @@
 </template>
 
 <script>
-    // import ScreenxTemplate from "/src/ScreenxTemplate.vue";
-    // import EditObject from "@screenx/core/components/forms/EditObject.vue";
+    import {shallowRef} from "vue";
     import {getInstance as getBrowse} from "../config/browse.js";
 
     export default {
@@ -53,8 +53,12 @@
             }
         },
         setup(props, {attrs}){
-            const bcfg = getBrowse(attrs);
-            const EditComponent = bcfg.getComponent('edit');
+            const bcfg = shallowRef(null);
+            const EditComponent = shallowRef(null);
+            getBrowse(attrs).then(b=>{
+                EditComponent.value = b.getComponent("edit");
+                bcfg.value = b;
+            });
             return {EditComponent, bcfg};
         }
     }

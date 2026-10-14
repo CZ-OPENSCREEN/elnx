@@ -1,10 +1,10 @@
 import abc
 import logging
+from typing import Annotated
 
-from django.urls import reverse
+from django.urls import reverse, NoReverseMatch
 from django_utils.urls import user_view_permission
 from django.conf import settings
-from django.urls.base import NoReverseMatch
 from django.utils.module_loading import import_string
 
 from screenx.imports import get_imports
@@ -18,14 +18,14 @@ class NavItem(abc.ABC):
     def name(self) -> str:
         pass
 
-    label = ""
-    icon = ""
-    omit = False
-    other = False
-    tile = True
-    target_blank = False
-    children = []
-    children_split = False
+    label: str = ""
+    icon: str | tuple[Annotated[str, "module name"], Annotated[str, "icon name"]] = ""
+    omit: bool = False
+    other: bool = False
+    tile: bool = True
+    target_blank: bool = False
+    children: list = []
+    children_split: bool = False
 
     def logged(self):
         return None
@@ -43,7 +43,10 @@ class NavItem(abc.ABC):
 
     @property
     def perm(self):
-        return user_view_permission(self.user, name=self.name)
+        try:
+            return user_view_permission(self.user, name=self.name)
+        except NoReverseMatch:
+            return False
 
     @property
     def href(self):
@@ -83,6 +86,12 @@ class NavItem(abc.ABC):
         return self._is_active(self.name)
 
     def get_json(self):
+        chs = []
+        for ch in self.children:
+            try:
+                chs.append(ch.get_json())
+            except NoReverseMatch:
+                pass
         return {
             'href': self.href,
             'target_blank': self.target_blank,
@@ -93,7 +102,7 @@ class NavItem(abc.ABC):
             'omit': self.omit,
             'other': self.other,
             'tile': self.tile,
-            'children': [ch.get_json() for ch in self.children],
+            'children': chs,
             'childrenSplit': self.children_split,
         }
 
@@ -101,13 +110,13 @@ class NavItem(abc.ABC):
 class Projects(NavItem):
     name = "projects:browse"
     label = "Projects"
-    icon = "./assets/img/icons/project_icon.svg"
+    icon = ("core", "project_icon")
 
 
 class Experiments(NavItem):
     name = "experiments:browse"
     label = "Experiments"
-    icon = "./assets/img/icons/experiment_icon.svg"
+    icon = ("core", "experiment_icon")
 
 
 class SampleSolid(NavItem):
@@ -137,7 +146,7 @@ class Vials(NavItem):
 class Samples(NavItem):
     name = "samples:browse"
     label = "Samples"
-    icon = "./assets/img/icons/sample_icon.svg"
+    icon = ("core", "sample_icon")
     children_split = True
 
     children = [SampleSolid, Library, Source, Vials]
@@ -146,7 +155,7 @@ class Samples(NavItem):
 class Structures(NavItem):
     name = "structures:browse"
     label = "Structures"
-    icon = "./assets/img/icons/compound_icon.svg"
+    icon = ("core", "compound_icon")
 
 
 class Reformats(NavItem):
@@ -168,7 +177,7 @@ class Assayplates(NavItem):
 class Plates(NavItem):
     name = "plates:browse"
     label = "Plates"
-    icon = "./assets/img/icons/plate_icon.svg"
+    icon = ("core", "plate_icon")
 
     children = [Reformats, Assayplates]
     children_split = True

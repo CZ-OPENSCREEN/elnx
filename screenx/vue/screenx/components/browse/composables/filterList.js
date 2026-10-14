@@ -1,6 +1,6 @@
 import {ref, onMounted} from "vue";
 import axios from "axios";
-import {keySort} from "@screenx/core/utils.js";
+import {keySort} from "../../../utils.js";
 
 /**
  * Loads the filter catalog (filterList) and custom filters from the backend.
@@ -67,4 +67,3 @@ export function getFulltext(val){
         }
     }
 }
-

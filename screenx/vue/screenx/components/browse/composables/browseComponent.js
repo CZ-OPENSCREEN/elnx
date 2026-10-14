@@ -4,7 +4,7 @@ import BitSet from "bitset";
 import axios from "axios";
 import {browse, fp2idlist} from "./browse.js";
 import {browsePrefilters} from "./prefilters.js";
-import {isEqual} from "lodash"
+import isEqual from "lodash/isEqual"
 
 
 export async function getSortmap(cfg, name, filter = null){

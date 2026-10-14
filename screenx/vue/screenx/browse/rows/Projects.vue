@@ -1,7 +1,7 @@
 <template>
     <q-card class="project sx-object">
         <div class="sx-object-header">
-            <a :href="object.detail_url" class="left sx-id">
+            <a :href="`/projects/${object.id}`" class="left sx-id">
                 ID<div class="sx-id-spacer"></div>{{ object.id }}
             </a>
             <div class="right">
@@ -72,7 +72,7 @@
     // import {urls} from "@screenx/core/utils.js";
     // import ObjectActions from "@screenx/core/components/browse/ObjectActions.vue";
 
-    const icon = require("@screenx/core/assets/img/icons/project_icon_dark.svg")
+    import icon from "../../assets/img/icons/project_icon_dark.svg";
 
     export default {
         props: ["object", "labels"],

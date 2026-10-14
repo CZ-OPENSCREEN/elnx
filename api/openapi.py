@@ -1,18 +1,21 @@
 import html
+import inspect
 import typing
-from typing import Callable
+from collections import defaultdict
+from typing import Any, Callable, Mapping, override
 from urllib.parse import quote_plus
 
 import drf_spectacular.plumbing as spect_plumbing
 from django.db import models
-from drf_spectacular.drainage import set_override
+from drf_spectacular.drainage import get_override, set_override, warn
+from drf_spectacular.extensions import OpenApiSerializerFieldExtension
 from drf_spectacular.openapi import AutoSchema
-from drf_spectacular.plumbing import build_serializer_context
+from drf_spectacular.plumbing import build_serializer_context, force_instance
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, _SerializerType
 from rest_framework.serializers import BaseSerializer, ListSerializer
 
-from api.serializers import ScreenXSerializer
+from api.serializers import BatchedMethodField, ScreenXSerializer
 from api.views import ReadOnlyModelViewSet
 
 # A bunch of hacks to make DRF Spectacular work with ScreenXSerializer API:
@@ -103,6 +106,40 @@ def _resolve_typeddict(hint: type):
 # TODO: upstream?
 spect_plumbing._resolve_typeddict = _resolve_typeddict
 
+def batched_field_schema(auto_schema: 'ScreenxAutoSchema', field: BatchedMethodField) -> dict:
+    """OpenAPI schema for the per-object value returned by a batched-field."""
+
+    if field.schema is not None:
+        if isinstance(field.schema, dict):
+            return dict(field.schema)
+        return resolve_annotated_type_hint(field.schema)
+    assert field.impl is not None
+
+    if (override := get_override(field, 'field') or get_override(field.impl, 'field')):
+        result = auto_schema._map_serializer_field(force_instance(override), 'response')
+        assert result is not None, f"{field.field_name} annotated with @extend_schema_field({override}) does not have mappable schema"
+        return result
+
+    hint = inspect.signature(field.impl).return_annotation
+    origin = typing.get_origin(hint)
+    if origin is None or origin is Any:
+        warn(f"Could not derive schema for BatchedMethodField {type(field.parent).__name__}.{field.field_name}. "
+             "Add a return type hint dict[int, T], add schema= override or apply @extend_schema_field on the method")
+        return {"type": "object", "description": "TODO"}
+    assert origin in (dict, Mapping, defaultdict), f"{field} return type is not Mapping: {hint}"
+    args = typing.get_args(hint)
+    assert len(args) == 2
+    assert args[0] is int, f"{field} return type is not keyed by ID: {hint}"
+    value_type = args[1]
+    assert value_type not in (None, typing.Any), f"{field} return type is non-specific: {hint}"
+    return resolve_annotated_type_hint(value_type)
+
+class BatchedMethodFieldSpectacularExtension(OpenApiSerializerFieldExtension):
+    target_class = BatchedMethodField
+
+    @override
+    def map_serializer_field(self, auto_schema, direction):  # type: ignore TODO: incorrect baseclass type annotation (it accepts None in reality, see openapi.py:664)
+        return batched_field_schema(auto_schema, self.target)
 
 class ScreenxAutoSchema(AutoSchema):
 
@@ -150,6 +187,7 @@ class ScreenxAutoSchema(AutoSchema):
             # old_required = {*required}
             required = [r for r in required if r in default_includes_serializer.fields]
             schema["required"] = required
+
             for name, prop in schema["properties"].items():
                 if name not in default_includes_serializer.fields:
                     # req = "" if name in old_required else "optional "
@@ -218,8 +256,7 @@ class ScreenxAutoSchema(AutoSchema):
             full_fields = {*full.fields.keys()}
             default = self.create_sx_serializer([], unwrap_list=True)
             default_fields = {*default.fields.keys()}
-            hooks = full._hooks.keys()  # noqa: SLF001
-            include_options = (full_fields - default_fields) | hooks
+            include_options = full_fields - default_fields
 
             return [
                 *([OpenApiParameter(

@@ -8,7 +8,7 @@
             </template>
         </q-input>
         <q-input style="margin-top: 100px;" type="password" v-bind="fields.password2"></q-input>
-        
+
         <div style="border-top: dashed #d2d2d2 1px; margin-top: 2rem" class="q-pt-sm">
             <q-btn type="submit" label="Submit" color="accent"></q-btn>
         </div>
@@ -29,7 +29,7 @@
     import axios from "axios";
     import {form} from "@maddogcz/djangoforms";
 
-    import {urls} from "@screenx/core/utils.js";
+    import {urls} from "../utils.js";
 
     export default {
         props: ["status", "message", "form"],

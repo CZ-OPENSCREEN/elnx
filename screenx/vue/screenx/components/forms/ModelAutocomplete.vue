@@ -21,7 +21,7 @@
 </template>
 
 <script>
-    import {modelAutocomplete} from "@screenx/core/composables/autocomplete.js";
+    import {modelAutocomplete} from "../../composables/autocomplete.js";
     import {toRefs, watch, ref, computed} from "vue";
     // import axios from "axios";
 
@@ -117,7 +117,7 @@
                 // const update = updateModelValue.value;
                 // let val = modelValue.value;
                 // if(update){
-                    
+
                 // to unify, we always work with list
                 if(val === undefined || val === null){
                     val = [];

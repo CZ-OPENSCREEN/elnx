@@ -1,4 +1,3 @@
-import { rest } from "lodash";
 import {ref, onMounted, onUnmounted} from "vue";
 
 export function useRelativeTime() {

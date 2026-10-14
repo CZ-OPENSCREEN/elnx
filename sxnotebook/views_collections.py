@@ -37,22 +37,16 @@ class CollectionsView(View):
         proj, collection = dbutils.get_project_collection(kwargs, allow_template=False)
         colls = dbutils.get_collections(proj)
         if len(colls):
-            collections = CollectionSerializer(
+            collections_serialized = CollectionSerializer(
                 colls, many=True,
                 allowed=COLLECTION_FILEDS
-            )
-            return JsonResponse({
-                "collections": collections.data,
-                "project": {
-                    "summary": collections.child._summary.get(None),
-                    "has_concept": collections.child._has_concept[None],
-                }
-            })
+            ).data
         else:
-            return JsonResponse({
-                "collections": [],
-                "project": project_summary(proj.pk),
-            })
+            collections_serialized = []
+        return JsonResponse({
+            "collections": collections_serialized,
+            "project": project_summary(proj.pk),
+        })
 
     @classmethod
     def get_child_collections(cls, req: HttpRequest, collection: int):

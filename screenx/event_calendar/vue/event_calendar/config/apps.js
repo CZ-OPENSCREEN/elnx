@@ -1,3 +1,3 @@
 export default {
-    events: import("../EventApp"),
+    events: ()=>import("../EventApp.vue"),
 }

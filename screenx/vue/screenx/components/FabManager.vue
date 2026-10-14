@@ -45,7 +45,7 @@
 
 <script>
     import {inject} from "vue";
-    import AsyncTasks from '@screenx/core/components/asyncTasks.vue';
+    import AsyncTasks from './asyncTasks.vue';
 
     export default {
         props: ["fabs", "fabComponents"],

@@ -1,3 +1,9 @@
 {
-    "name": "@screenx/sxmetadata"
+    "name": "@screenx/sxmetadata",
+    "dependencies": {
+      "vue": "^3.2.37",
+      "quasar": "^2.31.0",
+      "axios": "^1.6.4",
+      "@maddogcz/djangoforms": "^0.1.0"
+    }
 }

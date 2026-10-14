@@ -1,9 +1,9 @@
 <template>
     <div>
         <div>
-            <q-tabs v-model="tab" 
-                inline-label align="justify" 
-                class="sx-tabs q-pa-sm" 
+            <q-tabs v-model="tab"
+                inline-label align="justify"
+                class="sx-tabs q-pa-sm"
                 indicator-color="transparent"
                 active-bg-color="primary"
                 content-class="bg-sx-light-gray"
@@ -87,15 +87,20 @@
 </style>
 
 <script>
-    import {ref, toRefs, computed, inject, defineAsyncComponent} from "vue";
+    import {ref, toRefs, inject, defineAsyncComponent} from "vue";
     import axios from "axios";
     import {Cookies, Notify} from "quasar";
 
-    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
-    import {urls, browseCfg} from "@screenx/core/utils.js";
+    import DialogHeader from "../DialogHeader.vue";
+    import {urls, browseCfg, processGlobImport} from "../../utils.js";
     import BrowseComponent from "../BrowseComponent.vue";
     import CustomSettings from "./CustomSettings.vue";
     import {getFlatValue} from "./CustomSettings.vue";
+
+    const apps = processGlobImport(
+        /\/packages\/(\w+)\/config\/apps\.js/,
+        import.meta.glob("/packages/*/config/apps.js")
+    );
 
     export default {
         components: {
@@ -201,8 +206,7 @@
                 const {app, component} = groupSettings[name];
                 gsComponent[name] = defineAsyncComponent(
                     async function(){
-                        const a = await import(`@screenx/${app}/config/apps`);
-                        return a.default[name];
+                        return (await apps[app]()).default[name];
                     }
                 )
             }

@@ -80,9 +80,9 @@
                     </q-item-section>
                     <q-item-section side v-if="opt.count" class="text-bold">{{opt.count}}x</q-item-section>
                 </q-item>
-                
+
             </template>
-           
+
         </q-select>
 
         <q-dialog v-model="customDialog">
@@ -139,7 +139,7 @@
 
     .tree-selected{
         top: 50px;
-        position: sticky;   
+        position: sticky;
     }
 
     .customCard{
@@ -215,7 +215,7 @@
                 // ticked: [],
                 // selectedKey: null,
                 treeLoading: false,
-            }  
+            }
         },
         setup(props){
             const {ontology, subset, maxValues, modelValue, defaultValues, name, namePrefix, suggestion, "onUpdate:modelValue": umv} = toRefs(props);
@@ -233,7 +233,7 @@
 
             function filterFn(val, update, abort){
                 if(maxValues.value && modelValue.value.length >= maxValues.value){
-                    abort(); 
+                    abort();
                     return;
                 }
                 return _filterFn(val, update, abort);
@@ -377,7 +377,7 @@
                         custom: true,
                     });
                     this.updateModelValue(val);
-                }   
+                }
                 this.customDialog = false;
             },
             chipClick(evt, opt){

@@ -15,7 +15,7 @@
             <div class="grid-md-col-span-2">
                 <q-card class="q-pb-sm">
                     <div id="main-table" class="sx-table">
-                        
+
                         <div class="sx-row">
                             <div class="sx-label">Name</div>
                             <div class="sx-value"><div class="sx-badge bg-sx-dark-green">{{object.name}}</div></div>
@@ -27,12 +27,12 @@
                                 <div class="sx-id">ID<div class="sx-id-spacer"></div>{{object.id}}</div>
                             </div>
                         </div>
-                
+
                         <div class="sx-row">
                             <div class="sx-label">Short name</div>
                             <div class="sx-value">{{ object.short_name || '-' }}</div>
                         </div>
-                
+
                         <div class="sx-row" v-if="object.access">
                             <div class="sx-label">Access type</div>
                             <div class="sx-value">
@@ -57,14 +57,14 @@
                                 </div>
                             </div>
                         </div>
-                        
+
                         <template v-for="f in projectFields">
                             <div class="sx-row" v-if="object[f]">
                                 <div class="sx-label">{{ labels[f] }}</div>
                                 <div class="sx-value">{{object[f]?.name || object[f]?._label}}</div>
                             </div>
                         </template>
-                
+
                         <div class="sx-row" v-if="object.funds.length">
                             <div class="sx-label">Funds</div>
                             <div class="sx-value">
@@ -74,7 +74,7 @@
                                 </span>
                             </div>
                         </div>
-                        
+
                         <div class="sx-row">
                             <div class="sx-label">External identifiers</div>
                             <div class="sx-value" v-if="object.external_ids.length">
@@ -85,17 +85,17 @@
                             </div>
                             <div class="sx-value" v-else>-</div>
                         </div>
-                                
+
                         <div class="sx-row">
                             <div class="sx-label">Created</div>
                             <div class="sx-value">{{new Date(object.created).toLocaleString()}}</div>
                         </div>
-                                
+
                         <div class="sx-row">
                             <div class="sx-label">Modified</div>
                             <div class="sx-value">{{new Date(object.modified).toLocaleString()}}</div>
                         </div>
-                        
+
                         <div class="sx-row">
                             <div class="sx-label">Attachments</div>
                             <div class="sx-value" v-if="object.attachments.length">
@@ -107,7 +107,7 @@
                         </div>
                     </div>
                 </q-card>
-                
+
                 <div class="sx-object-section q-mt-lg">
                     <div class="sx-object-title">
                         <div class="left">
@@ -122,11 +122,11 @@
                             <i class="fas fa-info-circle q-mr-xs"></i> No project description provided
                         </div>
                     </q-card>
-            
+
                 </div>
 
             </div>
-                
+
             <div>
                 <div class="d-grid grid-gap-05">
 
@@ -215,16 +215,16 @@ import {format} from 'quasar'
 const {capitalize} = format
 
 import MetadataBlock from "@screenx/sxmetadata/components/MetadataBlock.vue";
-import AttachmentList from "@screenx/core/components/AttachmentList.vue";
+import AttachmentList from "../../components/AttachmentList.vue";
 
-import EventSubscribe from "@screenx/core/components/ObjectEventSubscribe.vue";
-import {getHooksProps} from "@screenx/core/components/browse/utils.js";
-import DetailHook from "@screenx/core/browse/DetailHook.vue";
+import EventSubscribe from "../../components/ObjectEventSubscribe.vue";
+import {getHooksProps} from "../../components/browse/utils.js";
+import DetailHook from "../DetailHook.vue";
 //import AddAttachment from "@screenx/core/components/add/AddAttachment.vue";
 
-const icon = require("@screenx/core/assets/img/icons/project_icon_dark.svg");
-const expIcon = require("@screenx/core/assets/img/icons/experiment_icon_dark.svg");
-const expIconLight = require("@screenx/core/assets/img/icons/experiment_icon.svg");
+import icon from "../../assets/img/icons/project_icon_dark.svg";
+import expIcon from "../../assets/img/icons/experiment_icon_dark.svg";
+import expIconLight from "../../assets/img/icons/experiment_icon.svg";
 
 export default {
     components: {AttachmentList, EventSubscribe, DetailHook, MetadataBlock},

@@ -27,7 +27,7 @@ import {computed, toRefs, ref} from "vue";
 import axios from "axios";
 import {Cookies} from "quasar";
 
-import {urls} from "@screenx/core/utils.js";
+import {urls} from "../../utils.js";
 
 import TagWidget from "./TagWidget.vue";
 
@@ -78,5 +78,5 @@ export default {
         }
     },
 }
-    
+
 </script>

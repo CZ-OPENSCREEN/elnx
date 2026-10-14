@@ -1,5 +1,6 @@
 *.pyc
 *.ipynb
+.ipynb_checkpoints/
 
 .zed/*
 
@@ -12,7 +13,6 @@ __pycache__
 
 /sxcm/static/sxcm/structures
 
-/sxpromiscuity/storage/tmp/*
 /sxpromiscuity/logging/*.log
 
 .idea/*
@@ -40,5 +40,11 @@ VERSION
 celerybeat-schedule
 
 docker-compose*
-settings*
+settings*.py
 /.mail
+/*/static/frontend
+
+screenx/frontend/packages
+/assets
+/*/vue/*/node_modules
+/frontend

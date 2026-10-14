@@ -1,17 +1,23 @@
-from django.urls import include, path
-from django.conf import settings
-from django.utils.module_loading import import_string
+from urllib.error import HTTPError
+from urllib.request import url2pathname, urlopen
+from urllib.parse import urlparse
 
-from django_utils.urls import path as ppath
+from django.conf import settings
+from django.conf.urls.static import static
+from django.http import HttpResponse, Http404
+from django.urls import include, path, re_path
+from django.utils.module_loading import import_string
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+from django.contrib.staticfiles.views import serve
+from django.core.handlers.exception import response_for_exception
+from django_vite.core.asset_loader import DjangoViteAssetLoader
 
 from api.openapi_views import CustomizedSpectacularRedocView
-from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+from django_utils.urls import path as ppath
 
-from . import views
+from . import utils, views
 from . import views_users as vu
-from . import utils
 from .views_usergroups import UserGroups
-
 
 if getattr(settings, "URLS_BASE_SECURED", True):
     path_fc = ppath
@@ -55,6 +61,34 @@ urlpatterns = [
         (UserBrowse.urls(), UserBrowse.app_namespace)
     )),
 ]
+
+
+def get_assets(req, path):
+    url = DjangoViteAssetLoader.instance().generate_vite_asset_url(req.path)
+    try:
+        resp = urlopen(url, timeout=5.0)
+        return HttpResponse(resp.read(), content_type=resp.getheader("Content-Type"))
+    except HTTPError as e:
+        return HttpResponse(e.read(), status=e.code, headers=dict(e.hdrs.items()))
+
+
+def serve_static(req):
+    relative_url = req.path.removeprefix(urlparse(settings.STATIC_URL).path)
+    file_path = url2pathname(relative_url)
+    try:
+        return serve(req, file_path)
+    except Http404 as e:
+        return response_for_exception(req, e)
+
+
+urlpatterns.extend([
+    *static("static/@fs/", get_assets),
+    *static("static/node_modules/", get_assets),
+    *static("static/packages/", get_assets),
+])
+
+if settings.DEBUG:
+    urlpatterns.append(re_path("static/.*", serve_static))
 
 
 def reset_password(cls=vu.ScreenxPasswordResetView):

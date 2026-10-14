@@ -1,7 +1,7 @@
 import pytest
 from django.test import TestCase
-from django.contrib.auth import get_user_model
 from screenx import utils
+from screenx.models import User
 from screenx.file_utils import join_path, sanitize_filename
 from screenx.utils import (
     dictfetchall, setify, group_by, dumps,
@@ -17,7 +17,6 @@ import os
 import tempfile
 import shutil
 
-User = get_user_model()
 
 class DictFetchAllTest(TestCase):
     def test_dictfetchall_empty(self):

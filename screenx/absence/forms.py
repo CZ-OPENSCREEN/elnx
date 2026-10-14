@@ -1,14 +1,13 @@
 from django import forms
 
-from sxbooking.forms import BookingFormBase, BOOKING_TYPES
+from sxbooking.models import BOOKING_TYPES
+from sxbooking.forms import BookingFormBase
 from screenx.forms import ModelField
 from .models import Absence
 from screenx.models import UserToGroup
 
 
 def get_permissions(user, booking=None):
-    approve = False
-
     # has permission
     approve_perm = user.has_perm("absence.approve")
 

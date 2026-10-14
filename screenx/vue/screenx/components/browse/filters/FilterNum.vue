@@ -54,8 +54,8 @@
             let value = "", value2 = "";
             if(this.filter.value){
                 const v = this.filter.value;
-                value = v.value || "";
-                value2 = v.value2 || "";
+                value = v.value ?? "";
+                value2 = v.value2 ?? "";
             }
             return {
                 value,

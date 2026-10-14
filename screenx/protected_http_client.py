@@ -6,6 +6,9 @@ import ipaddress as ip
 from io import BytesIO
 import pycurl
 from django.conf import settings
+from urllib.parse import urlencode
+from typing import Literal, get_args
+import json
 
 logger = logging.getLogger(__name__)
 # curl-based HTTP client which offers partial protection against SSRF
@@ -103,7 +106,15 @@ def _opensocket(curl, purpose, curl_address):
     return s
 
 
-def _prepare(url, force_tls=True):
+allowed_methods = Literal["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"]
+
+
+def _prepare(
+    url, force_tls=True, proxies: dict | None = None,
+    params: dict | None = None, headers: dict | None = None,
+    method: allowed_methods | None = None,
+    params_encode: Literal["urlencode", "multipart", "json"] = "urlencode"
+):
     buffer = BytesIO()
     c = pycurl.Curl()
     if force_tls:
@@ -112,10 +123,43 @@ def _prepare(url, force_tls=True):
         # it also makes things like this way less likely:
         #  https://infosecwriteups.com/exploiting-redis-through-ssrf-attack-be625682461b
         url = re.sub("^http:", "https:", url)
+
+    # backwards compatibility from e.g. OLS search (requests)
+    # may be omitted later
+    if proxies:
+        pk = "https" if url.lower().startswith("https") else "http"
+        l2k = {k.lower(): k for k in proxies.keys()}
+        if pk in l2k:
+            pval = proxies.get(l2k[pk])
+            if pval:
+                c.setopt(pycurl.PROXY, pval)
+
+    if method is not None:
+        assert method in get_args(allowed_methods)
+        c.setopt(pycurl.CUSTOMREQUEST, method)
+    if params:
+        if method is None or method == "GET":
+            url = f"{url}?{urlencode(params)}"
+        else:
+            if params_encode == "urlencode":
+                c.setopt(c.POSTFIELDS, urlencode(params))
+            elif params_encode == "multipart":
+                c.setopt(pycurl.HTTPPOST, [(k, v) for k, v in params.items()])
+            elif params_encode == "json":
+                headers = headers or {}
+                headers['Content-Type'] = 'application/json'
+                c.setopt(c.POSTFIELDS, json.dumps(params))
+
+    if headers:
+        hv = []
+        for k, v in headers.items():
+            hv.append(f"{k}: {v}")
+        c.setopt(pycurl.HTTPHEADER, hv)
+
     c.setopt(pycurl.URL, url)
     c.setopt(pycurl.WRITEDATA, buffer)
     c.setopt(pycurl.FOLLOWLOCATION, True)
-    c.setopt(pycurl.VERBOSE, True)
+    c.setopt(pycurl.VERBOSE, settings.DEBUG)
     c.setopt(pycurl.FAILONERROR, True)
     c.setopt(pycurl.PROTOCOLS, pycurl.PROTO_HTTPS | (0 if force_tls else pycurl.PROTO_HTTP))
 
@@ -149,8 +193,8 @@ def _perform(c):
         raise e
 
 
-def get(url: str) -> bytes:
-    buffer, c = _prepare(url)
+def get(url: str, **kwargs) -> bytes:
+    buffer, c = _prepare(url, **kwargs)
     try:
         _perform(c)
         return buffer.getvalue()

@@ -143,6 +143,8 @@ class EditViewBase(ScreenxView):
     # bundle = "edit_object"
     app = "edit"
     pk_field = "pk"
+    module = "screenx"
+
     @property
     @abc.abstractmethod
     def form(self) -> type[django_forms.ModelForm]:
@@ -326,14 +328,14 @@ class EditViewBase(ScreenxView):
 
 class BrowseMeta(type(ScreenxView), type):
 
-    def __init__(self, name, bases, attrs):
-        self._hooks = {
+    def __init__(cls, name, bases, attrs):
+        cls._hooks = {
             "browseTable": [],
             "browseTile": [],
             "detail": [],
             "filterType": {},
         }
-        self._hook_include = {
+        cls._hook_include = {
             "browse": [],
             "detail": [],
             "export": [],
@@ -575,7 +577,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
         if olu is None:
             olu = f"api:{self.viewset_name or self.model.__name__}-list"
         ret = {
-            "module": self.module or self.model._meta.app_label,
+            "module": self.model._meta.app_label,
             "model": f"{self.model._meta.app_label}.{self.model._meta.model_name}",
             "modelName": self.model._meta.model_name,
             "viewTitle": (
@@ -677,15 +679,15 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
             "cfg": self.browse_cfg(),
             "actionsLinks": self._actions_links,
             "addRedirect": self.add_redirect,
+            "module": "screenx",
         }
 
     def detail_data(self, pk, **kwargs):
         query = self.get_object(pk)
         data = self.serializer(
             query.first(),
-            include=self.detail_include,
+            include=(*self.detail_include, *self._hook_include["detail"]),
             exclude=self.detail_exclude,
-            hooks=self._hook_include["detail"]
         ).data
 
         labels = {}
@@ -924,7 +926,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
     @classmethod
     def sort_records(cls, req: HttpRequest, name: str) -> HttpResponse:
         req_body = {} if req.method == "GET" else json.loads(req.body)
-        f = res = cls.get_filter(name)
+        f = cls.get_filter(name)
         if "sort" in f:
             res = list(f["sort"](**req_body.get("filter", {})))
         else:

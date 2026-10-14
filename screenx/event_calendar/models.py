@@ -1,12 +1,9 @@
 from django.db import models
-from django.contrib.auth import get_user_model
 
 from sxbooking.models import BookingBase, set_type_choices, BOOKING_TYPES, BookingChoice
-from screenx.models import ScreenxModel, UserGroup
+from screenx.models import ScreenxModel, UserGroup, User
 from screenx.html_sanitization import SANITIZER
 # from sxassay.models import Location
-
-User = get_user_model()
 
 
 class EventChoices(BookingChoice, models.Choices):

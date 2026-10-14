@@ -3,7 +3,6 @@ import os
 import shutil
 
 from django.conf import settings
-from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
 from django_utils.middleware import set_current_user
@@ -12,9 +11,7 @@ from celery.result import AsyncResult
 from . import views_cryo
 from .celery import app
 from .utils import ImportFiles
-
-
-User = get_user_model()
+from .models import User
 
 
 @app.task(bind=True)
@@ -51,8 +48,7 @@ def upload_file(self, user_id, type, path, content_type, params, filename=None):
             msg = {
                 "errors": msg
             }
-        msg["status"] = False
-        return msg
+        return {**msg, "status": False}
 
 
 @app.task(bind=True)
@@ -65,8 +61,6 @@ def import_files(self, user_id, type, params):
     obj = get_import_cls(type)()
     imported = []
     imported_res = []
-    messages = []
-    errors = []
     prev_import = i.get_meta(obj.name).get("async")
     if prev_import:
         ar = AsyncResult(prev_import)
@@ -109,11 +103,6 @@ def import_files(self, user_id, type, params):
                     fn,
                     {"import": {"errors": res or []}}
                 )
-    except Exception as e:
-        errors = [f"Error: {str(e)}"]
-        raise
-        # imported_res = []
-        # messages = []
     finally:
         i.update_meta(obj.name, data={"importing": False})
     if imported:

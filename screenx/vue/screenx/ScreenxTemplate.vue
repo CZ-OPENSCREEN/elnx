@@ -10,13 +10,13 @@
                 <img height="40" src="./assets/img/screenx-logo-light-2.svg" id="screenx-logo"/>
                 <!-- <div v-if="nav=='home'" class="absolute-bottom active-indicator"></div> -->
             </q-btn>
-            
+
             <q-btn-group flat class="nav-buttons">
                 <template
                     :key="n.name" v-for="n in navs"
                 >
                     <q-btn-dropdown
-                        v-if="!n.omit && n.children.length && n.childrenSplit"
+                        v-if="!n.omit && n.children?.length && n.childrenSplit"
                         class="nav-button"
                         split
                         :class="{'active': nav==n.name}"
@@ -43,7 +43,7 @@
                             </q-list>
                         </template>
                     </q-btn-dropdown>
-                    
+
                     <q-btn
                         v-else-if="!n.omit"
                         class="nav-button q-px-md"
@@ -61,7 +61,7 @@
                         <q-icon
                             class="submenu"
                             :class="{'submenu-opened': n.menu}"
-                            v-if="n.children.length"
+                            v-if="n.children?.length"
                             name="fa fa-caret-down"
                             right
                         ></q-icon>
@@ -85,7 +85,7 @@
                 </template>
             </q-btn-group>
         </div>
-        
+
         <div class="flex justify-between full-width" v-else>
             <q-btn flat type="a" href="/">
                 <img height="40" src="./assets/img/screenx-logo-light-2.svg" id="screenx-logo" />
@@ -118,28 +118,28 @@
             <q-btn
                 flat icon="far fa-calendar-alt" v-if="navBooking && $q.screen.gt.md" type="a" :href="navBooking.href"
                 :class="{'nav-menu-active': navBooking.active}"
-            >   
+            >
                 <q-tooltip>Booking</q-tooltip>
             </q-btn>
             <q-btn
                 flat icon="far fa-book" v-if="navNotebook && $q.screen.gt.md" type="a" :href="navNotebook.href"
                 :class="{'nav-menu-active': navNotebook.active}"
-            >   
+            >
                 <q-tooltip>Notebook</q-tooltip>
             </q-btn>
             <q-btn
                 flat icon="far fa-download fa-rotate-180" v-if="navImport && $q.screen.gt.md" type="a" :href="navImport.href"
                 :class="{'nav-menu-active': navImport.active}"
-            >   
+            >
                 <q-tooltip>Import</q-tooltip>
             </q-btn>
             <!-- <q-btn
                 flat icon="far fa-headset" type="a" href="***REMOVED***" target="_blank"
-             -->   
+             -->
              <q-btn
                 v-if="supportUrl"
                 flat icon="far fa-headset" type="a" :href="supportUrl" :target="supportUrl.startsWith('/') ? '' :  '_blank'"
-            >   
+            >
                 <q-tooltip>Go to service desk</q-tooltip>
             </q-btn>
 
@@ -220,22 +220,9 @@
         <slot name="right">
         </slot>
     </q-drawer>
-    
+
 
     <q-page-container style="padding-top: 48px">
-        <!--div v-if="!user && loginOpened" class="flex justify-center q-my-xl q-mx-md">
-            <div style="width: clamp(350px, 100%, 450px)">
-                <div class="fw-600 fs-15 flex items-center grid-gap-025">
-                    <img height="24" :src="screenxIcon" />
-                    Login
-                </div>
-                <q-card class="sx-form q-pa-md" style="min-width: 350px;">
-                    <login-form
-                        class="login-form" @persistence="loginPersistent=$event"
-                    />
-                </q-card>
-            </div>
-        </div-->
 
         <q-page class='relative-position' :class="pageClasses">
             <slot name="page" :navs="navs">
@@ -319,7 +306,7 @@
     .login-form{
         pointer-events: all;
     }
-    
+
     .nav-button .nav-label{
         font-weight: 500;
     }
@@ -332,7 +319,7 @@
     .nav-button .nav-label{
         font-size: 0.8rem !important;
     }
-    
+
     header.dev{
         background-color: #0d47a1;
     }
@@ -344,7 +331,7 @@
     #home-button.active{
         background-color: var(--q-dark);
     }
-    
+
     .nav-menu-active{
         color: var(--q-accent);
     }
@@ -388,14 +375,21 @@ import axios from 'axios';
 import {ref, inject, computed, provide} from "vue";
 import {QBtn, QBtnDropdown, Screen} from "quasar";
 
-import {hoverDropdown} from "@screenx/core/composables/dropdown.js";
-import {urls} from "@screenx/core/utils.js";
+import {hoverDropdown} from "./composables/dropdown.js";
+import {urls, processGlobImport} from "./utils.js";
 
-import LoginForm from '@screenx/core/components/LoginForm.vue';
-import '@screenx/core/assets/css/screenx.css';
+import './assets/css/screenx.css';
 
-import logoutNotify from "@screenx/core/composables/logoutNotify.js";
+import logoutNotify from "./composables/logoutNotify.js";
 import FabManager from "./components/FabManager.vue";
+
+const icons = processGlobImport(
+    /packages\/(\w+)\/assets\/img\/icons\/([a-zA-Z0-9_-]+)\.svg/,
+    import.meta.glob(
+        "/packages/*/assets/img/icons/*.svg",
+        {eager: true, query: "?no-inline", import: "default"}
+    ),
+);
 
 export default {
     name: 'LayoutDefault',
@@ -423,12 +417,12 @@ export default {
         letfDrawerOverlay: {
             default(){
                 return Screen.lt.lg;
-            } 
+            }
         },
         rightDrawerOverlay: {
             default(){
                 return Screen.lt.lg;
-            } 
+            }
         },
     },
     components: {
@@ -456,11 +450,26 @@ export default {
 
         const nav = ref("home");
 
-        function processNav(nav){
-            for(const n of nav){
-                if(n.icon.includes("assets")){
-                    n.icon_path = require(`${n.icon}`);
-                    n.icon = `img:${n.icon_path}`;
+        function processNav(navigation){
+            // let active = false;
+            for(const n of navigation){
+                if(n.active){
+                    nav.value = n.name;
+                    // active = true;
+                }
+                for(const c of n.children || []){
+                    if(c.active){
+                        nav.value = n.name;
+                        // break
+                    }
+                }
+                // if(!n.icon.match("^fa.? fa-.*")){
+                if(Array.isArray(n.icon)){
+                    const [imodule, iname] = n.icon;
+                    if (icons[imodule][iname] == null){
+                        throw new Error(`Icon ${imodule}.${iname} doesn't exist`)
+                    }
+                    n.icon = `img:${icons[imodule][iname]}`;
                 }
                 n.style = "";
                 if(n.icon.startsWith("fad")){
@@ -481,25 +490,11 @@ export default {
                     n.events = {};
                 }
             }
-            return nav;
+            return navigation;
         }
 
         const navigation = inject("navigation");
         const navs = ref(processNav(navigation));
-        for(const n of navs.value){
-            if(n.active){
-                nav.value = n.name;
-                break
-            }
-            if(n.children !== undefined && n.children.length > 0){
-                for(const c of n.children){
-                    if(c.active){
-                        nav.value = n.name;
-                        break
-                    }
-                }
-            }
-        }
 
         const navImport = computed(()=>{
             for(const n of navigation){
@@ -541,16 +536,14 @@ export default {
     },
     data(){
         // let nav = "home";
-        
+
         //const loginOpened = window.location.search.startsWith("?next=") || (window.USER == null && window.location.pathname == "/");
-        
+
         return {
             ldWidth: this.ldStartWidth,
             rdWidth: this.rdStartWidth,
             //loginOpened,
             instanceLabel: window.INSTANCE_LABEL,
-            /*screenxLogo: require("./assets/img/screenx-logo-light-2.svg"),*/
-            screenxIcon: require("@screenx/core/assets/img/screenx-icon.svg"),
             loginPersistent: false,
         }
     },
@@ -601,7 +594,7 @@ export default {
                 return "left: 0px;bottom: 5px;"
             }
         },*/
-        
+
         flatNav(){
             const res = [];
             for(const n of this.navs){

@@ -12,12 +12,11 @@ import json
 import ffmpeg, ffmpeg._utils
 
 from django.conf import settings
-from django.contrib.auth import get_user_model
 from django.db import transaction
 
 from screenx.bubblewrap_helper import bubblewrap
 from screenx.celery import app
-from screenx.models import Project
+from screenx.models import Project, User
 from screenx.utils import ImportFiles
 from screenx.file_utils import join_path, sanitize_filename
 from screenx.utils_settings import CustomSettings
@@ -29,8 +28,6 @@ from .imports import NotebookImport, ELNNotebookImport
 from .api.serializers import RecordFileSerializer
 
 logger = logging.getLogger(__name__)
-
-User = get_user_model()
 
 user_settings = CustomSettings()
 user_settings.add_section("zenodo", "Zenodo Integration")
@@ -118,11 +115,6 @@ def import_records(self, user_id, d, fn, import_args, project=None, collection=N
             return {
                 "status": status, "messages": messages
             }
-    except Exception as e:
-        raise
-        return {
-            "status": False, "messages": [str(e)]
-        }
     finally:
         if import_dir:
             shutil.rmtree(import_dir)

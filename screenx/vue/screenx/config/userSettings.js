@@ -1,5 +1,5 @@
 export default {
     components: {
-        cryoConnect: import("../components/CryoConnect"),
+        cryoConnect: import("../components/CryoConnect.vue"),
     }
 }

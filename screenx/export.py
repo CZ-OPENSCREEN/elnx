@@ -192,7 +192,7 @@ class ExportCSV(ExportFormat):
     def get_value(self, header, obj):
         return None
 
-    def get_row(self, obj):
+    def get_row(self, obj) -> dict | list:
         row = {}
         for h in self.headers:
             handle = self.handle_header.get(h)
@@ -303,9 +303,8 @@ class ExportMixin:
                 self.serializer(
                     query,
                     many=True,
-                    include=include,
+                    include=(*include, *getattr(self, "_hook_include", {}).get("export", [])),
                     exclude=exclude,
-                    hooks=getattr(self, "_hook_include", {}).get("export", []),
                 ).data
             ):
                 if export_obj.serialize_many:
@@ -332,65 +331,51 @@ class ExportMixin:
         return post["ids"].split(",")
 
     def export(self):
-        resp = None
-        try:
-            frm = self.request.POST.get("format", "csv")
-            self.download_token = self.request.POST.get("downloadToken")
-            ids = self.export_ids(self.request.POST)
-            id2idx = {i: idx for idx, i in enumerate(ids)}
-            # double check IDS because of permissions
-            ids = list(self.model.objects.filter(pk__in=ids).values_list("pk", flat=True))
-            ids.sort(key=lambda i: id2idx[str(i)])
-            export_cls = self.exports.get(frm)
-            if export_cls is None:
-                return HttpResponseBadRequest(f"Export format {frm} not recognized.")
+        frm = self.request.POST.get("format", "csv")
+        self.download_token = self.request.POST.get("downloadToken")
+        ids = self.export_ids(self.request.POST)
+        id2idx = {i: idx for idx, i in enumerate(ids)}
+        # double check IDS because of permissions
+        ids = list(self.model.objects.filter(pk__in=ids).values_list("pk", flat=True))
+        ids.sort(key=lambda i: id2idx[str(i)])
+        export_cls = self.exports.get(frm)
+        if export_cls is None:
+            return HttpResponseBadRequest(f"Export format {frm} not recognized.")
 
-            export_obj = export_cls(ids, self.exports)
-            if export_obj.async_export:
-                return JsonResponse(export_obj.get_async())
-            if export_obj.streaming:
-                resp = StreamingHttpResponse(self.export_iterator(ids, export_obj))
-                self.response = resp
-                resp["X-Accel-Buffering"] = "no"
-            else:
-                include, exclude = self.get_include_exclude(export_obj)
-                resp = HttpResponse(
-                    export_obj.format(
-                        self.serializer(
-                            self.export_objects(ids),
-                            many=True,
-                            include=include,
-                            exclude=exclude,
-                            hooks=getattr(self, "_hook_include", {}).get("export", []),
-                        ).data,
-                        batch_idx=None,
-                        batches=None,
-                    )
-                )
-
-            name = self.model._meta.model_name
-            tz = pytz.timezone("Europe/Prague")
-            now = timezone.now().astimezone(tz)
-            timestamp = now.strftime("%Y-%m-%d_%H-%M-%S")
-            resp["Content-Disposition"] = (
-                content_disposition_header(
-                    True, f"export_{name}_{timestamp}{export_cls.extension}"
+        export_obj = export_cls(ids, self.exports)
+        if export_obj.async_export:
+            return JsonResponse(export_obj.get_async())
+        if export_obj.streaming:
+            resp = StreamingHttpResponse(self.export_iterator(ids, export_obj))
+            self.response = resp
+            resp["X-Accel-Buffering"] = "no"
+        else:
+            include, exclude = self.get_include_exclude(export_obj)
+            resp = HttpResponse(
+                export_obj.format(
+                    self.serializer(
+                        self.export_objects(ids),
+                        many=True,
+                        include=(*include, *getattr(self, "_hook_include", {}).get("export", [])),
+                        exclude=exclude,
+                    ).data,
+                    batch_idx=None,
+                    batches=None,
                 )
             )
 
-            if self.download_token:
-                resp.set_cookie("downloadFinished", self.download_token, max_age=5)
-
-            return resp
-        except Exception as e:
-            raise
-            resp = HttpResponse(str(e))
-            if self.download_token:
-                resp.set_cookie("downloadFinished", self.download_token, max_age=5)
-            raise
-            resp["Content-Disposition"] = (
-                f"attachment; filename=export_error.txt"
+        name = self.model._meta.model_name
+        tz = pytz.timezone("Europe/Prague")
+        now = timezone.now().astimezone(tz)
+        timestamp = now.strftime("%Y-%m-%d_%H-%M-%S")
+        resp["Content-Disposition"] = (
+            content_disposition_header(
+                True, f"export_{name}_{timestamp}{export_cls.extension}"
             )
-            if self.download_token:
-                resp.set_cookie("downloadFinished", self.download_token, max_age=5)
-            return resp
+        )
+
+        if self.download_token:
+            resp.set_cookie("downloadFinished", self.download_token, max_age=5)
+
+        return resp
+

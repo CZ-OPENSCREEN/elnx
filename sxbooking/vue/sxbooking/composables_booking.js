@@ -4,7 +4,7 @@ import axios from "axios";
 // import DateFormat from "date-format";
 
 // import {today} from '@quasar/quasar-ui-qcalendar/src/index.js';
-import {today} from '@quasar/quasar-ui-qcalendar'
+import { today } from '@timestamp-js/core';
 
 import {urls, hasKey} from "@screenx/core/utils.js";
 
@@ -139,7 +139,7 @@ export function month(modelValue, initDay, urlName, autoRefresh){
         actionUrl.value = url;
         getBookings(initDay.value);
     });
-    
+
     let lastRefresh, lastBooking, lastUpdate;
     async function getBookings(month=null, forceCheck=false, forceUpdate=false){
         await urlPromise;
@@ -418,7 +418,7 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
                 attrs.icon = "fa fa-angle-left";
             }
             if(ed > date){
-                attrs['icon-right'] = "fa fa-angle-right";   
+                attrs['icon-right'] = "fa fa-angle-right";
             }
         }
         else{
@@ -658,7 +658,7 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
         };
         bookingObject.value = null;
     }
-    
+
     function modifyEvent(evt, data, dragMove=false){
         bookingObject.value = evt;
         const bd = data || {};
@@ -677,7 +677,7 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
 
     return {
         modelValue, events,
-        getStyle, getEvents, 
+        getStyle, getEvents,
         resourceMap: resMap,
         onDrop, onDragStart, onDragEnter, onDragOver, onDragEnd, dragging, moveMenu, moveMenuTarget,
         move, clone, canMove, canClone,

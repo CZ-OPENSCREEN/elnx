@@ -68,7 +68,7 @@
     import {escapeHtml} from "@vue/shared";
     import {asyncTasks} from "../utilsAsync.js";
     import {useRelativeTime} from "../composables/relativeTime.js";
-    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
+    import DialogHeader from "./DialogHeader.vue";
 
     export default {
         components: {DialogHeader},

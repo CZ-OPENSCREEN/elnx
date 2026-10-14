@@ -34,7 +34,13 @@
 
 <script>
     import {computed, toRefs, defineAsyncComponent} from "vue";
-    import {hasKey} from "@screenx/core/utils.js";
+    import {hasKey, processGlobImport} from "../../utils.js";
+
+    const hookSettings = processGlobImport(
+        /\/packages\/(\w+)\/config\/userSettings\.js/,
+        import.meta.glob("/packages/*/config/userSettings.js")
+    );
+
     export function getFlatValue(data){
         const res = {};
         for(const {items} of Object.values(data)){
@@ -73,14 +79,12 @@
                     for(const item of items){
                         if(item.component){
 
-                            // const settings = require(`@screenx/${item.settings}`);
                             const {module: mdl, name} = item.component;
                             const cname = `${mdl}.${name}`;
                             if(!hasKey(components, cname)){
                                 (function(cname, mdl, name){
                                     components[cname] = defineAsyncComponent(async function(){
-                                        const md = await import(`@screenx/${mdl}/config/userSettings`);
-                                        return md.default.components[name];
+                                        return (await hookSettings[mdl]()).default.components[name]();
                                     });
                                 })(cname, mdl, name)
                             }

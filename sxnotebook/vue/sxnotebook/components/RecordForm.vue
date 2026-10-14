@@ -498,7 +498,7 @@
                 miniPaintRef.value.contentDocument.documentElement.requestFullscreen()
             }
 
-            const RecordTemplatesDialog = defineAsyncComponent(()=>import("./RecordTemplatesDialog"))
+            const RecordTemplatesDialog = defineAsyncComponent(()=>import("./RecordTemplatesDialog.vue"))
 
             function tileProps(tile){
                 const ret = {};

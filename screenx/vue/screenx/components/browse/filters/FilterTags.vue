@@ -3,7 +3,7 @@
 </template>
 
 <script>
-import TagWidget from "@screenx/core/components/forms/TagWidget.vue";
+import TagWidget from "../../forms/TagWidget.vue";
 
 export default {
     components: {

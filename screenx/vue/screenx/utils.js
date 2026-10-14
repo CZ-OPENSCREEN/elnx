@@ -1,5 +1,5 @@
 import axios from "axios";
-import qs from "qs";
+
 import { Cookies, copyToClipboard as QcopyToClipboard, scroll, colors} from 'quasar';
 import { escapeHtml } from "@vue/shared"
 
@@ -148,7 +148,7 @@ export function ceilNumber(num, dec = 0) { // round number to specified number o
     return Math.ceil(num * 10**dec) / 10**dec;
 }
 
-export function presentFloat(num, digits=2, abbr_hn=true, abbr_ord=10){ 
+export function presentFloat(num, digits=2, abbr_hn=true, abbr_ord=10){
     /*
         display float in a short nice form
 
@@ -157,7 +157,7 @@ export function presentFloat(num, digits=2, abbr_hn=true, abbr_ord=10){
 
         return String: number repr
     */
-   
+
     if(num === undefined || num === null){
         return null;
     }
@@ -191,7 +191,7 @@ export function presentFloat(num, digits=2, abbr_hn=true, abbr_ord=10){
         i++;
         cnum *= 10;
     }
-    
+
     const round = roundNumber(num, i + digits);
     return (Math.abs(round) < 0.01 ? round.toExponential() : round) + abbr;
 }
@@ -202,9 +202,9 @@ export function transpose(arr){
 
     http://stackoverflow.com/questions/17428587/transposing-a-2d-array-in-javascript
     */
-    const newArray = arr[0].map(function(col, i) { 
-        return arr.map(function(row) { 
-            return row[i] 
+    const newArray = arr[0].map(function(col, i) {
+        return arr.map(function(row) {
+            return row[i]
         })
     });
     return newArray;
@@ -288,7 +288,7 @@ class ElmCoords{
             x += this.elm.offsetWidth;
         }
         else if(this.h == "middle"){
-            x += this.elm.offsetWidth / 2;   
+            x += this.elm.offsetWidth / 2;
         }
         x += this.hs;
 
@@ -326,7 +326,7 @@ class Position{
         }
         else if(res.left + this.elm.offsetWidth > ww){
             this.toc.h = "left";
-            this.elmc.h = "right";   
+            this.elmc.h = "right";
             recalc = true;
         }
 
@@ -431,7 +431,9 @@ class FakeToElement extends HTMLElement{
     }
 }
 
-window.customElements.define('fake-to-element', FakeToElement);
+if(!window.customElements.get('fake-to-element')){
+    window.customElements.define('fake-to-element', FakeToElement);
+}
 
 
 export function fakeTo(wrapper, dx, dy, width, height){
@@ -511,7 +513,7 @@ export class BigRequest{
             })
         )).data.dir
 
-        
+
         cfg.dir = dir;
         const promises = [];
 
@@ -531,7 +533,7 @@ export class BigRequest{
             );
         }
 
-        
+
 
         for(const key of Object.keys(data)){
             const val = data[key];
@@ -544,7 +546,7 @@ export class BigRequest{
                     if(arrayBatch.length >= limit){
                         promises.push(
                             promiseRetry(()=>sendBatch(arrayBatch, idx, key))
-                            
+
                         );
                         arrayBatch = [];
                         idx++;
@@ -573,7 +575,7 @@ export class BigRequest{
                             }
                         )
                     )
-                    
+
                 );
             }
         }
@@ -595,7 +597,7 @@ export class BigRequest{
                 const res = await _revert();
             }
             catch(e){
-                let i = 0; 
+                let i = 0;
                 const interval = setInterval(async function(){
                     if(i >= 10){
                         clearInterval(interval);
@@ -833,7 +835,7 @@ export function highlight(label, terms, wrap=(x)=> safeHtml`<span class='highlig
 
     if (terms_esc.length == 0) {
         return escapeHtml(label);
-    }       
+    }
 
     const re = new RegExp(terms_esc.join('|'), "gi");
     return interpolateString(label, wrap, re, true);
@@ -967,42 +969,6 @@ export async function browseCfg(name){
     return (await axios(await urls(`${name}:get-cfg`))).data;
 }
 
-export function isObject(object) {
-    return object != null && typeof object === "object";
-}
-
-export function isDeepEqual(object1, object2) {
-    if (isObject(object1) && isObject(object2)) {
-        const objKeys1 = Object.keys(object1);
-        const objKeys2 = Object.keys(object2);
-
-        if (objKeys1.length !== objKeys2.length) {
-            return false;
-        } else {
-            for (const key of objKeys1) {
-                const value1 = object1[key];
-                const value2 = object2[key];
-
-                const isObjects = isObject(value1) && isObject(value2);
-
-                if ((isObjects && !isDeepEqual(value1, value2)) ||
-                    (!isObjects && value1 !== value2)
-                ) {
-                    return false;
-                }
-            }
-            return true;
-        }
-    } else {
-        return object1 === object2;
-    }
-}
-
-export function deepCopy(obj) {
-    return JSON.parse(JSON.stringify(obj));
-}
-
-
 /** @param {Blob | MediaSource} blob
   * @param {string} fileName */
 export function downloadFile(blob, fileName){
@@ -1042,7 +1008,7 @@ export function keySort(getKey, reverse=false){
             else if(v1 > v2){
                 return reverse ? -1 : 1;
             }
-            
+
         }
         return 0;
     }
@@ -1122,20 +1088,6 @@ export function getCombinations(valuesArray){
 
     combi.sort((a, b) => b.length - a.length);
     return combi;
-}
-
-export function getSettings(){
-    const res = require("/config/settings");
-    return res.default;
-    // const default_settings = "@screenx/core/config/settings";
-    // return require("@screenx/core/config/settings");
-    // try{
-    //     return require(process.env.VUE_APP_SETTINGS || default_settings).default;
-    // }
-    // catch(e){
-        
-    //     return require(default_settings).default
-    // }
 }
 
 export function isDark(color){
@@ -1237,3 +1189,28 @@ export function formatUnit(num, unit, maximumFractionDigits = 3, maximumSignific
     return `${r.num} ${r.unit}`
 }
 
+
+export function processGlobImport(pattern, data){
+    const res = {};
+    for(const k of Object.keys(data)){
+        const v = data[k];
+        const match = k.match(pattern)
+        if(match === null){
+            throw new Error(`Unable to parse glob import (${k}), probably wrong pattern (${pattern})`);
+        }
+        let cp = res;
+        for(let pi=1; pi <= match.length - 1; pi++){
+            const pp = match[pi];
+            if(pi == match.length - 1){
+                cp[pp] = v;
+            }
+            else{
+                if(!hasKey(cp, pp)){
+                    cp[pp] = {};
+                }
+                cp = cp[pp];
+            }
+        }
+    }
+    return res;
+}

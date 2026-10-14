@@ -15,11 +15,11 @@ import math
 # import codecs
 import csv
 import tempfile
-from typing import Iterable, Any, Callable, cast, Sequence
+from typing import Iterable, Any, Callable, cast, Sequence, Iterator
 # import urllib.parse
 from django.core.files import File
 from django.db.backends.utils import CursorWrapper
-from django.utils.crypto import secrets
+import secrets
 from django.utils.datastructures import MultiValueDict
 import pandas
 # from wsgiref.util import FileWrapper
@@ -69,9 +69,9 @@ def get_cursor(db="default") -> CursorWrapper:
     return cursor
 
 
-def sql(sql_val, db="default") -> list[dict[str, Any]]:
+def sql(sql_val, params=None, db="default") -> list[dict[str, Any]]:
     cursor = get_cursor(db)
-    cursor.execute(sql_val)
+    cursor.execute(sql_val, params)
     return dictfetchall(cursor)
 
 
@@ -124,7 +124,7 @@ def get_next_id(model_class: type[models.Model]):
         return cur.fetchone()[0]
 
 
-def setify(records, field=None):
+def setify(records, field=None) -> set[Any]:
     result = set()
 
     if len(records):
@@ -309,17 +309,12 @@ def _model_autocomplete(
             dbquery = dbquery.exclude(pk=pk_obj.pk)
         if config.order_by:
             dbquery = dbquery.order_by(config.order_by)
-
-        if max_length is None:
-            res.extend(dbquery.select_related())
-            count = len(res)
+        for obj in dbquery.select_related()[0:(max_length - (1 if pk_obj else 0))]:
+            res.append(obj)
+        if len(res) == max_length:
+            count = dbquery.count() + (1 if pk_obj else 0)
         else:
-            for obj in dbquery.select_related()[0:(max_length - (1 if pk_obj else 0))]:
-                res.append(obj)
-            if len(res) == max_length:
-                count = dbquery.count() + (1 if pk_obj else 0)
-            else:
-                count = len(res)
+            count = len(res)
 
     if config.serializer == "pk_label":
         serialized = []
@@ -402,18 +397,19 @@ def parse_request_data(request: HttpRequest) -> tuple[QueryDict, MultiValueDict[
 
 class ImportFiles:
 
-    def __init__(self, user):
+    def __init__(self, user, *, root_dir: str | None = None):
         self.user = user
+        self.root_dir = root_dir or settings.MEDIA_ROOT
 
     @property
     def user_dir(self):
-        return join_path(settings.MEDIA_ROOT, "import", "stage", self.user.username)
+        return join_path(self.root_dir, "import", "stage", self.user.username)
 
     def finished_dir(self, itype):
         now = datetime.datetime.now()
         now_str = now.strftime("%Y%m%d-%H%M%S")
         return join_path(
-            settings.MEDIA_ROOT, "import", "finished",
+            self.root_dir, "import", "finished",
             f"{now_str}_{self.user.username}_{itype}"
         )
 
@@ -442,15 +438,14 @@ class ImportFiles:
         return join_path(itd, self.meta_file(filename))
 
     def get_meta(self, itype, filename=None):
-        ret = {}
         if filename:
             mp = self.meta_path(itype, filename)
         else:
             mp = self.dir_meta(itype)
         if os.path.exists(mp):
             with open(mp, "r") as o:
-                ret = json.load(o)
-        return ret
+                return json.load(o)
+        return {}
 
     def _write_atomic(self, path, mode, write):
         """
@@ -527,7 +522,15 @@ class ImportFiles:
         if os.path.exists(meta):
             os.remove(meta)
 
-    def _get_files(self, itype=None, meta_only=False):
+    def _get_files(self, itype: str | None, *, meta_only=False) -> Iterator[tuple[str, str, str | None]]:
+        """
+        Args:
+            * meta_only: also includes metadata files (not only)
+        Returns iterator of
+            * directory full path
+            * filename
+            * full path or None for metadata files
+        """
         ud = self.user_dir
         if os.path.exists(ud):
             for d in os.listdir(ud):
@@ -554,11 +557,12 @@ class ImportFiles:
                     for m in meta - files:
                         yield d, m, None
 
-    def get_files(self, itype):
+    def get_files(self, itype: str | None) -> Iterator[tuple[str, str]]:
         for _, fn, fp in self._get_files(itype):
+            assert fp is not None, "should be None only for metadata files"
             yield fn, fp
 
-    def get_all(self, itype=None, file_only=False, meta_only=False):
+    def get_all(self, itype: str | None = None, file_only: bool = False, meta_only: bool = False):
         files = defaultdict(list)
         for t, f, fp in self._get_files(itype, meta_only=meta_only):
             meta = self.get_meta(t, f)
@@ -1054,7 +1058,6 @@ def build_absolute_url(name, *args, **kwargs):
         return f"{dd.strip('/')}/{path}"
     ah = settings.ALLOWED_HOSTS
     protocol = getattr(settings, "PROTOCOL", None)
-    domain = None
     local = not ah or ah[0] in {"127.0.0.1", "localhost"}
     if protocol is None:
         if local:
@@ -1083,3 +1086,9 @@ class RawCheckCondition(RawSQL):
 
     def __init__(self, expr: str, params: Sequence = ()):
         super().__init__(expr, params, output_field=models.BooleanField())
+
+def fail_if_none[T](x: T | None, msg: Any = None) -> T:
+    """Helper to get rid of 'Object of class `NoneType` has no attribute `xyz`' type errors."""
+    if x is None:
+        raise AssertionError(f"unexpected None: {msg}" if msg is not None else "unexpected None")
+    return x

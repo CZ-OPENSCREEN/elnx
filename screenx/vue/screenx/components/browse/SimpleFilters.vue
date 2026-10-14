@@ -49,7 +49,7 @@
         },
         methods: {
             filter(name){
-                const res = extend(true, {}, this.filterMap[name], {value: this.filterValues[name] || null});
+                const res = extend(true, {}, this.filterMap[name], {value: this.filterValues[name] ?? null});
                 return res;
             },
             filterUpdate(name, val){

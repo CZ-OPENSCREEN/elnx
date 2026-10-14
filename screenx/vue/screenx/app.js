@@ -1,53 +1,68 @@
 import { createApp, defineAsyncComponent } from 'vue';
-import { Quasar, QList} from 'quasar';
+import { Quasar, QList, extend} from 'quasar';
 import quasarUserOptions from './quasar-user-options.js';
 import initData from "./initData.js";
-// require("@screenx/core/assets/fontawesome/css/all.min.css");
-require("@screenx/core/assets/fontawesome/css/fontawesome.min.css");
-require("@screenx/core/assets/fontawesome/css/solid.min.css");
-require("@screenx/core/assets/fontawesome/css/regular.min.css");
-require("@screenx/core/assets/fontawesome/css/light.min.css");
-require("@screenx/core/assets/fontawesome/css/duotone.min.css");
-require("@screenx/core/assets/fontawesome/css/brands.min.css");
+import {setFormCfg} from "@maddogcz/djangoforms";
+import "./assets/fontawesome/css/fontawesome.min.css";
+import "./assets/fontawesome/css/solid.min.css";
+import "./assets/fontawesome/css/regular.min.css";
+import "./assets/fontawesome/css/light.min.css";
+import "./assets/fontawesome/css/duotone.min.css";
+import "./assets/fontawesome/css/brands.min.css";
 // import apps from "/config/apps";
-import apps from "./config/apps.js"
+// import apps from "./config/apps.js"
 import fab from "./composables/fab.js";
-import {hasKey, getSettings} from "./utils.js";
+import sfs from "./config/simpleForms";
+import formCfg from "./config/djangoforms.js";
+import {processGlobImport} from "./utils.js";
 
-initData().then(props=>{
-    let rootComp;
-    if(hasKey(apps, props.app)){
-        rootComp = defineAsyncComponent(()=>apps[props.app]);
-    }
-    else{
-        rootComp = defineAsyncComponent(
-            async function(){
-                const mdl = props.module == "screenx" ? "core" : props.module;
-                const a = await import(`@screenx/${mdl}/config/apps`);
-                return a.default[props.app];
-            }
-        );
-    
-    }
-    const provide = props.provide || {};
-    delete props.provide;
-    const app = createApp(rootComp, props);
-    for(const p of Object.keys(provide)){
-        app.provide(p, provide[p]);
-    }
+import baseTemplate from "./ScreenxTemplate.vue";
 
-    const fabVals = fab();
-    app.provide("fab", fabVals);
+const apps = processGlobImport(/\/packages\/(\w+)\/config\/apps\.js/, import.meta.glob("/packages/*/config/apps.js"));
+// import sxcmapps from "@screenx/sxcm/config/apps.js";
 
-    const settings = getSettings();
-    app.use(Quasar, quasarUserOptions);
-    const template = settings.template.constructor === Promise ? defineAsyncComponent(
-        ()=>settings.template
-    ) : settings.template;
-    app.component("ScreenxTemplate", template);
-    app.component("QList", QList);
-    for(const [name, comp] of settings.globalComponents){
-        app.component(name, comp);
+export default function({
+    colors=null,
+    template=baseTemplate,
+    simpleForms=null,
+    structure=null,
+    globalComponents=null,
+    loading=null,
+}={}){
+
+    setFormCfg(formCfg.formCfg);
+    let _simpleForms = sfs;
+    if(simpleForms){
+        _simpleForms = extend(true, {}, sfs, simpleForms);
     }
-    app.mount('#app');
-});
+    initData().then(props=>{
+        const rootComp = defineAsyncComponent(async function(){
+            return (await apps[(props.module == "screenx" ? "core" : props.module) || "core"]()).default[props.app]();
+        });
+        const provide = props.provide || {};
+        delete props.provide;
+        const app = createApp(rootComp, props);
+        for(const p of Object.keys(provide)){
+            app.provide(p, provide[p]);
+        }
+
+        const fabVals = fab();
+        app.provide("fab", fabVals);
+        app.provide("simpleForms", _simpleForms);
+        app.provide("structure", structure);
+        const _colors = {...quasarUserOptions.config.brand, ...(colors || {})};
+        app.provide("colors", _colors);
+        app.provide("loading", loading || {});
+
+        quasarUserOptions.config.brand = _colors;
+        app.use(Quasar, quasarUserOptions);
+
+        app.component("ScreenxTemplate", template);
+        app.component("QList", QList);
+
+        for(const [name, comp] of (globalComponents || [])){
+            app.component(name, comp);
+        }
+        app.mount('#app');
+    });
+}

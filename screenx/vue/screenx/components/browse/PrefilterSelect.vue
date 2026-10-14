@@ -50,7 +50,7 @@
 <script setup>
     import {ref, computed, toRefs, inject} from "vue";
     import axios from "axios";
-    import {hasKey} from "@screenx/core/utils.js";
+    import {hasKey} from "../../utils.js";
     import {prepareFilter} from "./composables/filterList.js";
     import customFilters from "./composables/customFilters.js";
     import CustomFilters from "../CustomFilters.vue";

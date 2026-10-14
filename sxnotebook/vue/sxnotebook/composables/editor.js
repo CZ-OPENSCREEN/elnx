@@ -2,6 +2,7 @@ import {ref, computed, nextTick} from "vue";
 import {Notify, Cookies} from "quasar";
 import axios from "axios";
 import {safeHtml} from "@screenx/core/utils.js";
+import texIcon from "../assets/img/Antu_TeX_logo.svg";
 
 export const formatting = {
     label: "Formatting",
@@ -51,7 +52,6 @@ export default function(recFiles, editor, rf){
 
     const fileInsertDialog = ref(false);
 
-    const texIcon = require("../assets/img/Antu_TeX_logo.svg");
     const texEdit = ref(false);
     const texInitValue = ref("");
     const imgMenu = ref(null);
@@ -93,7 +93,7 @@ export default function(recFiles, editor, rf){
 
         }
     }
-    
+
     const editorDefinitions = {
         // 'fullscreen': {icon: "fa fa-expand"},
         'insertImage': {

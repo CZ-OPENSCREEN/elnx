@@ -1,3 +1,3 @@
 export default {
-    room_booking: import("../RoomBookingApp"),
+    room_booking: ()=>import("../RoomBookingApp.vue"),
 }

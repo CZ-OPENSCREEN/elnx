@@ -8,4 +8,21 @@ uv run ruff check --output-format=gitlab --output-file=ruff-code-quality-report.
 # readable log output
 uv run ruff check --output-format=full --color=always || true
 
+
+# run pyrefly in two different settings:
+#  * enforced rules (very narrow for now)
+#  * all rules for the "code quality decreased GitLab thing"
+
+uv run pyrefly check \
+    --min-severity error \
+    --output-format full-text || EXIT_CODE="$((EXIT_CODE + 2))"
+
+uv run pyrefly check \
+    --output-format json --output pyrefly-output.json \
+    --min-severity warn || true
+
+uv run ci/pyrefly_to_gilab_ci.py < pyrefly-output.json > pyrefly-code-quality-report.json
+
+jq -s 'add' ./*-code-quality-report.json > merged-code-quality-report.json
+
 exit "$EXIT_CODE"

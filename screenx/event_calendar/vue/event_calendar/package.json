@@ -1,3 +1,6 @@
 {
-    "name": "@screenx/eventCalendar"
+    "name": "@screenx/eventCalendar",
+    "dependencies": {
+      "tinymce": "^6.8.2"
+    }
 }

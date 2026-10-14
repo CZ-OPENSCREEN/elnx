@@ -29,8 +29,8 @@
 
 <script>
 import {toRefs, ref, computed, onMounted, watch} from "vue";
-import StatPlot from "@screenx/core/components/browse/stats/StatPlot.vue";
-import Histogram from "@screenx/core/components/browse/stats/Histogram.vue";
+import StatPlot from "../browse/stats/StatPlot.vue";
+import Histogram from "../browse/stats/Histogram.vue";
 // import ChemSpaceComponent from "@screenx/core/components/browse/stats/ChemSpaceComponent.vue";
 import axios from "axios";
 
