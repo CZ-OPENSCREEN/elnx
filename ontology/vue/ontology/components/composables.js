@@ -59,7 +59,7 @@ export function serviceOntologyHref(val, subset=null){
     switch(service){
         case "ols":
             let url = `https://www.ebi.ac.uk/ols4/ontologies/${name}`;
-            
+
             if(subset !== null){
                 url = `${url}/classes/${encodeURIComponent(subset[0])}`
             }

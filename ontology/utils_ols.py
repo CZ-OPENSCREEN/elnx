@@ -43,35 +43,39 @@ def get_root(ontology):
 
 
 def search_term(ontology, q, children_of=None, idx=0):
-    url = os.path.join(BASE_URL, "select")
+    url = os.path.join(BASE_URL, "search")
     # url = os.path.join("https://www.ebi.ac.uk/ols4/api/v2", "entities")
     # params = {
     #     "ontologyId": ontology,
     #     "search": q, "exactMatch": "false", "lang": "en", "includeObsoleteEntities": "false"
     # }
-    params = {
-        "ontology": ontology, "type": "class", "queryFields": "iri,label,synonym,short_form", "rows": 20,
-        "q": q, "exact": "false", "start": idx * 20,
-        "fieldList": (
-            "iri,ontology_name,ontology_prefix,"
-            "short_form,description,id,label,obo_id,synonym"
-        )
-    }
-    pt = [(k, v) for k,v in params.items()]
-    if children_of:
-        for ch in children_of:
-            pt.append(("childrenOf", ch))
+    params = [
+        ("ontology", ontology), ("type", "class"),
+        # "queryFields": "iri,label,synonym,short_form",
+        ("rows", 20), ("groupField", "true"),
+        ("q", q), ("exact", "false"), ("start", idx * 20),
+    ]
+
+    for fl in [
+        "iri", "ontology_name", "ontology_prefix", "short_form",
+        "description", "id", "label", "obo_id", "synonym"
+    ]:
+        params.append(("fieldList", fl))
+    for qf in ["iri", "label", "synonym", "short_form"]:
+        params.append(("queryFields", qf))
+    for ch in children_of or []:
+        params.append(("childrenOf", ch))
 
     try:
         resp = client.get(
-            url, params=pt, headers={"Accept": "application/json"},
+            url, params=params, headers={"Accept": "application/json"},
             proxies=PROXIES
         )
         res = json.loads(resp)
         return {
             "results": res["response"]["docs"],
             "count": res["response"]["numFound"],
-            "q": res["responseHeader"]["params"]["q"]
+            "q": q,
         }
     except Exception:
         logger.exception("Cound not search term '%s' from ontology %s", ontology, q)
