@@ -50,7 +50,7 @@ def resolve_annotated_type_hint(hint) -> dict:
         field_mapped = auto_schema._map_model_field(field, 'response')
         auto_schema._insert_field_validators(field, field_mapped)
         assert isinstance(field_mapped, dict)
-        if field_mapped["type"] != core["type"]:
+        if field_mapped.get("type") != core["type"]:
             # different type, let's just use "nullable", "description", fields
 
             result = core

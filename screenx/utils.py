@@ -49,7 +49,7 @@ from .file_utils import join_path
 logger = logging.getLogger(__name__)
 
 
-def dictfetchall(cursor):
+def dictfetchall(cursor: CursorWrapper):
     "Return all rows from a cursor as a dict"
 
     if cursor.description is not None:
@@ -1092,3 +1092,12 @@ def fail_if_none[T](x: T | None, msg: Any = None) -> T:
     if x is None:
         raise AssertionError(f"unexpected None: {msg}" if msg is not None else "unexpected None")
     return x
+
+def partition[T](xs: Iterable[T], f: Callable[[T], bool]) -> tuple[list[T], list[T]]:
+    yes, no = [], []
+    for x in xs:
+        if f(x):
+            yes.append(x)
+        else:
+            no.append(x)
+    return yes, no

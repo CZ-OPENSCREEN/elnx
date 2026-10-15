@@ -1,8 +1,8 @@
 <template>
     <form @submit.prevent="send">
         <q-input
-            autofocus :label="addLabel" v-model="text" type="textarea" @keydown.enter="submitCheck"
-            autogrow ref="input"
+            autofocus dense :label="addLabel" v-model="text" type="textarea" @keydown.enter="submitCheck"
+            autogrow ref="input" class="input"
             @update:model-value="$emit('val', $event)"
         >
             <template #append>
@@ -15,9 +15,15 @@
     </form>
 </template>
 
+<style scoped>
+    .input{
+        min-width: 200px;
+    }
+</style>
+
 <script>
     import {Cookies} from "quasar";
-    import {ref, computed, toRefs, watch} from "vue";
+    import {ref, computed, toRefs, watch, useTemplateRef} from "vue";
     import axios from "axios";
 
     import {urls} from "@screenx/core/utils.js";
@@ -29,7 +35,7 @@
             const text = ref("");
             emit("val", text.value);
             const {reply, record, edit} = toRefs(props);
-            const input = ref(null);
+            const input = useTemplateRef("input");
 
             watch([edit, reply], function(){
                 if(edit.value){
@@ -102,7 +108,7 @@
             });
 
             return {
-                text, submitCheck, addLabel, send, input
+                text, submitCheck, addLabel, send
             }
         }
 
