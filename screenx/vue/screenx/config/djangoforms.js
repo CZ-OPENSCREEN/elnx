@@ -1,4 +1,4 @@
-import {QuasarFormConfig} from "@maddogcz/djangoforms/lib/composables/cfg.js";
+import {QuasarFormConfig} from "@maddogcz/djangoforms/lib/composables/cfgQuasar.js";
 import {date} from "quasar";
 // import DateFormat from "date-format";
 
@@ -21,7 +21,7 @@ function modelAutocomplete(field, res){
 class ScreenxFormConfig extends QuasarFormConfig{
 
     nativeAttrs = ["required", "readonly", "min", "max", "step", "placeholder"]
-    
+
     fieldCfg(fname, ...args){
         const res = super.fieldCfg(fname, ...args);
         const field = this.getField(fname);
