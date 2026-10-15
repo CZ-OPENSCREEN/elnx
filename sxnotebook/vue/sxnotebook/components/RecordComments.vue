@@ -161,6 +161,9 @@
                     ch.push(processComment(comment));
                     reply.value.children = ch;
                     reply.value.replies++;
+                    if(!expanded.value.includes(reply.value.id)){
+                        expanded.value = [...expanded.value, reply.value.id];
+                    }
                 }
                 else if(editComment.value){
                     editComment.value.text = comment.text;
