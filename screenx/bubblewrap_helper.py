@@ -16,6 +16,7 @@ allow_downgrade = getattr(settings, "DEBUG_ALLOW_WITHOUT_SANDBOX", False)
 FsMountOption = Union[
     tuple[Literal["ro"], str],
     tuple[Literal["ro"], str, str],
+    tuple[Literal["ro_tmp_overlay"], str, str],
     tuple[Literal["writable"], str, str],
     tuple[Literal["tmp"], str],
     tuple[Literal["tmp-mask"], str], # only created if it exists on the system
@@ -51,7 +52,9 @@ def can_use_pid_namespace() -> bool:
     """
     global _can_use_pid_namespace  # noqa: PLW0603
     if _can_use_pid_namespace is None:
-        proc = subprocess.run(["bwrap", "--unshare-user", "--unshare-pid", "--ro-bind", "/", "/", "--proc", "/proc", "--dev", "/dev", "echo", "1"], check=False)
+        # stdout is captured: the probe command is `echo 1` and would leak into
+        # the caller's output otherwise
+        proc = subprocess.run(["bwrap", "--unshare-user", "--unshare-pid", "--ro-bind", "/", "/", "--proc", "/proc", "--dev", "/dev", "echo", "1"], check=False, stdout=subprocess.DEVNULL)
         if proc.returncode != 0:
             logger.info("Disabling bwrap PID namespace, because it seems to be broken (it's fine if it's running in a nested sandbox)")
             _can_use_pid_namespace = False
@@ -91,6 +94,7 @@ def bubblewrap(cmd_args: list[str], *,
                mount: Sequence[FsMountOption] = DEFAULT_MOUNT,
                mount_writable: Sequence[str] = (),
                mount_ro: Sequence[str] = (),
+               mount_overlay_tmp: Sequence[str] = (),
                mount_tmp: Sequence[str] = (),
                mount_blackhole: Sequence[str] = (),
                replace_paths_ro: Sequence[str] = (),
@@ -127,18 +131,25 @@ def bubblewrap(cmd_args: list[str], *,
     mount = [
         *mount,
         *(("tmp", path) for path in mount_tmp),
-        *(("writable", path, path) for path in mount_writable),
         *(("ro", path, path) for path in mount_ro),
+        *(("ro_tmp_overlay", path, path) for path in mount_overlay_tmp),
+        *(("writable", path, path) for path in mount_writable),
         *(("blackhole", path) for path in mount_blackhole),
         *(("writable", path, file_replacement[path]) for path in replace_paths_writable),
         *(("ro", path, file_replacement[path]) for path in replace_paths_ro),
     ]
+
+    if allow_network and os.path.exists("/run/systemd/resolve/stub-resolv.conf"):
+        # systemd-resolved has to have resolv.conf somewhere else
+        mount.append(("ro", "/run/systemd/resolve/stub-resolv.conf"))
 
     for mtype, *args in mount:
         if mtype == "writable":
             bw_args.extend(["--bind", args[0], args[-1]])
         elif mtype == "ro":
             bw_args.extend(["--ro-bind", args[0], args[-1]])
+        elif mtype == "ro_tmp_overlay":
+            bw_args.extend(["--overlay-src", args[0], "--tmp-overlay", args[-1]])
         elif mtype == "tmp":
             bw_args.extend(["--tmpfs", args[0]])
         elif mtype == "tmp-mask":

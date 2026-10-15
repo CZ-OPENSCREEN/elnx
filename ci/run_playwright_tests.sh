@@ -22,6 +22,7 @@ popd
 
 
 export BASE_URL=http://localhost:8000
+export UITEST_SKIP_FRONTEND_BUILD=1 # we need to build it for JS tests anyway
 
 echo -e "\e[0Ksection_start:$(date +%s):section_uitest_db_init[collapsed=true]\r\e[0KUI test database init"
 
