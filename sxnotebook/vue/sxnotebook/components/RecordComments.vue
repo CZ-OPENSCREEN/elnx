@@ -1,40 +1,45 @@
 <template>
     <record-comment-input :record="record" @sent="processResponse" @val="newCommentVal=$event" />
-    
+
     <div class="comments-tree q-py-xs q-px-sm">
         <q-inner-loading :showing="comments === null"></q-inner-loading>
         <q-tree
-            @update:expanded="updateExpanded" :expanded="expanded" icon="none"
+             icon="none" v-model:expanded="expanded"
             no-connectors node-key="id" v-if="comments && comments.length" :nodes="comments"
             class="fs-07"
         >
-            <template #default-body="prop">
-                <div class="q-pa-sm q-pb-xs">
-                    <div class="text-dark" style="font-size: 0.9rem !important">{{prop.node.text}}</div>
-                    
-                    <div class="flex grid-gap-025 q-mt-sm text-primary">
-                        <q-btn :color="prop.node === reply ? 'accent' : null" dense flat size="sm" icon="fa fa-reply"
-                            @click="reply=prop.node; editComment=null;"
-                        >
-                            <q-tooltip>Reply to this comment</q-tooltip>
-                        </q-btn>
-                        <q-btn
-                            dense flat size="sm" v-if="user.pk == prop.node.user.id"
-                            icon="fa fa-edit" @click="editComment=prop.node; reply=null;"
-                            :color="prop.node === editComment ? 'accent' : null"
-                        >
-                            <q-tooltip>Edit comment</q-tooltip>
-                        </q-btn>
-                        <q-btn
-                            v-if="prop.node.replies > 0" dense flat size="sm" icon="far fa-comments"
-                            @click="getReplies(prop.node)" :label="prop.node.replies"
-                        >
-                            <q-tooltip>See replies</q-tooltip>
-                        </q-btn>
-                        <record-comment-input
-                            v-if="reply===prop.node || editComment===prop.node" :reply="reply" @cancel="reply=null; editComment=null;"
-                            @sent="processResponse" :record="record" :edit="editComment"
-                        />
+            <template #default-header="prop">
+                <div class="q-pa-sm q-pb-xs" @click.prevent>
+                    {{prop.node.label}}
+                    <div class="comment-body">
+
+                        <div class="text-dark" style="font-size: 0.9rem !important">{{prop.node.text}}</div>
+
+                        <div class="flex grid-gap-025 q-mt-sm text-primary">
+                            <q-btn :color="prop.node === reply ? 'accent' : null" dense flat size="sm" icon="fa fa-reply"
+                                @click="reply=prop.node; editComment=null;"
+                            >
+                                <q-tooltip>Reply to this comment</q-tooltip>
+                            </q-btn>
+                            <q-btn
+                                dense flat size="sm" v-if="user.pk == prop.node.user.id"
+                                icon="fa fa-edit" @click="editComment=prop.node; reply=null;"
+                                :color="prop.node === editComment ? 'accent' : null"
+                            >
+                                <q-tooltip>Edit comment</q-tooltip>
+                            </q-btn>
+                            <q-btn
+                                v-if="prop.node.replies > 0" dense flat size="sm" icon="far fa-comments"
+                                @click="getReplies(prop.node)" :label="prop.node.replies"
+                            >
+                                <q-tooltip v-if="expanded.includes(prop.node.id)">Hide replies</q-tooltip>
+                                <q-tooltip v-else>See replies</q-tooltip>
+                            </q-btn>
+                            <record-comment-input
+                                v-if="reply===prop.node || editComment===prop.node" :reply="reply" @cancel="reply=null; editComment=null;"
+                                @sent="processResponse" :record="record" :edit="editComment"
+                            />
+                        </div>
                     </div>
                 </div>
             </template>
@@ -65,18 +70,21 @@
         padding-left: 0px !important;
     }
 
-    .comments-tree .q-tree__node-body{
+    .comments-tree .comment-body{
 /*        white-space: pre;*/
         word-break: break-all;
         padding: 0rem;
         background-color: #f5f5f5;
         border-top: dashed #d2d2d2 1px;
     }
+
+    .comments-tree .q-tree__node-header-content{
+        display: block !important;
+    }
 </style>
 
 <script>
-    import {ref, computed, toRefs, inject, watch} from "vue";
-    import {Cookies} from "quasar";
+    import {ref, toRefs, inject, watch} from "vue";
     import axios from "axios";
 
     import {urls} from "@screenx/core/utils.js";
@@ -99,8 +107,9 @@
                     user: comment.user,
                     label: `${comment.user.fullname} ${(new Date(comment.created)).toLocaleString()}`,
                     replies: comment.replies,
+                    expandable: false,
                     children: [],
-                }   
+                }
             }
 
             async function getComments(parent=null){
@@ -129,21 +138,29 @@
             const reply = ref(null);
 
             async function getReplies(comment){
-                comment.children = await getComments(comment.id)
-                expanded.value.push(comment.id);
-                // console.log(await getComments(comment.id));
+                if(comment.children.length == 0){
+                    comment.children = await lazyLoad(comment.id);
+                }
+
+                const exp = [...expanded.value];
+                const idi = exp.indexOf(comment.id);
+                if(idi >= 0){
+                    exp.splice(idi, 1);
+                }
+                else{
+                    exp.push(comment.id);
+                }
+                expanded.value = exp;
             }
 
             const expanded = ref([]);
-            function updateExpanded(){}
 
             function processResponse(comment){
                 if(reply.value){
-                    reply.value.children.push(processComment(comment));
+                    const ch = reply.value.children || [];
+                    ch.push(processComment(comment));
+                    reply.value.children = ch;
                     reply.value.replies++;
-                    if(!expanded.value.includes(reply.value.id)){
-                        expanded.value.push(reply.value.id);
-                    }
                 }
                 else if(editComment.value){
                     editComment.value.text = comment.text;
@@ -177,9 +194,13 @@
                 }
             })
 
+            async function lazyLoad(key){
+                return await getComments(key);
+            }
+
             return {
                 comments, reply, getReplies, editComment, newCommentVal,
-                expanded, updateExpanded, processResponse, user,
+                expanded, processResponse, user,
             }
 
         }
