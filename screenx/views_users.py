@@ -275,13 +275,12 @@ class Login(ScreenxView):
             otp = otp.replace(" ", "").replace("-", "").lower()
             with transaction.atomic(durable=True):
                 with get_cursor() as cur:
-                    cur.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
-                    # prevent getting more attempts through race conditions
                     if not settings.DEBUG:
-                        # prevent DB meltdown if one process hangs
-                        cur.execute("SET idle_in_transaction_session_timeout = '1s'")
-                        # request times out in 30s anyway
-                        cur.execute("SET lock_timeout = '15s'")
+                        cur.execute("SET LOCAL idle_in_transaction_session_timeout = '15s'")
+                        cur.execute("SET LOCAL lock_timeout = '15s'")
+                    # prevent getting more attempts through race conditions
+                    # OTP validation MUST take this transaction-scoped exclusive lock
+                    cur.execute("SELECT pg_advisory_xact_lock('screenx_user'::regclass::oid::int, %s)", [user.pk])
                 locked = is_user_2fa_locked(user)
                 if not locked and twofa_method is User.TwofaMethods.auth:
                     if pyotp.TOTP(user.twofa).verify(otp, valid_window=1):

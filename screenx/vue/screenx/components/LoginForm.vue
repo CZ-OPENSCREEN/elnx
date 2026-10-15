@@ -280,6 +280,8 @@
                     else if(method){
                         this.$emit("persistence", true);
                         this.otpRequired = true;
+                        // clear OTP code: either it's the first request, or we got into the email unlock flow
+                        this.otp = "";
                         if(res.twofa_method == "auth"){
                            this.twofaHint = "Enter one-time password from your authenticator";
                         }
