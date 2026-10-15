@@ -1,5 +1,7 @@
 import 'quasar/dist/quasar.css';
-import iconSet from 'quasar/icon-set/fontawesome-v5.js';
+import '@quasar/extras/material-symbols-outlined/material-symbols-outlined.css';
+import '@quasar/extras/mdi-v7/mdi-v7.css';
+import iconSet from 'quasar/icon-set/material-symbols-outlined.js';
 import {Notify, Loading, Cookies, Dialog} from 'quasar';
 export default {
     config: {

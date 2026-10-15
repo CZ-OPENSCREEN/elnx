@@ -9,7 +9,7 @@
                     <component outlined :is="nameType" v-bind="nameProps" v-if="editTemplate || !inTemplate" dense class="key-field">
                         <template #append>
 
-                            <q-btn icon="far fa-sliders-h" flat dense size="sm" @click="keyMenu=!keyMenu">
+                            <q-btn icon="sym_o_tune" flat dense size="sm" @click="keyMenu=!keyMenu">
                                 <q-tooltip>Key options</q-tooltip>
                             </q-btn>
                         </template>
@@ -55,8 +55,8 @@
                     label="Enter new option" autofocus class="val-input" @keydown.enter.prevent="confirmNewOption" @keydown.esc="resetNewOptionInput"
                 >
                     <template #append>
-                        <q-btn flat round icon="fa fa-check" size="xs" :disable="!newOptionInput.trim()" @click.stop="confirmNewOption"/>
-                        <q-btn flat round icon="fa fa-times" size="xs" @click.stop="resetNewOptionInput"/>
+                        <q-btn flat round icon="sym_o_check" size="xs" :disable="!newOptionInput.trim()" @click.stop="confirmNewOption"/>
+                        <q-btn flat round icon="sym_o_close" size="xs" @click.stop="resetNewOptionInput"/>
                     </template>
 
                     <q-menu persistent no-parent-event :model-value="true" no-focus no-refocus>
@@ -72,7 +72,7 @@
                                 </q-item-section>
                                 <q-item-section side>
                                     <q-item-label>
-                                        <q-btn @click="deleteOption(o)" dense size="xs" flat icon="fa fa-minus" />
+                                        <q-btn @click="deleteOption(o)" dense size="xs" flat icon="sym_o_remove" />
                                     </q-item-label>
                                 </q-item-section>
                             </q-item>
@@ -93,7 +93,7 @@
                                 <span :class="scope.opt === ADD_OPTION_LABEL ? 'text-secondary' : ''">{{ scope.opt }}</span>
                             </q-item-section>
                             <q-item-section side v-if="scope.opt !== ADD_OPTION_LABEL && (editTemplate || !inTemplate)">
-                                <q-btn flat round icon="fa fa-minus" size="xs" @click.stop="deleteOption(scope.opt)"/>
+                                <q-btn flat round icon="sym_o_remove" size="xs" @click.stop="deleteOption(scope.opt)"/>
                             </q-item-section>
                         </q-item>
                     </template>
@@ -107,7 +107,7 @@
                         </div>
                     </q-menu>
                     <template #append v-if="editTemplate || !inTemplate">
-                        <q-btn ref="valueOpt" icon="far fa-sliders-h" size="sm" flat dense @click.stop="valMenu=!valMenu">
+                        <q-btn ref="valueOpt" icon="sym_o_tune" size="sm" flat dense @click.stop="valMenu=!valMenu">
                             <q-tooltip>Value options</q-tooltip>
                         </q-btn>
                     </template>
@@ -159,16 +159,16 @@
                 <div v-if="numTypes.has(type) && (editTemplate || !inTemplate)">
                     <component outlined v-show="showUnit" :is="unitType" v-bind="unitProps" :readonly="readonly" dense >
                             <template #append>
-                                <q-btn ref="unit" icon="far fa-sliders-h" flat dense size="sm" @click="unitMenu=!unitMenu">
+                                <q-btn ref="unit" icon="sym_o_tune" flat dense size="sm" @click="unitMenu=!unitMenu">
                                     <q-tooltip>Unit options</q-tooltip>
                                 </q-btn>
-                                <q-btn icon="fa fa-times" flat dense size="sm" @click="resetUnit" class="q-ml-xs" v-if="!readonly">
+                                <q-btn icon="sym_o_close" flat dense size="sm" @click="resetUnit" class="q-ml-xs" v-if="!readonly">
                                     <q-tooltip>Remove unit</q-tooltip>
                                 </q-btn>
                             </template>
                     </component>
                     <q-btn
-                        v-if="!showUnit && !readonly" dense rounded @click="showUnit = true" label="Add unit" icon="fa fa-plus"
+                        v-if="!showUnit && !readonly" dense rounded @click="showUnit = true" label="Add unit" icon="sym_o_add"
                         size="xs" style="text-transform: none; margin-top: 12px;" text-color="secondary"
                     />
                 </div>

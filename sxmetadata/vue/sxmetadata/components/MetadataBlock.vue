@@ -34,7 +34,7 @@ export default {
   <div class="sx-object-section" v-if="metadata.length > 0">
       <div v-if="showTitle" class="sx-object-title">
           <div class="left">
-              <!--i class="fal fa-microscope"></i-->
+              <!--i class="sym_o_biotech"></i-->
               <!-- img class="icon" :src="icons.device" alt=""-->
               {{title}}
           </div>
@@ -52,7 +52,7 @@ export default {
                   <div class="sx-value" v-else-if="m.type == 'Link'">
                       <a :href="m.value.value.url" target="_blank" v-if="m.value.value.url || m.value.value.label">
                         {{m.value.value.label}}
-                        <q-icon name="fas fa-external-link"></q-icon>
+                        <q-icon name="sym_o_open_in_new"></q-icon>
                       </a>
                   </div>
                   <!--div class="sx-value" v-else-if="m.type == 'SXObject'">

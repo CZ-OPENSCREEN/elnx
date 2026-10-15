@@ -14,7 +14,7 @@
             hint="Enter an e-mail that is associated with the account fow which you want to reset the password"
         />
         <div class="flex justify-end q-mt-xl q-pt-sm" style="border-top: dashed #d2d2d2 1px">
-            <q-btn type="submit" label="Reset" icon="fas fa-check" color="sx-dark-green"></q-btn>
+            <q-btn type="submit" label="Reset" icon="sym_o_check" color="sx-dark-green"></q-btn>
         </div>
     </form>
 </template>

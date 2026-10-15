@@ -15,7 +15,7 @@
                 </q-item-label>
               </q-item-section>
               <q-item-section side>
-                  <q-btn @click="removeDevice(device.id, device.name)" flat icon="fa fa-trash"></q-btn>
+                  <q-btn @click="removeDevice(device.id, device.name)" flat icon="sym_o_delete"></q-btn>
               </q-item-section>
           </q-item>
       </q-list>

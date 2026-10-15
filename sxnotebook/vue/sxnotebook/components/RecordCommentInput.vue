@@ -6,8 +6,8 @@
             @update:model-value="$emit('val', $event)"
         >
             <template #append>
-                <q-btn flat round icon="fa fa-times" @click="$emit('cancel')" v-if="reply || edit"></q-btn>
-                <q-btn v-if="text.trim()" flat round icon="fa fa-paper-plane" @click="send">
+                <q-btn flat round icon="sym_o_close" @click="$emit('cancel')" v-if="reply || edit"></q-btn>
+                <q-btn v-if="text.trim()" flat round icon="sym_o_send" @click="send">
                     <q-tooltip>Send</q-tooltip>
                 </q-btn>
             </template>

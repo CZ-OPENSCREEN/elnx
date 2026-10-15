@@ -12,7 +12,7 @@
             <template v-if="node.has_concept[0]"> (has concept)</template>
             <template v-if="node.has_concept[1]"> (has revision concept)</template>
         </q-tooltip>
-        <i v-if="node.is_leaf_node" class="fas fa-list-alt q-mr-xs" style="line-height: inherit;"></i>
+        <q-icon v-if="node.is_leaf_node" name="sym_o_description" class="icon-fill q-mr-xs fs-09 lh-1" color="accent" />
         <span>{{ node.summary ? node.summary.record_count : 0}}</span>
         <template v-if="!node.is_leaf_node">
             <span class="q-px-xs">/</span>

@@ -14,7 +14,7 @@
             hide-dropdown-icon
         >
             <template #prepend>
-                <q-btn @click.stop.prevent="openSearch" flat icon="fa fa-dna">
+                <q-btn @click.stop.prevent="openSearch" flat icon="sym_o_genetics">
                     <q-tooltip>Search UniProt for proteins</q-tooltip>
                 </q-btn>
             </template>

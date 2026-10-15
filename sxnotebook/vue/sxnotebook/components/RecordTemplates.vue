@@ -2,7 +2,7 @@
     <div>
         <div class="flex justify-between sx-form">
             <div class="flex items-center">
-                <q-btn label="New template" color="sx-dark-green" icon="fa fa-plus-circle" class="fs-08" @click="checkConcept()">
+                <q-btn label="New template" color="sx-dark-green" icon="sym_o_add_circle" class="fs-08" @click="checkConcept()">
                     <q-badge floating rounded color="red" v-if="newConcept"></q-badge>
                 </q-btn>
                 <q-btn v-bind="sortBtn('name', 'alpha')">
@@ -14,7 +14,7 @@
             </div>
             <q-input dense placeholder="Search" :model-value="filter" @update:model-value="updateFilter" clearable>
                 <template #append>
-                    <q-icon name="fa fa-search"></q-icon>
+                    <q-icon name="sym_o_search"></q-icon>
                 </template>
             </q-input>
         </div>
@@ -24,25 +24,25 @@
                     <q-item-label class="fw-600 fs-08">
                         {{t.latest.label}}
                     </q-item-label>
-                    <q-chip size="xs" text-color="white" class="q-ma-none" :color="t.color" :icon="`fa fa-${t.icon}`" style="width: fit-content;">{{t.type}}</q-chip>
+                    <q-chip size="xs" text-color="white" class="q-ma-none" :color="t.color" :icon="qicon(t.icon)" style="width: fit-content;">{{t.type}}</q-chip>
                 </q-item-section>
                 <q-item-section side >
                     <div class="flex grid-gap-025">
-                        <q-btn dense padding="0.25rem 0.5rem" size="sm" icon="far fa-copy" @click="copy(t)" color="primary">
+                        <q-btn dense padding="0.25rem 0.5rem" size="sm" icon="sym_o_content_copy" @click="copy(t)" color="primary">
                             <q-tooltip>Clone template</q-tooltip>
                         </q-btn>
-                        <q-btn dense padding="0.25rem 0.5rem" size="sm" icon="far fa-edit" color="warning" @click="checkConcept(t)" v-if="t.user==user.pk">
+                        <q-btn dense padding="0.25rem 0.5rem" size="sm" icon="sym_o_edit_square" color="warning" @click="checkConcept(t)" v-if="t.user==user.pk">
                             <q-badge floating rounded color="red" v-if="t.has_concept"></q-badge>
                             <q-tooltip>Edit template</q-tooltip>
                         </q-btn>
-                        <q-btn dense padding="0.25rem 0.5rem" size="sm" icon="far fa-eye" color="sx-blue" @click="recView=t">
+                        <q-btn dense padding="0.25rem 0.5rem" size="sm" icon="sym_o_visibility" color="sx-blue" @click="recView=t">
                             <q-tooltip>Show template</q-tooltip>
                         </q-btn>
-                        <q-btn dense padding="0.25rem 0.5rem" size="sm" icon="far fa-trash-alt" color="sx-red" @click="deleteTemplate(t)" v-if="t.user==user.pk">
+                        <q-btn dense padding="0.25rem 0.5rem" size="sm" icon="sym_o_delete" color="sx-red" @click="deleteTemplate(t)" v-if="t.user==user.pk">
                             <q-tooltip>Delete template</q-tooltip>
                         </q-btn>
                         <q-btn
-                            v-if="useButton" dense padding="0.25rem 0.5rem" size="sm" color="sx-dark-green" icon="fa fa-check" class="q-ml-sm"
+                            v-if="useButton" dense padding="0.25rem 0.5rem" size="sm" color="sx-dark-green" icon="sym_o_check" class="q-ml-sm"
                             @click="$emit('useTemplate', t.latest.text)"
                         >
                             <q-tooltip>Use template</q-tooltip>
@@ -80,7 +80,7 @@
     import {ref, watch, defineAsyncComponent, inject, computed} from "vue";
     import {Dialog, Cookies, Notify, debounce} from "quasar";
     import axios from "axios";
-    import {urls, keySort} from "@screenx/core/utils.js"
+    import {urls, keySort, qicon} from "@screenx/core/utils.js"
     import DialogHeader from "@screenx/core/components/DialogHeader.vue";
     // import RecordForm from "./RecordForm.vue";
     import RecordWrapper from "./RecordWrapper.vue";
@@ -256,7 +256,7 @@
                 const active = name == sort.value;
                 return {
                     color: active ? "accent" : "secondary",
-                    icon: `fa fa-sort-${icon}-${active && sortDesc.value ? 'up' : 'down'}`,
+                    icon: `mdi-sort-${icon === 'alpha' ? 'alphabetical' : 'numeric'}-${active && sortDesc.value ? 'descending' : 'ascending'}`,
                     onClick(){
                         if(name == sort.value){
                             sortDesc.value = !sortDesc.value;
@@ -306,7 +306,7 @@
             return {
                 form, dialog, templates, recView, getTemplates, closeForm, revision, defaults, copy, concept, checkConcept,
                 user, deleteTemplate, newConcept, updateConcept, templateAdded, filter, //, RecordForm,
-                sortBtn, updateFilter, conceptChecked
+                sortBtn, updateFilter, conceptChecked, qicon
             }
         }
     }

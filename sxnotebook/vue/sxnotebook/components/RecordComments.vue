@@ -13,20 +13,20 @@
                     <div class="text-dark" style="font-size: 0.9rem !important">{{prop.node.text}}</div>
                     
                     <div class="flex grid-gap-025 q-mt-sm text-primary">
-                        <q-btn :color="prop.node === reply ? 'accent' : null" dense flat size="sm" icon="fa fa-reply"
+                        <q-btn :color="prop.node === reply ? 'accent' : null" dense flat size="sm" icon="sym_o_reply"
                             @click="reply=prop.node; editComment=null;"
                         >
                             <q-tooltip>Reply to this comment</q-tooltip>
                         </q-btn>
                         <q-btn
                             dense flat size="sm" v-if="user.pk == prop.node.user.id"
-                            icon="fa fa-edit" @click="editComment=prop.node; reply=null;"
+                            icon="sym_o_edit_square" @click="editComment=prop.node; reply=null;"
                             :color="prop.node === editComment ? 'accent' : null"
                         >
                             <q-tooltip>Edit comment</q-tooltip>
                         </q-btn>
                         <q-btn
-                            v-if="prop.node.replies > 0" dense flat size="sm" icon="far fa-comments"
+                            v-if="prop.node.replies > 0" dense flat size="sm" icon="sym_o_forum"
                             @click="getReplies(prop.node)" :label="prop.node.replies"
                         >
                             <q-tooltip>See replies</q-tooltip>

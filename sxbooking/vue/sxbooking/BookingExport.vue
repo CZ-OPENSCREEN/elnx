@@ -17,7 +17,7 @@
         <q-table :pagination="pagination" :rows="data" :columns="columns" row-key="id">
             <template #body-cell-rejected="props">
                 <q-td :props="props">
-                    <q-icon :name="`fa fa-${props.value ? 'check' : 'times'}`"></q-icon>
+                    <q-icon :name="props.value ? 'sym_o_check' : 'sym_o_close'"></q-icon>
                     <q-tooltip v-if="props.value">By {{props.row.rejected_by}}: {{props.row.rejected_reason || 'no reason given'}}</q-tooltip>
                 </q-td>
             </template>

@@ -1,7 +1,7 @@
 <template>
     <div>
         <slot name="button">
-            <q-btn @click="dialog=true" icon="fa fa-paperclip" label="Attachments" color="primary">
+            <q-btn @click="dialog=true" icon="sym_o_attach_file" label="Attachments" color="primary">
                 <q-badge color="accent" floating>{{attachments.length}}</q-badge>
             </q-btn>
         </slot>
@@ -10,7 +10,7 @@
                 <dialog-header>Manage attachments</dialog-header>
                 <q-card-section>
                     <form ref="htmlForm">
-                        <q-btn icon="fa fa-plus" flat round>
+                        <q-btn icon="sym_o_add" flat round>
                             <input
                                 name="file"
                                 ref="fileInput" type="file"
@@ -23,7 +23,7 @@
                     <q-list>
                         <q-item v-for="a in attachments" :key="a.pk">
                             <q-item-section avatar>
-                                <q-icon name="far fa-file"></q-icon>
+                                <q-icon name="sym_o_description"></q-icon>
                             </q-item-section
 >                            <q-item-section>
                                 <q-item-label>
@@ -47,10 +47,10 @@
                             </q-item-section>
                             <q-item-section side>
                                 <div>
-                                    <q-btn icon="fa fa-download" type="a" :href="attachmentUrl.replace('0000', a.pk)" size="sm" flat round>
+                                    <q-btn icon="sym_o_download" type="a" :href="attachmentUrl.replace('0000', a.pk)" size="sm" flat round>
                                         <q-tooltip>Download</q-tooltip>
                                     </q-btn>
-                                    <q-btn @click="del(a)" flat round size="sm" icon="fa fa-trash">
+                                    <q-btn @click="del(a)" flat round size="sm" icon="sym_o_delete">
                                         <q-tooltip>Delete attachment file</q-tooltip>
                                     </q-btn>
                                 </div>

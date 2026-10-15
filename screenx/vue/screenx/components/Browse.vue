@@ -8,14 +8,14 @@
             <div id="top-nav" :style="{top: embedded ? 0 : `${headerHeight}px`}" class="flex q-py-sm q-px-md justify-between items-center grid-gap-05">
                 <div class="flex grid-gap-025">
                     <div class="sx-view-title">
-                        <q-icon :name="cfg.icon || 'fa fa-circle'" class="q-mr-sm" color="accent"/>
+                        <q-icon :name="cfg.icon || 'mdi-circle'" class="q-mr-sm" color="accent"/>
                         {{ cfg.viewTitle }}
                     </div>
-                    <q-btn icon="fa fa-plus" size="md" color="accent" unelevated v-bind="addItemCfg()" v-if="cfg.addObject && cfg.permissions.add">
+                    <q-btn icon="mdi-plus-thick" size="md" color="accent" unelevated v-bind="addItemCfg()" v-if="cfg.addObject && cfg.permissions.add">
                         <q-tooltip>Add new</q-tooltip>
                     </q-btn>
 
-                    <hover-dropdown v-if="actions.length || (BrowseActions && !cfg.actionsEmptyHide)" icon="fa fa-bars" color="primary">
+                    <hover-dropdown v-if="actions.length || (BrowseActions && !cfg.actionsEmptyHide)" icon="sym_o_menu" color="primary">
                         <template #menu="{events}">
                             <component
                                 :is="BrowseActions" v-if="BrowseActions" :events="events" :actions="actions"
@@ -69,7 +69,7 @@
                         />
                     </slot>
                     <q-btn
-                        :icon="'fas fa-chart-pie'"
+                        :icon="'sym_o_pie_chart'"
                         size="md"
                         :color="!statsOn ? 'primary' : 'sx-green'"
                         unelevated
@@ -81,7 +81,7 @@
                     </q-btn>
                     <q-btn
                         size="md"
-                        :icon="table ? 'fa fa-th' : 'far fa-list-alt'"
+                        :icon="table ? 'sym_o_grid_on' : 'sym_o_list_alt'"
                         color="primary" @click="table = !table; statsOn=false"
                         v-if="cfg.view_switch"
                     >
@@ -144,7 +144,7 @@
                                 {{props.row[cfg.table.idCol.field]}}
                             </a>
                             <q-btn
-                                class="q-ml-md" size="sm" icon="fa fa-expand-alt" color="primary"
+                                class="q-ml-md" size="sm" icon="sym_o_open_in_full" color="primary"
                                 dense flat @click="showDetail(props.row.pk)" v-if="!cfg.table.actionsPosition"
                             >
                                 <q-tooltip>Expand</q-tooltip>
@@ -186,12 +186,12 @@
 
             <q-banner v-else class="sx-hint q-ma-md q-pa-md">
                 <div class="flex items-center grid-gap-05 fs-1">
-                    <i class="fas fa-info-circle fs-2"></i>
+                    <q-icon name="sym_o_info" class="fs-2" />
                     <div>There are no <span class="fw-600">{{ cfg.viewTitle.toLowerCase() }}</span> here.</div>
 
                     <div v-if="cfg.addObject && cfg.permissions.add" class="flex grid-gap-1 items-center">
                         You can start by adding one here
-                        <q-btn icon="fa fa-plus" size="md" stretch dense color="sx-dark-green" unelevated v-bind="addItemCfg()" class="q-px-sm fs-08">
+                        <q-btn icon="sym_o_add" size="md" stretch dense color="sx-dark-green" unelevated v-bind="addItemCfg()" class="q-px-sm fs-08">
                             <span class="q-ml-sm">Add new {{ cfg.viewTitle.toLowerCase() }}</span>
                             <q-tooltip>Add new</q-tooltip>
                         </q-btn>
@@ -210,11 +210,11 @@
                             Detail of {{cfg.modelName}} {{ detailCfg.object._label }}
                             <template #right>
                                 <q-btn
-                                    icon="fa fa-angle-left" flat :disable="idsPage[0] == detailCfg.object.pk"
+                                    icon="sym_o_chevron_left" flat :disable="idsPage[0] == detailCfg.object.pk"
                                     @click="showDetail(idsPage[idsPage.indexOf(detailCfg.object.pk) - 1], true)"
                                 />
                                 <q-btn
-                                    icon="fa fa-angle-right" flat :disable="idsPage[idsPage.length - 1] == detailCfg.object.pk"
+                                    icon="sym_o_chevron_right" flat :disable="idsPage[idsPage.length - 1] == detailCfg.object.pk"
                                     @click="showDetail(idsPage[idsPage.indexOf(detailCfg.object.pk) + 1], true)"
                                 />
                             </template>
@@ -246,7 +246,7 @@
                     <dialog-header :close-button="false">
                         Batch edit {{queryIds.length}} records
                         <template #right>
-                            <q-btn icon="fa fa-times" flat round @click="batchEditForm=null"></q-btn>
+                            <q-btn icon="sym_o_close" flat round @click="batchEditForm=null"></q-btn>
                         </template>
                     </dialog-header>
                     <q-card-section>
@@ -263,7 +263,7 @@
                     <dialog-header :close-button="false">
                         {{ editCfg.objectId ? `Edit ${editCfg.objectLabel}` : `Create new ${editCfg.modelName}`}}
                         <template #right>
-                            <q-btn icon="fa fa-times" flat round @click="editCfg=null"></q-btn>
+                            <q-btn icon="sym_o_close" flat round @click="editCfg=null"></q-btn>
                         </template>
                     </dialog-header>
                     <q-card-section>

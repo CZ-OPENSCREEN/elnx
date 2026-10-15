@@ -4,22 +4,22 @@
             <div class="fw-500 q-py-sm text-sx-white fs-12 flex items-center q-pl-sm">
                 <slot name="title">
                     <template v-if="revision">
-                        <q-icon class="q-mr-sm" name="far fa-edit" color="warning"></q-icon>
+                        <q-icon class="q-mr-sm" name="sym_o_edit_square" color="warning"></q-icon>
                         Revise record
                     </template>
                     <template v-else>
-                        <q-icon class="q-mr-sm" name="fas fa-plus-circle" color="sx-dark-green"></q-icon>
+                        <q-icon class="q-mr-sm" name="sym_o_add_circle" color="sx-dark-green"></q-icon>
                         New record
                     </template>
                 </slot>
                 <q-badge v-if="concept" class="q-ml-sm" color="sx-dark-green">
-                    <q-icon name="fa fa-save"></q-icon>
+                    <q-icon name="sym_o_save"></q-icon>
                     <span class="q-ml-sm">{{conceptSaveTime}}</span>
                     <q-tooltip>Concept saved {{new Date(concept.modified).toLocaleString()}}</q-tooltip>
                 </q-badge>
                 <q-badge :color="lockInfo.locked ? 'sx-dark-green' : 'warning'" class="q-ml-sm">
-                    <q-icon v-if="lockInfo.locked" name="fa fa-lock"  />
-                    <q-icon name="fa fa-lock-open-alt" v-else />
+                    <q-icon v-if="lockInfo.locked" name="sym_o_lock"  />
+                    <q-icon name="sym_o_lock_open" v-else />
                     <span v-if="lockInfo.locked" class="q-ml-sm">{{lockInfo.toUnlock}}</span>
                     <span v-else class="q-ml-sm">unlocked</span>
                     <q-tooltip v-if="lockInfo.locked">Record locked for others (or you from another window or device) for modifications</q-tooltip>
@@ -37,7 +37,7 @@
                 >
                     <q-tooltip v-if="!cameraCheck || uploaderDisabled">Camera not detected</q-tooltip>
                     <q-tooltip v-else>Take a photo</q-tooltip>
-                    <i class="fas fa-camera fs-15"></i>
+                    <q-icon name="sym_o_photo_camera" class="fs-15" />
 
                     <input @change="camera"
                         type="file"
@@ -53,7 +53,7 @@
                     v-if="!template && ffmpeg" size="sm" class="q-px-md" color="sx-dark-blue" :loading="videoLoading"
                 >
                     <q-tooltip>Upload and convert video</q-tooltip>
-                    <i class="fas fa-video-plus fs-15"></i>
+                    <q-icon name="sym_o_video_call" class="fs-15" />
                     <input
                         type="file" accept="video/*" ref="videoInput" @change="videoInputChange" multiple
                         style="overflow: hidden; position: absolute; top: 0; bottom: 0; left: 0; right: 0; opacity: 0; cursor: pointer;"
@@ -62,19 +62,19 @@
 
                 <q-btn size="sm" class="q-px-sm" v-if="concept" color="negative" @click="deleteConcept()" :disable="disableClose">
                     <q-tooltip>Delete concept</q-tooltip>
-                    <i class="fas fa-trash-alt fs-15"></i>
+                    <q-icon name="sym_o_delete" class="fs-15" />
                     <span class="fs-08 gt-sm q-mx-sm">Delete</span>
                 </q-btn>
                 <q-btn size="sm" class="q-px-sm" color="sx-dark-gray" @click="handleClose" :disable="disableClose">
                     <q-tooltip>Close</q-tooltip>
-                    <i class="fas fa-times-circle fs-15"></i>
+                    <q-icon name="sym_o_cancel" class="fs-15" />
                     <span class="fs-08 gt-sm q-mx-sm">Close</span>
                 </q-btn>
                 <q-btn size="sm" class="q-px-sm" color="sx-dark-green"
                     @click="saveEntry(false)" :disable="disableClose" :loading="savingConcept.value || saving.value"
                 >
                     <q-tooltip>Save record</q-tooltip>
-                    <i class="fas fa-check-circle fs-15"></i>
+                    <q-icon name="sym_o_check_circle" class="fs-15" />
                     <span class="fs-08 gt-sm q-mx-sm">Save</span>
                 </q-btn>
             </div>
@@ -158,19 +158,19 @@
                                 <div class="file-buttons text-sx-white">
                                     <q-btn
                                         v-if="rf.type.split('/')[0] == 'image' && rf.thumbnails"
-                                        icon="fa fa-file-edit" size="sm" flat dense
+                                        icon="sym_o_edit_document" size="sm" flat dense
                                         class="view-file-button" @click="editImage(rf, true)"
                                     >
                                         <q-tooltip>Edit image</q-tooltip>
                                     </q-btn>
-                                    <!-- <q-btn icon="fa fa-edit" size="sm" flat dense>
+                                    <!-- <q-btn icon="sym_o_edit_square" size="sm" flat dense>
                                         <q-tooltip>Rename file</q-tooltip>
                                     </q-btn> -->
-                                    <q-btn v-if="viewable(rf)" icon="fa fa-search" size="sm" flat dense class="view-file-button" @click="viewFile = rf">
+                                    <q-btn v-if="viewable(rf)" icon="sym_o_search" size="sm" flat dense class="view-file-button" @click="viewFile = rf">
                                         <q-tooltip>View file</q-tooltip>
                                     </q-btn>
 
-                                    <q-btn icon="fa fa-times-circle" size="sm" flat dense class="rm-file-button" @click="removeFile(idx)">
+                                    <q-btn icon="sym_o_cancel" size="sm" flat dense class="rm-file-button" @click="removeFile(idx)">
                                         <q-tooltip>Remove file</q-tooltip>
                                     </q-btn>
                                 </div>
@@ -199,7 +199,7 @@
                             </div>
                         </div>
                         <div class="fs-08 bg-sx-blue text-sx-white q-px-sm fw-500 full-width text-center" style="border-radius: 3px">
-                            <i class="fas fa-info-circle"></i>
+                            <q-icon name="sym_o_info" />
                             You can drag-&-drop images into the record's body
                         </div>
                     </div>
@@ -272,7 +272,7 @@
                 <dialog-header>
                     Create drawing
                     <template #right>
-                        <q-btn icon="fa fa-expand-wide" flat @click="miniPaintFullscreen">
+                        <q-btn icon="sym_o_open_in_full" flat @click="miniPaintFullscreen">
                             <q-tooltip>Fullscreen</q-tooltip>
                         </q-btn>
                     </template>

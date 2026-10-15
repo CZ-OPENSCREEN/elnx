@@ -25,17 +25,20 @@
                         </q-btn>
                         <q-btn-toggle
                             dense flat :options="bool"
-                            size="sm"
+                            size="xs"
                             v-model="boolVal" :toggle-text-color="bool2color[boolVal]"
                         >
                             <template #and>
-                                <q-tooltip>And</q-tooltip>
+                                <span class="q-px-xs fs-1 fw-600">∩</span>
+                                <q-tooltip>AND</q-tooltip>
                             </template>
                             <template #not>
-                                <q-tooltip>Not</q-tooltip>
+                                <span class="q-px-xs fs-1 fw-600">-</span>
+                                <q-tooltip>NOT</q-tooltip>
                             </template>
                             <template #or>
-                                <q-tooltip>Or</q-tooltip>
+                                <span class="q-px-xs fs-1 fw-400">U</span>
+                                <q-tooltip>OR</q-tooltip>
                             </template>
                         </q-btn-toggle>
                         <!-- <q-btn-toggle
@@ -49,7 +52,7 @@
                         ></q-btn-toggle> -->
                         <q-btn class="q-pa-xs" dense color="sx-red" size="sm" href="#" @click.prevent="$emit('removeFilter', filter.id)">
                             <q-tooltip>Remove filter</q-tooltip>
-                            <q-icon name="fa fa-times"></q-icon>
+                            <q-icon name="sym_o_close"></q-icon>
                         </q-btn>
                     </div>
                 </div>
@@ -155,9 +158,9 @@
         },
         data(){
             const bool = [
-                {slot: "and", value: "and", icon: "fa fa-intersection"},
-                {slot: "or", value: "or", icon: "fa fa-union"},
-                {slot: "not", value: "andNot", icon: "fa fa-minus"},
+                {slot: "and", value: "and",},
+                {slot: "or", value: "or",},
+                {slot: "not", value: "andNot",},
             ];
             const bool2color = {
                 "and": "accent",
@@ -293,10 +296,10 @@
             },
             sortIcon(){
                 if(this.sortOrder && this.sortFilter === this.filter){
-                    return "far fa-sort-amount-down";
+                    return "sym_o_sort";
                 }
                 else{
-                    return "far fa-sort-amount-down-alt";
+                    return "sym_o_sort";
                 }
             },
             progressCfg(){

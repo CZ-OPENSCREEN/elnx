@@ -6,19 +6,19 @@
             <div class="flex items-center grid-gap-025 q-mt-sm q-pt-sm" style="border-top: solid white 1px">
                 <q-chip size="sm" color="sx-dark-green" class="text-sx-white fs-06 q-ma-none">
                     <q-tooltip>Created</q-tooltip>
-                    <i class="far fa-file-plus q-mr-xs"></i>
+                    <q-icon name="sym_o_note_add" class="q-mr-xs" />
                     {{ new Date(project.created).toLocaleString() }}
                 </q-chip>
 
                 <q-chip v-if="project.edited" size="sm" color="sx-dark-gray" class="text-sx-white fs-06 q-ma-none">
                     <q-tooltip>Last edited</q-tooltip>
-                    <i class="far fa-edit q-mr-xs"></i>
+                    <q-icon name="sym_o_edit_square" class="q-mr-xs" />
                     {{ new Date(project.edited).toLocaleString() }}
                 </q-chip>
 
                 <q-chip v-if="project.signed" size="sm" color="sx-blue" class="text-sx-white fs-06 q-ma-none">
                     <q-tooltip>Signed</q-tooltip>
-                    <i class="far fa-file-signature q-mr-xs"></i>
+                    <q-icon name="sym_o_draw" class="q-mr-xs" />
                     {{ new Date(project.signed).toLocaleString() }}
                 </q-chip>
             </div>
@@ -27,14 +27,14 @@
         <div style="border: solid var(--sx-black) 2px; min-width: 300px" class="q-mt-sm">
             <div class="flex justify-between q-px-xs q-py-sm text-sx-white bg-sx-black items-center" style="border-bottom: solid #d2d2d2 1px;">
                 <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
-                    <i class="far fa-users"></i>
+                    <q-icon name="sym_o_group" />
                     People
                 </div>
             </div>
 
             <div class="q-pa-xs flex grid-gap-025">
                 <q-chip clickable :color="personFilter?.id === r.user.id ? 'sx-dark-green' : 'sx-light-black'" class="text-sx-white q-ma-none fs-07 lh-1" size="sm" v-for="r in project.roles" @click="$emit('filterByPerson', r.user)">
-                    <i :class="role2icon[r.role]" class="q-mr-xs"></i>
+                    <q-icon :name="role2icon[r.role]" class="q-mr-xs" />
                     {{ r.user.fullname }}
                 </q-chip>
             </div>
@@ -77,19 +77,19 @@
         <div style="border: solid var(--sx-black) 2px; min-width: 300px" class="q-mt-sm" v-if="nodes && nodes.length">
             <div class="flex justify-between q-pa-xs text-sx-white bg-sx-black items-center" style="border-bottom: solid #d2d2d2 1px;">
                 <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
-                    <i class="far fa-copy"></i>
+                    <q-icon name="sym_o_content_copy" class="fs-1" />
                     Collections
                     <div class="sx-count fs-08 bg-sx-white text-sx-black">{{ collectionCount }}</div>
                 </div>
 
                 <div class="flex items-center grid-gap-025">
-                    <q-btn @click="filterCollections=!filterCollections" :color="filterCollections ? 'sx-blue' : 'secondary'" size="sm" icon="far fa-filter" class="q-px-sm">
+                    <q-btn @click="filterCollections=!filterCollections" :color="filterCollections ? 'sx-blue' : 'secondary'" size="sm" icon="sym_o_filter_alt" class="q-px-sm">
                         <q-tooltip>
                             Filter collections
                         </q-tooltip>
                     </q-btn>
 
-                    <q-btn @click="addCollection()" color="sx-dark-green" size="sm" icon="fas fa-plus" class="q-px-sm" v-if="contributor">
+                    <q-btn @click="addCollection()" color="sx-dark-green" size="sm" icon="sym_o_add" class="q-px-sm" v-if="contributor">
                         <q-tooltip>
                             Add collection
                         </q-tooltip>
@@ -99,7 +99,7 @@
 
             <q-input v-if="filterCollections" placeholder="Filter collections" v-model="collFilter" clearable rounded outlined dense class="q-px-sm q-pt-xs fs-07">
                 <template #append>
-                    <i class="far fa-filter fs-1"></i>
+                    <q-icon name="sym_o_filter_alt" class="fs-1" />
                 </template>
             </q-input>
 
@@ -115,19 +115,19 @@
                             v-if="nodes.length > 1"
                         >
                             <q-item-section avatar>
-                                <q-icon name="fa fa-sort-alt"></q-icon>
+                                <q-icon name="sym_o_swap_vert"></q-icon>
                             </q-item-section>
                             <q-item-section>Sort collections</q-item-section>
                         </q-item>
                         <q-item clickable @click="sortCol=rootCollection" v-close-popup>
                             <q-item-section avatar>
-                                <q-icon name="fa fa-sort-shapes-up"></q-icon>
+                                <q-icon name="mdi-sort"></q-icon>
                             </q-item-section>
                             <q-item-section>Custom record sort</q-item-section>
                         </q-item>
                         <q-item clickable @click="importDialog=true; importCollection=null;" v-close-popup>
                             <q-item-section avatar>
-                                <q-icon name="fa fa-download" class="fa-rotate-180"></q-icon>
+                                <q-icon name="sym_o_upload"></q-icon>
                             </q-item-section>
                             <q-item-section>Import records</q-item-section>
                         </q-item>
@@ -139,7 +139,7 @@
                 id="collections-tree" v-if="nodes"
                 :nodes="nodes" node-key="id" label-key="name" v-model:expanded="nodesExpanded"
                 @lazy-load="getChildren" :selected="collection?.id || null"
-                icon="fas fa-chevron-circle-right" class="q-pl-md fs-08 q-pr-xs q-pb-xs" selected-color="white"
+                icon="mdi-chevron-right-circle" class="q-pl-md fs-08 q-pr-xs q-pb-xs" selected-color="white"
                 @update:selected="$.emit('selectNode', $event)" :filter="collFilter"
             >
                 <template #default-header="{node}">
@@ -153,43 +153,43 @@
                             <q-list>
                                 <q-item clickable @click="addCollection(node)" v-close-popup>
                                     <q-item-section avatar>
-                                        <q-icon name="fa fa-plus"></q-icon>
+                                        <q-icon name="sym_o_add"></q-icon>
                                     </q-item-section>
                                     <q-item-section>Add sub-collection</q-item-section>
                                 </q-item>
                                 <q-item clickable @click="rename(node)" v-close-popup>
                                     <q-item-section avatar>
-                                        <q-icon name="fa fa-edit"></q-icon>
+                                        <q-icon name="sym_o_edit_square"></q-icon>
                                     </q-item-section>
                                     <q-item-section>Rename</q-item-section>
                                 </q-item>
                                 <q-item clickable @click="del(node)" v-close-popup>
                                     <q-item-section avatar>
-                                        <q-icon name="fa fa-trash"></q-icon>
+                                        <q-icon name="sym_o_delete"></q-icon>
                                     </q-item-section>
                                     <q-item-section>Delete</q-item-section>
                                 </q-item>
                                 <q-item clickable @click="editColTags=node" v-close-popup>
                                     <q-item-section avatar>
-                                        <q-icon name="fa fa-tag"></q-icon>
+                                        <q-icon name="mdi-tag"></q-icon>
                                     </q-item-section>
                                     <q-item-section>Edit tags</q-item-section>
                                 </q-item>
                                 <q-item clickable @click="collSort=node;collSortItems=[...node.children];" v-close-popup :disable="!node.children || node.children.length < 2">
                                     <q-item-section avatar>
-                                        <q-icon name="fa fa-sort-alt"></q-icon>
+                                        <q-icon name="sym_o_swap_vert"></q-icon>
                                     </q-item-section>
                                     <q-item-section>Sort sub-collections</q-item-section>
                                 </q-item>
                                 <q-item clickable @click="sortCol=node" v-close-popup>
                                     <q-item-section avatar>
-                                        <q-icon name="fa fa-sort-shapes-up"></q-icon>
+                                        <q-icon name="mdi-sort"></q-icon>
                                     </q-item-section>
                                     <q-item-section>Custom record sort</q-item-section>
                                 </q-item>
                                 <q-item clickable @click="importDialog=true; importCollection=node;" v-close-popup>
                                     <q-item-section avatar>
-                                        <q-icon name="fa fa-download" class="fa-rotate-180"></q-icon>
+                                        <q-icon name="sym_o_upload"></q-icon>
                                     </q-item-section>
                                     <q-item-section>Import records</q-item-section>
                                 </q-item>
@@ -200,7 +200,7 @@
                                 {{node.name}}
                                 <i v-if="node.summary" class="fs-06 fw-400 q-ml-xs edited">
                                     <q-tooltip>Last edit: {{new Date(node.summary.edited).toLocaleString()}}</q-tooltip>
-                                    <i class="far fa-edit"></i>
+                                    <q-icon name="sym_o_edit_square" />
                                     {{ new Date(node.summary.edited).toDateString() }}
                                 </i>
                                 <q-badge v-if="highlightedCollections && highlightedCollections[node.id]"
@@ -226,16 +226,16 @@
             />
             <template v-if="contributor">
                 <q-btn
-                    label="Add collection" color="sx-dark-green" class="q-mt-sm full-width fw-600 fs-08" size="sm" square icon="fas fa-plus-circle"
+                    label="Add collection" color="sx-dark-green" class="q-mt-sm full-width fw-600 fs-08" size="sm" square icon="sym_o_add_circle"
                     @click="addCollection()"
                 ></q-btn>
 
                 <div class="sx-hint flex items-center q-mt-sm q-pa-md q-pl-md fs-1">
                     <div class="fw-500">
-                        <i class="fas fa-info-circle q-mr-xs"></i>
+                        <q-icon name="sym_o_info" class="q-mr-xs" />
                         There are no collections here
                     </div>
-                    <div class="fs-07 q-mt-sm">Collections are set of notebook records enabling you to group records that belong together (<a href="https://elnx-docs.chembio.cz/collections/" target="_blank" class="fw-600">Docs <i class="far fa-external-link"></i></a>)</div>
+                    <div class="fs-07 q-mt-sm">Collections are set of notebook records enabling you to group records that belong together (<a href="https://elnx-docs.chembio.cz/collections/" target="_blank" class="fw-600">Docs <q-icon name="sym_o_open_in_new" /></a>)</div>
                 </div>
             </template>
         </template>
@@ -278,21 +278,21 @@
                                     <div class="flex justify-between items-center full-width no-wrap grid-gap-05 node">
                                         <div class="flex no-wrap grid-gap-025">
                                             <span>
-                                                <q-btn :disable="index == 0" dense color="primary" icon="far fa-arrow-to-top" @click="move(element, 'top')" />
+                                                <q-btn :disable="index == 0" dense color="primary" icon="sym_o_vertical_align_top" @click="move(element, 'top')" />
                                                 <q-tooltip>Move to top</q-tooltip>
                                             </span>
 
                                             <span>
-                                                <q-btn :disable="index == 0" dense color="primary" icon="far fa-arrow-up" @click="move(element, 'up')" />
+                                                <q-btn :disable="index == 0" dense color="primary" icon="sym_o_arrow_upward" @click="move(element, 'up')" />
                                                 <q-tooltip>Move up</q-tooltip>
                                             </span>
                                             <span>
-                                                <q-btn :disable="index == collSortItems.length - 1" dense color="primary" icon="far fa-arrow-down" @click="move(element, 'down')" />
+                                                <q-btn :disable="index == collSortItems.length - 1" dense color="primary" icon="sym_o_arrow_downward" @click="move(element, 'down')" />
                                                 <q-tooltip>Move down</q-tooltip>
 
                                             </span>
                                             <span>
-                                                <q-btn :disable="index == collSortItems.length - 1" dense color="primary" icon="far fa-arrow-to-bottom" @click="move(element, 'bottom')" />
+                                                <q-btn :disable="index == collSortItems.length - 1" dense color="primary" icon="sym_o_vertical_align_bottom" @click="move(element, 'bottom')" />
                                                 <q-tooltip>Move to bottom</q-tooltip>
                                             </span>
                                         </div>
@@ -300,7 +300,7 @@
                                             {{element.name}}
                                             <!-- <i v-if="element.summary" class="fs-06 fw-400 q-ml-xs edited">
                                                 <q-tooltip>Last edit: {{new Date(element.summary.edited).toLocaleString()}}</q-tooltip>
-                                                <i class="far fa-edit"></i>
+                                                <q-icon name="sym_o_edit_square" />
                                                 {{ new Date(element.summary.edited).toDateString() }}
                                             </i> -->
                                         </div>
@@ -314,8 +314,8 @@
                     </q-list> -->
                 </q-card-section>
                 <q-card-actions align="right" style="border-top: dashed #d2d2d2 1px" class="q-mx-sm">
-                    <q-btn v-close-popup label="Cancel" color="sx-dark-gray" icon="far fa-times" class="fs-08"></q-btn>
-                    <q-btn label="Confirm" icon="far fa-check" color="sx-dark-green" @click="confirmSort" class="fs-08"></q-btn>
+                    <q-btn v-close-popup label="Cancel" color="sx-dark-gray" icon="sym_o_close" class="fs-08"></q-btn>
+                    <q-btn label="Confirm" icon="sym_o_check" color="sx-dark-green" @click="confirmSort" class="fs-08"></q-btn>
                 </q-card-actions>
             </q-card>
         </q-dialog>
@@ -384,11 +384,11 @@
             } = collectionTree(project, collectionId, emit);
 
             const role2icon = {
-                "supervisor": "far fa-user-crown",
-                "external": "far fa-id-card-alt",
-                "screener": "far fa-user-cog",
-                "researcher": "far fa-user-cog",
-                "reader": "far fa-book-reader",
+                "supervisor": "sym_o_crown",
+                "external": "sym_o_badge",
+                "screener": "sym_o_manage_accounts",
+                "researcher": "sym_o_manage_accounts",
+                "reader": "sym_o_local_library",
             };
 
 

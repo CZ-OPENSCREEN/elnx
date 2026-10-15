@@ -25,7 +25,7 @@
                     dense
                     @click="nullClick"
                     flat
-                    icon="fa fa-empty-set"
+                    icon="sym_o_hide_source"
                     :style="`opacity: ${isNull ? 1 : 0.3};`"
                 >
                     <q-tooltip>

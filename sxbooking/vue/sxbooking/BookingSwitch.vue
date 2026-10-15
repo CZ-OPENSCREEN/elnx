@@ -15,11 +15,11 @@ export default {
         const {calendars} = toRefs(props);
         const cfgs = ref([]);
         const cal2icon = {
-            "People": "fal fa-users",
-            "Rooms": "fal fa-door-closed",
-            "Absence": "fal fa-head-side-virus",
-            "Devices": "fal fa-computer-classic",
-            "Events": "fal fa-calendar-check",
+            "People": "sym_o_group",
+            "Rooms": "sym_o_door_front",
+            "Absence": "sym_o_coronavirus",
+            "Devices": "sym_o_precision_manufacturing",
+            "Events": "sym_o_event_available",
         };
         if(calendars.value){
             for(const [url, label, active] of calendars.value){

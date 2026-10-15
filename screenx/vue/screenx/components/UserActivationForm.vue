@@ -16,7 +16,7 @@
     <div v-else class="q-pa-md">
         <q-banner class="bg-negative text-white">
             <template #avatar>
-                <q-icon name="fa fa-exclamation-triangle"></q-icon>
+                <q-icon name="sym_o_warning"></q-icon>
             </template>
             {{message}}
         </q-banner>

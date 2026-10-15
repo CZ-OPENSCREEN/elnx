@@ -6,7 +6,7 @@
             anchor="top right" self="top right" :offset="[-10, -10]" class="enlarge-img"
             :model-value="true" v-if="imgView!==null" :target="imgView" no-parent-event
             >
-                <q-btn ref="imgViewButton" icon="fa fa-expand-alt" color="primary" size="sm" @click="enlargeImg" />
+                <q-btn ref="imgViewButton" icon="sym_o_open_in_full" color="primary" size="sm" @click="enlargeImg" />
         </q-menu>
     </div>
 
@@ -19,7 +19,7 @@
             </i> -->
             <div class="flex items-center grid-gap-025 q-ma-sm">
                 <q-btn v-for="ft in fileTypes" :key="ft.label" class="fs-08 q-px-sm" unelevated :color="ft.show ? 'sx-dark-green' : 'primary'" left-label @click="toggleFT(ft)">
-                    <i class="fas fs-1 q-mr-sm" :class="ft.iconBtn || ft.icon"></i>
+                    <q-icon class="fs-1 q-mr-sm" :name="ft.iconBtn || ft.icon" />
                     {{ft.labelBtn}}
                     <div class="q-ml-sm sx-badge bg-sx-white text-sx-black" v-if="ft.files?.length">{{ ft.files.length }}</div>
                     <q-tooltip>Toggle {{ft.labelTooltip}}</q-tooltip>
@@ -150,7 +150,7 @@
 
             const _fileTypes = ref([
                 {
-                    label: "PDF", icon: "fa-file-pdf",
+                    label: "PDF", icon: "sym_o_picture_as_pdf",
                     show: record.value.latest.text.length < 150 ? true : false,
                     labelBtn: "PDF", labelTooltip: "PDF attachments", galleryCfg: {
                         thumbnails: ['small', 'full'], thumbnail: 'full', bodyClass: "pdfs",
@@ -160,7 +160,7 @@
                     }
                 },
                 {
-                    label: "Images", icon: "fa-images", iconBtn: "fa-file-image", show: false,
+                    label: "Images", icon: "sym_o_photo_library", iconBtn: "sym_o_image", show: false,
                     labelBtn: "Images", labelTooltip: "image attachments", galleryCfg: {
                         bodyClass: "gallery-images", imgFiles: noGallery.value ? null : imgFiles
                     }, files: [],
@@ -169,7 +169,7 @@
                     }
                 },
                 {
-                    label: "Attachments", icon: "fa-file-alt", show: false,
+                    label: "Attachments", icon: "sym_o_description", show: false,
                     labelBtn: "Other attachments", labelTooltip: "other attachments", galleryCfg: {
                         thumbnails: null, bodyClass: "other-attachments"
                     }, files: [],

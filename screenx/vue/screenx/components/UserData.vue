@@ -1,6 +1,6 @@
 <template>
     <div>
-        <q-btn @click="get" icon="fa fa-save" v-bind="$attrs"></q-btn>
+        <q-btn @click="get" icon="sym_o_save" v-bind="$attrs"></q-btn>
         <slot></slot>
         <q-dialog :model-value="items !== null" @hide="items=null" position="top">
             <q-card style="min-width: 500px;">
@@ -11,7 +11,7 @@
                     <slot name="prepend" :hide="()=>items=null"></slot>
                     <q-input label="Save as new" v-model="newName" @keydown.enter="save(newName)">
                         <template #prepend>
-                            <q-icon name="fa fa-save"></q-icon>
+                            <q-icon name="sym_o_save"></q-icon>
                         </template>
                         <template #append>
                             <q-btn flat label="Save" @click="save(newName)" :loading="saveLoading"></q-btn>
@@ -34,13 +34,13 @@
                             </q-item-section>
                             <q-item-section side>
                                 <div>
-                                    <q-btn @click="overwrite(i)" flat color="primary" icon="fa fa-edit" :loading="i.overwrite">
+                                    <q-btn @click="overwrite(i)" flat color="primary" icon="sym_o_edit_square" :loading="i.overwrite">
                                         <q-tooltip>Overwrite</q-tooltip>
                                     </q-btn>
-                                    <q-btn @click="load(i)" flat color="primary" icon="fa fa-download" :loading="i.load">
+                                    <q-btn @click="load(i)" flat color="primary" icon="sym_o_download" :loading="i.load">
                                         <q-tooltip>Load</q-tooltip>
                                     </q-btn>
-                                    <q-btn @click="del(i)" flat color="primary" icon="fa fa-trash">
+                                    <q-btn @click="del(i)" flat color="primary" icon="sym_o_delete">
                                         <q-tooltip>Delete</q-tooltip>
                                     </q-btn>
                                 </div>

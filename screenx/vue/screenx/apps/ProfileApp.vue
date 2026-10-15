@@ -8,8 +8,8 @@
                     active-bg-color="primary"
                     content-class="bg-sx-light-gray"
                 >
-                    <q-tab name="profile" icon="far fa-user" label="User profile" />
-                    <q-tab v-for="g in user.groups" :key="g.id" :name="`group-${g.id}`" icon="far fa-users" :label="g.name" />
+                    <q-tab name="profile" icon="sym_o_person" label="User profile" />
+                    <q-tab v-for="g in user.groups" :key="g.id" :name="`group-${g.id}`" icon="sym_o_group" :label="g.name" />
                     <template v-for="ht in hooks.tab" :key="`hook-${ht.name}`">
                         <q-tab :name="`hook-${ht.name}`"
                             v-if="!ht.hide_if_empty || ((hookInit[ht.component] || []).length)"
@@ -22,7 +22,7 @@
                     </template>
                 </q-tabs>
                 <!-- <div class="sx-title fs-12 q-pb-xs">
-                    <i class="far fa-user q-mr-sm"></i>
+                    <q-icon name="sym_o_person" class="q-mr-sm" />
                     Edit user profile
                 </div> -->
                 <q-tab-panels v-model="tab" keep-alive>
@@ -34,7 +34,7 @@
                                         <q-expansion-item
                                             expand-separator
                                             label="Notifications"
-                                            icon="fa fa-comment-alt-lines"
+                                            icon="sym_o_comment"
                                         >
                                             <div v-for="{label, items} in notifications">
                                                 <q-item-label class="bg-primary text-white fw-600" header>{{label}}</q-item-label>
@@ -65,7 +65,7 @@
                                         <q-expansion-item
                                             expand-separator
                                             label="User settings"
-                                            icon="fa fa-sliders-h"
+                                            icon="sym_o_tune"
                                         >
                                             <custom-settings dense ref="settingsRef" v-model="userSettings"></custom-settings>
                                         </q-expansion-item>

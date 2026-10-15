@@ -2,7 +2,7 @@
 	<div class="sx-container q-pa-lg">
         <div class="sx-top">
             <div class="sx-title">
-                <q-icon name="far fa-clipboard-list" class="icon" />
+                <q-icon name="sym_o_assignment" class="icon" />
                 {{object.name}}
             </div>
             <div class="sx-buttons">
@@ -47,7 +47,7 @@
             <div class="sx-object-section" style="align-self: end;">
                 <div class="sx-object-title">
                     <div class="left">
-                        <i class="far fa-tag q-mr-sm"></i>
+                        <q-icon name="mdi-tag" class="q-mr-sm" />
                         <div>Tags</div>
                     </div>
                     <div class="sx-count">{{object.tags.length}}</div>
@@ -55,13 +55,13 @@
                 <q-card>
                     <div class="q-pa-md flex grid-gap-025" v-if="object.tags.length">
                         <q-chip v-for="tag in object.tags" :key="tag" color="primary" text-color="white" dense class="q-ma-none q-pa-sm fs-08" size="sm">
-                            <i class="fas fa-tag q-mr-xs fs-07"></i>
+                            <q-icon name="mdi-tag" class="q-mr-xs fs-07" />
                             {{tag}}
                         </q-chip>
                     </div>
 
                     <div class="q-pa-md fs-09" v-else>
-                        <i class="fas fa-info-circle q-mr-xs"></i> No tags assigned
+                        <q-icon name="sym_o_info" class="q-mr-xs" /> No tags assigned
                     </div>
                 </q-card>
             </div>
@@ -69,7 +69,7 @@
         <div class="sx-object-section q-pt-lg">
             <div class="sx-object-title q-mb-xs">
                 <div class="left items-start">
-                    <q-icon name="far fa-list-alt" />
+                    <q-icon name="sym_o_list_alt" />
                     <div>Metadata Fields</div>
                 </div>
             </div>

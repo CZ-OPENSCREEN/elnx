@@ -26,7 +26,7 @@
             },
             icon: {
                 type: String,
-                default: "fas fa-bell-on"
+                default: "sym_o_notifications_active"
             },
             tooltip: {
                 type: String,

@@ -36,7 +36,7 @@
                   <q-item-label v-html="scope.opt.name" />
                 </q-item-section>
                 <q-item-section side>
-                    <q-btn icon="fa fa-trash" flat size="sm" v-on:click.stop="deleteCustomFilter(scope.opt);" />
+                    <q-btn icon="sym_o_delete" flat size="sm" v-on:click.stop="deleteCustomFilter(scope.opt);" />
                 </q-item-section>
             </q-item>
         </template>

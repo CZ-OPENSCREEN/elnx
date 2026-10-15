@@ -18,12 +18,12 @@
                 </div>
             </div>
             <div class="q-gutter-md q-mt-lg">
-                <q-btn :loading="loading" type="submit" color="accent" label="submit" icon="fa fa-search"></q-btn>
+                <q-btn :loading="loading" type="submit" color="accent" label="submit" icon="sym_o_search"></q-btn>
                 <q-btn
                     :label="`${extra ? 'Less' : 'More'} fields`" @click="extra=!extra" color="primary"
-                    :icon="`fa fa-chevron-double-${extra ? 'up' : 'down'}`"
+                    :icon="`sym_o_keyboard_double_arrow_${extra ? 'up' : 'down'}`"
                 ></q-btn>
-                <q-btn @click="reset" label="Reset" icon="fa fa-trash" color="primary"></q-btn>
+                <q-btn @click="reset" label="Reset" icon="sym_o_delete" color="primary"></q-btn>
             </div>
         </form>
         <template v-if="results">
@@ -68,7 +68,7 @@
             </div>
             <q-banner class="bg-info text-white q-mt-lg" v-else-if="!loading">
                 <template #avatar>
-                    <q-icon name="fa fa-info-circle"></q-icon>
+                    <q-icon name="sym_o_info"></q-icon>
                 </template>
                 No results
             </q-banner>

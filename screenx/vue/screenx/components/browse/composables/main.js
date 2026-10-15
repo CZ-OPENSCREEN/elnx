@@ -376,7 +376,7 @@ export default function(
         const res = [];
         if(cfg.value.permissions.change && cfg.value.batchEdit){
             res.push({
-                icon: "fa fa-pen",
+                icon: "sym_o_edit",
                 label: "Batch edit",
                 itemCfg: {
                     onClick: ()=>{

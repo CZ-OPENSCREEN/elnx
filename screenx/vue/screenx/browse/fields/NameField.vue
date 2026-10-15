@@ -1,7 +1,7 @@
 <template>
     <q-td :props="props">
         {{ props.value.name}}
-        <!-- <i v-else class="icon fas fa-circle q-mr-sm text-sx-gray"></i> -->
+        <!-- <q-icon v-else name="sym_o_circle" class="icon q-mr-sm text-sx-gray" /> -->
     </q-td>
 </template>
 

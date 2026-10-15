@@ -6,7 +6,7 @@
             v-bind="$attrs"
         >
             <template #topRight>
-                <q-btn icon="fa fa-download" class="fa-rotate-180" color="primary" flat>
+                <q-btn icon="sym_o_upload" color="primary" flat>
                     <q-tooltip>Import from .ICS</q-tooltip>
                     <input type="file" accept=".ics,text/calendar" class="cursor-pointer"
                         style="position: absolute;top: 0;left: 0; width: 100%; height: 100%; opacity: 0; z-index: 20;"
@@ -19,7 +19,7 @@
                     <template #afterTime="{fields, readonly, data}">
                         <model-autocomplete v-bind="fields.room" :prefilter="{bookable: true}" />
                         <div class="q-my-md">
-                            <div><q-icon name="fa fa-bell" /><strong>Reminders:</strong></div>
+                            <div><q-icon name="sym_o_notifications" /><strong>Reminders:</strong></div>
                             <input type="hidden" name="reminders" :value="serializeReminders(data.whole_day)">
                             <q-list>
                                 <q-item v-for="(r, idx) in (data.whole_day ? remindersWD : remindersT)">
@@ -32,7 +32,7 @@
                                                 <span class="q-mx-sm">at</span>
                                                 <q-input :readonly="r.readonly" style="max-width: 100px;" dense label="Time" v-model="r.amount_time" v-if="data.whole_day">
                                                     <template #append>
-                                                        <q-btn icon="fa fa-clock" flat>
+                                                        <q-btn icon="sym_o_schedule" flat>
                                                             <q-popup-proxy>
                                                                 <q-time format24h v-model="r.amount_time"></q-time>
                                                             </q-popup-proxy>
@@ -43,7 +43,7 @@
                                         </div>
                                     </q-item-section>
                                     <q-item-section side v-if="!r.readonly">
-                                        <q-btn icon="fa fa-times" flat @click="delReminder(data.whole_day, idx)"></q-btn>
+                                        <q-btn icon="sym_o_close" flat @click="delReminder(data.whole_day, idx)"></q-btn>
                                     </q-item-section>
                                 </q-item>
                             </q-list>

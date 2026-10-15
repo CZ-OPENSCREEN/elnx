@@ -521,19 +521,19 @@ export default function(
     }
 
     const type2icon = {
-        "application/pdf": "far fa-file-pdf",
-        "text/csv": "far fa-file-csv",
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "far fa-file-excel",
-        "image/jpg": "far fa-file-image",
-        "image/png": "far fa-file-image",
+        "application/pdf": "sym_o_picture_as_pdf",
+        "text/csv": "sym_o_csv",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "sym_o_table_view",
+        "image/jpg": "sym_o_image",
+        "image/png": "sym_o_image",
     }
 
     // function fileIcon(f){
 
     //     if(f.type.split("/")[0] == "image"){
-    //         return "far fa-file-image";
+    //         return "sym_o_image";
     //     }
-    //     return type2icon[f.type] || "far fa-file";
+    //     return type2icon[f.type] || "sym_o_description";
     // }
 
     function removeFile(i){

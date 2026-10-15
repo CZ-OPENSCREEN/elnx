@@ -4,7 +4,7 @@
         <q-card-section>
             <div class="row items-start justify-between">
                 <div class="text-h6">Previous Zenodo publications:</div>
-                <q-btn dense flat icon="fa fa-times" class="q-ml-md" @click="$emit('close')" />
+                <q-btn dense flat icon="sym_o_close" class="q-ml-md" @click="$emit('close')" />
             </div>
             <div class="text-subtitle2 q-mt-sm">
                 <ul>
@@ -32,7 +32,7 @@
             <q-card-section>
                 <div class="text-h6">Publish to <a href="https://zenodo.org/" target="_blank" class="text-primary">Zenodo</a></div>
                 <div class="text-subtitle2 q-mt-sm">Review metadata before publishing:</div>
-                <q-btn dense flat icon="fa fa-times" class="absolute-top-right q-mr-sm q-mt-sm" @click="$emit('close')" />
+                <q-btn dense flat icon="sym_o_close" class="absolute-top-right q-mr-sm q-mt-sm" @click="$emit('close')" />
             </q-card-section>
 
             <q-card-section>
@@ -46,7 +46,7 @@
                 <q-input v-if="zenodoMetadata.access_right === 'embargoed'" v-model="zenodoMetadata.extra_metadata.embargo_date" type="date" label="Embargo Date" dense filled class="q-mt-sm required-field" :min="(new Date()).toISOString().split('T')[0]" />
                 <!-- Access conditions are probably no longer supported, although they are listed in the current Zenodo documentation (https://developers.zenodo.org/#representation) -->
                 <!--<q-input v-if="zenodoMetadata.access_right === 'restricted'" v-model="zenodoMetadata.extra_metadata.access_conditions" type="textarea" label="Access Conditons" dense filled class="q-mt-sm" />-->
-                <q-btn size="sm" flat dense color="primary" :label="showAdvancedMetadata ? 'Less' : 'More'" :icon="showAdvancedMetadata ? 'fa fa-caret-up' : 'fa fa-caret-down'" @click="onExtraMetadata" class="q-mt-sm" />
+                <q-btn size="sm" flat dense color="primary" :label="showAdvancedMetadata ? 'Less' : 'More'" :icon="showAdvancedMetadata ? 'sym_o_arrow_drop_up' : 'sym_o_arrow_drop_down'" @click="onExtraMetadata" class="q-mt-sm" />
                 <div v-show="showAdvancedMetadata" class="q-mt-md">
                     <div v-for="field in extraMetadataFields" :key="field.value">
                         <q-input v-if="field.value !== 'keywords'"
@@ -101,7 +101,7 @@
                     >
                         {{ creator.name }}
                     </q-chip>
-                    <q-btn dense flat round color="secondary" icon='fa fa-plus' @click="addCreator" />
+                    <q-btn dense flat round color="secondary" icon='sym_o_add' @click="addCreator" />
                 </div>
                 <div v-if="selectedCreatorIndex !== null" class="q-pa-sm bg-grey-2 rounded-borders">
                     <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].name" label="Name (Last Name, First Name)" dense filled class="required-field" />
@@ -435,7 +435,7 @@
                     timeout: 0,
                     icon: null,
                     actions: [
-                        { icon: 'fa fa-times', color: 'white', round: true, handler: () => {} }
+                        { icon: 'sym_o_close', color: 'white', round: true, handler: () => {} }
                     ]
                 });
 

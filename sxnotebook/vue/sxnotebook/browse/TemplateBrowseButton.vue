@@ -1,8 +1,8 @@
 <template>
-    <q-btn color="primary" icon="fa fa-file-invoice" @click="dialog=true">
+    <q-btn color="primary" icon="sym_o_library_books" @click="dialog=true">
         <q-tooltip>Manage record templates</q-tooltip>
     </q-btn>
-    <q-btn icon="fa fa-download" class="fa-rotate-180" color="primary" v-if="cfg.permissions.add" @click="inDialog=true">
+    <q-btn icon="sym_o_upload" color="primary" v-if="cfg.permissions.add" @click="inDialog=true">
         <q-tooltip>Import notebooks</q-tooltip>
     </q-btn>
     <record-templates-dialog

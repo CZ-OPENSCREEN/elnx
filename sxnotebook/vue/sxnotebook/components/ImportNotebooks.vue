@@ -14,7 +14,7 @@
                 <q-form ref="form" @submit.prevent="submit" id="recordImportForm">
                     <q-file v-model="importFile" name="file" label="Import ELNX .zip or .eln files" accept=".zip, .eln">
                         <template #prepend>
-                            <q-icon name="fa fa-paperclip"></q-icon>
+                            <q-icon name="sym_o_attach_file"></q-icon>
                         </template>
                     </q-file>
                 </q-form>

@@ -2,7 +2,7 @@
     <span>
         <q-btn @click="dialog=true" v-bind="$attrs" fab color="accent" v-show="taskList.length">
             <q-spinner v-if="running"></q-spinner>
-            <q-icon v-else name="fa fa-file-export"></q-icon>
+            <q-icon v-else name="sym_o_ios_share"></q-icon>
             <q-tooltip style="white-space: nowrap;">Exported files</q-tooltip>
         </q-btn>
         <q-dialog position="bottom" v-model="dialog">
@@ -14,7 +14,7 @@
                         / Asynchronous tasks
                     </template>
                     <template #right>
-                        <q-btn flat icon="fa fa-trash" v-if="!running && taskList.length > 1" @click="removeAll">
+                        <q-btn flat icon="sym_o_delete" v-if="!running && taskList.length > 1" @click="removeAll">
                             <q-tooltip>Remove all</q-tooltip>
                         </q-btn>
                     </template>
@@ -39,16 +39,16 @@
                                         <template v-else>
                                             <span v-if="task.status !== null">
                                                 <q-icon
-                                                    :name="`fa fa-${task.status ? 'check' : 'times'}`"
+                                                    :name="task.status ? 'sym_o_check' : 'sym_o_close'"
                                                     :color="task.status ? 'positive' : 'negative'" size="sm"
                                                 />
                                                 <q-tooltip v-if="task.messages" v-html="task.messages.map(escapeHtml).join('<br>')" />
                                             </span>
-                                            <q-btn flat type="a" icon="fa fa-download" color="accent" :href="task.url" download v-if="task.url"
+                                            <q-btn flat type="a" icon="sym_o_download" color="accent" :href="task.url" download v-if="task.url"
                                                    @click="markDownloaded(task.taskId)">
                                                 <q-tooltip>Download file</q-tooltip>
                                             </q-btn>
-                                            <q-btn flat @click="remove(task.taskId)" icon="fa fa-trash">
+                                            <q-btn flat @click="remove(task.taskId)" icon="sym_o_delete">
                                                 <q-tooltip>Remove task</q-tooltip>
                                             </q-btn>
                                         </template>

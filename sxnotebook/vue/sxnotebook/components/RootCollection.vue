@@ -6,7 +6,7 @@
         <slot></slot>
         <div class="flex justify-between no-wrap full-width relative-position">
             <div class="flex grid-gap-05 items-center">
-                <i class="far fa-clipboard-list fs-12 text-sx-green"></i>
+                <q-icon name="sym_o_assignment" class="fs-12 text-sx-green" />
                 <div class="ellipsis" style="max-width: 200px">{{ project.name }}</div>
             </div>
             <collection-count v-if="node" :node="node" :supervisor="supervisor"></collection-count>

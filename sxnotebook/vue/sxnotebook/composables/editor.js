@@ -7,7 +7,7 @@ import texIcon from "../assets/img/Antu_TeX_logo.svg";
 export const formatting = {
     label: "Formatting",
     tip: "Formatting",
-    icon: "fa fa-heading",
+    icon: "sym_o_title",
     list: 'no-icons',
     options: [
         'p',
@@ -24,7 +24,7 @@ export const formatting = {
 export const fontSize = {
     label: "Font size",
     tip: "Font size",
-    icon: "fa fa-text-size",
+    icon: "sym_o_format_size",
     fixedLabel: true,
     fixedIcon: true,
     list: 'no-icons',
@@ -95,9 +95,9 @@ export default function(recFiles, editor, rf){
     }
 
     const editorDefinitions = {
-        // 'fullscreen': {icon: "fa fa-expand"},
+        // 'fullscreen': {icon: "sym_o_fullscreen"},
         'insertImage': {
-            icon: 'fa fa-file-image',
+            icon: 'sym_o_image',
             tip: 'Insert image',
             handler(){fileInsertDialog.value = true},
             disable(){
@@ -113,7 +113,7 @@ export default function(recFiles, editor, rf){
             }
         },
         // 'editDrawing': {
-        //     icon: "fa fa-file-edit",
+        //     icon: "sym_o_edit_document",
         //     tip: "Edit drawing",
         //     disable({caret}){
         //         // if(caret.range){

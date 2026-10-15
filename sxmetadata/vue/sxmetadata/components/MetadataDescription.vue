@@ -31,17 +31,17 @@
                                     <span class="text-grey text-caption q-ml-sm" style="text-transform: none;">
                                         {{ element.type }}
                                     </span>
-                                    <q-icon :name="expanded.has(element._meta.key) ? 'fa fa-chevron-down' : 'fa fa-chevron-right'" class="q-mr-sm" size="17px" />
+                                    <q-icon :name="expanded.has(element._meta.key) ? 'sym_o_keyboard_arrow_down' : 'sym_o_chevron_right'" class="q-mr-sm" size="17px" />
                                 </q-btn>
                             </div>
                             <div class="metadata-actions">
-                                <q-icon v-if="(editTemplate && !readonly) && modelValue.length > 1" class="sort-handle q-pa-xs" name="fa fa-arrows-v" size="xs">
+                                <q-icon v-if="(editTemplate && !readonly) && modelValue.length > 1" class="sort-handle q-pa-xs" name="sym_o_unfold_more" size="xs">
                                     <q-tooltip>Move row</q-tooltip>
                                 </q-icon>
-                                <q-btn v-if="editTemplate && !readonly" icon="far fa-clone" flat dense @click="clone(index)">
+                                <q-btn v-if="editTemplate && !readonly" icon="sym_o_copy_all" flat dense @click="clone(index)">
                                     <q-tooltip>Clone row</q-tooltip>
                                 </q-btn>
-                                <q-btn v-if="((editTemplate && !readonly) && modelValue.length > 1) || (!element._meta.inTemplate && !readonly)" icon="fa fa-minus" flat dense @click="removeMetadataField(index)">
+                                <q-btn v-if="((editTemplate && !readonly) && modelValue.length > 1) || (!element._meta.inTemplate && !readonly)" icon="sym_o_remove" flat dense @click="removeMetadataField(index)">
                                     <q-tooltip>Remove row</q-tooltip>
                                 </q-btn>
                             </div>
@@ -58,11 +58,11 @@
         </vue-draggable>
         <div class="q-mt-xs q-pt-sm" style="border-top: dashed #d2d2d2 1px">
             <div class="row items-center justify-between q-gutter-sm">
-                <q-btn v-if="(editTemplate || addField) && !readonly" icon="fa fa-plus" color="accent" @click="addMeta()" label="Metadata field" />
+                <q-btn v-if="(editTemplate || addField) && !readonly" icon="sym_o_add" color="accent" @click="addMeta()" label="Metadata field" />
                 <div class="q-mx-xs" style="flex: 1;"></div>
                 <div class="row q-gutter-sm">
-                    <q-btn flat dense color="primary" icon="fa fa-angle-double-down" @click="expandAll" :disable="modelValue.length === 0" />
-                    <q-btn flat dense color="primary" icon="fa fa-angle-double-up"  @click="collapseAll" :disable="modelValue.length === 0" />
+                    <q-btn flat dense color="primary" icon="sym_o_keyboard_double_arrow_down" @click="expandAll" :disable="modelValue.length === 0" />
+                    <q-btn flat dense color="primary" icon="sym_o_keyboard_double_arrow_up"  @click="collapseAll" :disable="modelValue.length === 0" />
                 </div>
             </div>
         </div>

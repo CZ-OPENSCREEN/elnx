@@ -35,7 +35,7 @@
         <q-card>
             <q-card-section>
                 <div class="flex no-wrap">
-                    <q-icon name="fa fa-exclamation-triangle" color="warning" size="lg" class="q-mr-md">
+                    <q-icon name="sym_o_warning" color="warning" size="lg" class="q-mr-md">
                     </q-icon>
                     <span style="font-size: 1.3em;">
                         Are you absolutely sure you want to batch update {{pks.length}} records?
@@ -168,10 +168,10 @@
             },
             icon(f){
                 if(this.keepMap[f]){
-                    return "fa fa-lock";
+                    return "sym_o_lock";
                 }
                 else{
-                    return "far fa-lock-open";   
+                    return "sym_o_lock_open";   
                 }
             },
             tooltip(f){

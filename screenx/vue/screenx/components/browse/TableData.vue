@@ -5,7 +5,7 @@
             <tr>
                 <td v-if="select" class="select">
                     <q-btn-group flat>
-                        <q-btn @click="checkPage" icon="far fa-check-square" dense>
+                        <q-btn @click="checkPage" icon="sym_o_check_box" dense>
                             <q-badge v-if="selCountBadge" floating color="primary">
                                 {{selCountBadge}}
                                 <q-tooltip v-if="selection.length > 99">{{selection.length}}</q-tooltip>
@@ -15,7 +15,7 @@
                             <q-list>
                                 <q-item clickable v-close-popup @click="$emit('update:selection', [])">
                                     <q-item-section avatar>
-                                        <q-icon name="far fa-square"></q-icon>
+                                        <q-icon name="sym_o_check_box_outline_blank"></q-icon>
                                     </q-item-section>
                                     <q-item-section>
                                         Unselect all
@@ -23,7 +23,7 @@
                                 </q-item>
                                 <q-item clickable v-close-popup @click="checkAll(true)">
                                     <q-item-section avatar>
-                                        <q-icon name="fas fa-plus"></q-icon>
+                                        <q-icon name="sym_o_add"></q-icon>
                                     </q-item-section>
                                     <q-item-section>
                                         Select filtered
@@ -32,7 +32,7 @@
                                 </q-item>
                                 <q-item clickable v-close-popup @click="checkAll(false)">
                                     <q-item-section avatar>
-                                        <q-icon name="fa fa-check-double"></q-icon>
+                                        <q-icon name="sym_o_done_all"></q-icon>
                                     </q-item-section>
                                     <q-item-section>
                                         Select only filtered
@@ -159,10 +159,10 @@
             },
             sortIcon(name){
                 if(name == this.sortBy){
-                    return `fa fa-sort-${this.sortOrder ? 'down' : 'up'}`;
+                    return `sym_o_arrow_${this.sortOrder ? 'downward' : 'upward'}`;
                 }
                 else{
-                    return "fa fa-sort";
+                    return "sym_o_unfold_more";
                 }
             },
             headerClick(col){

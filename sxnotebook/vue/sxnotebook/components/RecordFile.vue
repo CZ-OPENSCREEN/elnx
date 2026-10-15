@@ -21,24 +21,24 @@
                 v-else
             >
                 <q-tooltip>{{ name }}</q-tooltip>
-                <i class="file-icon text-sx-white q-my-lg" :class="icon"></i>
+                <q-icon class="file-icon text-sx-white q-my-lg" :name="icon" />
                 <div class="filename ellipsis q-px-sm text-center">
                     {{name}}
                 </div>
             </a>
 
             <div class="opts flex grid-gap-025" v-if="!noOpts">
-                <q-btn v-if="ftype == 'img' || ftype == 'video'" color="primary" icon="fa fa-download" type="a" :href="`${url}?download=1`" class="q-px-sm" size="sm">
+                <q-btn v-if="ftype == 'img' || ftype == 'video'" color="primary" icon="sym_o_download" type="a" :href="`${url}?download=1`" class="q-px-sm" size="sm">
                     <q-tooltip>Download file</q-tooltip>
                 </q-btn>
                 <q-btn
                     v-if="(ftype == 'img' && thumbnails) || ftype == 'pdf' || ftype == 'video'" 
-                    color="primary" icon="fa fa-expand-alt" @click="fs=true" class="q-px-sm" size="sm"
+                    color="primary" icon="sym_o_open_in_full" @click="fs=true" class="q-px-sm" size="sm"
                 >
                     <q-tooltip>Full screen</q-tooltip>
                 </q-btn>
-                <q-btn v-if="isExcel || isHtml" icon="fa fa-search" @click="fs=true" color="primary" class="q-px-sm" size="sm"></q-btn>
-                <q-btn v-if="isOffice" icon="fa fa-search" @click="previewOffice" color="primary" class="q-px-sm" size="sm"></q-btn>
+                <q-btn v-if="isExcel || isHtml" icon="sym_o_search" @click="fs=true" color="primary" class="q-px-sm" size="sm"></q-btn>
+                <q-btn v-if="isOffice" icon="sym_o_search" @click="previewOffice" color="primary" class="q-px-sm" size="sm"></q-btn>
             </div>
         </template>
         <q-dialog
@@ -49,8 +49,8 @@
                 <dialog-header>
                     View file {{fileName}}
                     <template #right>
-                        <q-btn icon="fa fa-eye" flat @mouseenter="opacity=true" @mouseleave='opacity=false'></q-btn>
-                        <q-btn icon="fa fa-bars" flat>
+                        <q-btn icon="sym_o_visibility" flat @mouseenter="opacity=true" @mouseleave='opacity=false'></q-btn>
+                        <q-btn icon="sym_o_menu" flat>
                             <q-tooltip>Window options</q-tooltip>
                             <q-menu ref="windowMenu">
                                 <div style="min-width: 200px;">
@@ -65,25 +65,25 @@
                                                         <tr>
                                                             <td></td>
                                                             <td>
-                                                                <q-btn @click="updateWindowPosition('top')" icon="fa fa-arrow-up" flat></q-btn>
+                                                                <q-btn @click="updateWindowPosition('top')" icon="sym_o_arrow_upward" flat></q-btn>
                                                             </td>
                                                             <td></td>
                                                         </tr>
                                                         <tr>
                                                             <td>
-                                                                <q-btn @click="updateWindowPosition('left')" icon="fa fa-arrow-left" flat></q-btn>
+                                                                <q-btn @click="updateWindowPosition('left')" icon="sym_o_arrow_back" flat></q-btn>
                                                             </td>
                                                             <td>
-                                                                <q-btn @click="updateWindowPosition('standard')" icon="far fa-square" flat></q-btn>
+                                                                <q-btn @click="updateWindowPosition('standard')" icon="sym_o_check_box_outline_blank" flat></q-btn>
                                                             </td>
                                                             <td>
-                                                                <q-btn @click="updateWindowPosition('right')" icon="fa fa-arrow-right" flat></q-btn>
+                                                                <q-btn @click="updateWindowPosition('right')" icon="sym_o_arrow_forward" flat></q-btn>
                                                             </td>
                                                         </tr>
                                                         <tr>
                                                             <td></td>
                                                             <td>
-                                                                <q-btn @click="updateWindowPosition('bottom')" icon="fa fa-arrow-down" flat></q-btn>
+                                                                <q-btn @click="updateWindowPosition('bottom')" icon="sym_o_arrow_downward" flat></q-btn>
                                                             </td>
                                                             <td></td>
                                                         </tr>
@@ -115,7 +115,7 @@
                 <q-card-section v-else-if="isOffice" class="wrapper-card-section">
                     <!-- q-banner class="bg-sx-light-gray" v-if="previewError">
                         <template #avatar>
-                            <q-icon name="fa fa-exclamation-triangle" color="negative"></q-icon>
+                            <q-icon name="sym_o_warning" color="negative"></q-icon>
                         </template>
                         {{previewError}}
                     </q-banner> -->

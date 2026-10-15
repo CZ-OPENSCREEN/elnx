@@ -17,7 +17,7 @@
             @new-value="enter"
         >
             <template #prepend>
-                <q-icon name="fa fa-search"></q-icon>
+                <q-icon name="sym_o_search"></q-icon>
             </template>
             <template #append v-if="$slots.appendFilters">
                 <slot name="appendFilters" :add-filter="addFilter" :filters="filterList"></slot>

@@ -62,7 +62,7 @@
             extraActions.push({
                 name: "subproject",
                 label: "Archive notebook",
-                icon: "far fa-download",
+                icon: "sym_o_download",
                 cfg: {
                     // type: "a",
                     // href: `${cfg.value.urls.export}?ids=${object.value.pk}&format=zip`

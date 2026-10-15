@@ -1,7 +1,7 @@
 <template>
     <div class="sx-container q-pt-md">
         <div class="sx-view-title text-uppercase" style="font-size: 1.25rem;">
-            <i class="fad fa-file-upload q-mr-sm"></i>
+            <q-icon name="sym_o_upload_file" class="q-mr-sm" />
             Data import
         </div>
 
@@ -32,7 +32,7 @@
                             <div class="q-mt-md">
                                 <template v-if="results[name]">
                                     <div class="flex justify-end q-mb-md" v-if="asyncRes">
-                                        <q-btn label="Clean results" icon="fa fa-trash" color="primary" @click="cleanAsyncRes"></q-btn>
+                                        <q-btn label="Clean results" icon="sym_o_delete" color="primary" @click="cleanAsyncRes"></q-btn>
                                     </div>
                                     <template v-if="results[name].errors && results[name].errors.length">
                                         <q-toolbar class="bg-negative text-white shadow-2">
@@ -89,7 +89,7 @@
                                         }"
                                     >
                                         <q-toolbar-title>{{details.type == 'error' ? 'Errors' : 'details'}}: {{details.filename}}</q-toolbar-title>
-                                        <q-btn flat dense icon="fa fa-times" @click="details=null;"></q-btn>
+                                        <q-btn flat dense icon="sym_o_close" @click="details=null;"></q-btn>
                                     </q-toolbar>
                                     <q-list class="q-pa-sm" bordered separator>
                                         <q-item :key="idx" v-for="(e, idx) in details.messages">

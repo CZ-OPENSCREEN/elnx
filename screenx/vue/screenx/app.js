@@ -3,12 +3,6 @@ import { Quasar, QList, extend} from 'quasar';
 import quasarUserOptions from './quasar-user-options.js';
 import initData from "./initData.js";
 import {setFormCfg} from "@maddogcz/djangoforms";
-import "./assets/fontawesome/css/fontawesome.min.css";
-import "./assets/fontawesome/css/solid.min.css";
-import "./assets/fontawesome/css/regular.min.css";
-import "./assets/fontawesome/css/light.min.css";
-import "./assets/fontawesome/css/duotone.min.css";
-import "./assets/fontawesome/css/brands.min.css";
 // import apps from "/config/apps";
 // import apps from "./config/apps.js"
 import fab from "./composables/fab.js";

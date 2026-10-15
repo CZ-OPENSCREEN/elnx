@@ -2,14 +2,14 @@
     <div class="bg-sx-white q-pa-sm">
         <div class="q-pb-sm q-px-sm fw-600 fs-1 flex justify-between items-center">
             <div class="flex items-center">
-                <i class="far q-mr-sm" :class="icon"></i>
+                <q-icon class="q-mr-sm" :name="icon" />
                 {{label}}
             </div>
             <div class="flex grid-gap-025" v-if="activeThumbnails">
                 <q-btn v-for="it in activeThumbnails" 
                     size="sm"
                     color="primary"
-                    :icon="'fas ' + it.icon"
+                    :icon="it.icon"
                     :class="{'gt-sm': it.val == 'full'}"
                     @click="lthumbnail=it.val" 
                     :disable="lthumbnail== it.val">
@@ -44,9 +44,9 @@
         setup(props){
             const {thumbnails, thumbnail} = toRefs(props);
             const allThumbnails = [
-                {val: "small", label: "Small", icon: "fa-th"},
-                {val: "large", label: "Larger", icon: "fa-th-large"},
-                {val: "full", label: "Full", icon: "fa-square"},
+                {val: "small", label: "Small", icon: "sym_o_grid_on"},
+                {val: "large", label: "Larger", icon: "sym_o_grid_view"},
+                {val: "full", label: "Full", icon: "sym_o_check_box_outline_blank"},
             ];
 
 

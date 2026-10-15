@@ -5,7 +5,7 @@
             <div>
                 TeX cheat sheet available
                 <a href="https://docs.moodle.org/403/en/Using_TeX_Notation#Symbols">
-                here <q-icon name="fa fa-external-link"></q-icon>
+                here <q-icon name="sym_o_open_in_new"></q-icon>
             </a>
             </div>
             <div>

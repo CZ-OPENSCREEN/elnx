@@ -62,7 +62,7 @@
                             class="submenu"
                             :class="{'submenu-opened': n.menu}"
                             v-if="n.children?.length"
-                            name="fa fa-caret-down"
+                            name="sym_o_arrow_drop_down"
                             right
                         ></q-icon>
                         <q-menu
@@ -91,7 +91,7 @@
                 <img height="40" src="./assets/img/screenx-logo-light-2.svg" id="screenx-logo" />
                 <div v-if="nav=='home'" class="absolute-bottom active-indicator"></div>
             </q-btn>
-            <q-btn flat icon="fa fa-bars">
+            <q-btn flat icon="mdi-alert-circle">
                 <q-menu class="full-width bg-dark" self="top middle" style="color: white; border-radius: 0px;">
                     <q-list class="menu_collapsed">
                         <q-item
@@ -116,35 +116,35 @@
         <div class="flex no-wrap items-center">
             <span v-if="instanceLabel" class="text-white instance-label q-pa-none">{{instanceLabel}}</span>
             <q-btn
-                flat icon="far fa-calendar-alt" v-if="navBooking && $q.screen.gt.md" type="a" :href="navBooking.href"
+                flat icon="sym_o_calendar_month" v-if="navBooking && $q.screen.gt.md" type="a" :href="navBooking.href"
                 :class="{'nav-menu-active': navBooking.active}"
             >
                 <q-tooltip>Booking</q-tooltip>
             </q-btn>
             <q-btn
-                flat icon="far fa-book" v-if="navNotebook && $q.screen.gt.md" type="a" :href="navNotebook.href"
+                flat icon="sym_o_book_2" v-if="navNotebook && $q.screen.gt.md" type="a" :href="navNotebook.href"
                 :class="{'nav-menu-active': navNotebook.active}"
             >
                 <q-tooltip>Notebook</q-tooltip>
             </q-btn>
             <q-btn
-                flat icon="far fa-download fa-rotate-180" v-if="navImport && $q.screen.gt.md" type="a" :href="navImport.href"
+                flat icon="sym_o_upload" v-if="navImport && $q.screen.gt.md" type="a" :href="navImport.href"
                 :class="{'nav-menu-active': navImport.active}"
             >
                 <q-tooltip>Import</q-tooltip>
             </q-btn>
             <!-- <q-btn
-                flat icon="far fa-headset" type="a" href="***REMOVED***" target="_blank"
+                flat icon="sym_o_support_agent" type="a" href="***REMOVED***" target="_blank"
              -->
              <q-btn
                 v-if="supportUrl"
-                flat icon="far fa-headset" type="a" :href="supportUrl" :target="supportUrl.startsWith('/') ? '' :  '_blank'"
+                flat icon="sym_o_support_agent" type="a" :href="supportUrl" :target="supportUrl.startsWith('/') ? '' :  '_blank'"
             >
                 <q-tooltip>Go to service desk</q-tooltip>
             </q-btn>
 
 
-            <q-btn flat :icon="`${user ? 'fad' : 'far'} fa-user`" style="--fa-secondary-color: var(--q-accent); --fa-secondary-opacity: 1"
+            <q-btn flat icon="sym_o_person"
                    aria-label="Account info" data-testid="account-info">
                 <q-popup-proxy>
                     <!-- v-model:model-value="loginOpened"
@@ -155,7 +155,7 @@
                         </q-item-label>
                         <q-item @click="logout()" clickable>
                             <q-item-section avatar>
-                                <q-icon name="fa fa-sign-out"></q-icon>
+                                <q-icon name="sym_o_logout"></q-icon>
                             </q-item-section>
                             <q-item-section>
                                 Sign out
@@ -163,14 +163,14 @@
                         </q-item>
                         <q-item  tag="a" :href="profileUrl" clickable>
                             <q-item-section avatar>
-                                <q-icon name="fa fa-user-cog"></q-icon>
+                                <q-icon name="sym_o_manage_accounts"></q-icon>
                             </q-item-section>
                             <q-item-section>
                                 Profile
                             </q-item-section>
                         </q-item>
                     </q-list>
-                    <q-btn type="a" href="login" icon="fa fa-sign-in" color="primary" label="Login" v-else></q-btn>
+                    <q-btn type="a" href="login" icon="sym_o_login" color="primary" label="Login" v-else></q-btn>
                     <!-- <q-card v-else>
                         <q-card-section>
                             <login-form
@@ -237,7 +237,7 @@
             :class="{'opacity-05': ldOpen}"
             direction="right"
             :color="ldOpen ? 'sx-black' : 'sx-dark-green'"
-            :icon="'fa fa-sliders-h'"
+            :icon="'sym_o_tune'"
             @click="ldOpen = !ldOpen"
         >
             <q-tooltip v-if="ldOpen">
@@ -254,7 +254,7 @@
             :class="{'opacity-05': rdOpen}"
             direction="right"
             :color="rdOpen ? 'sx-black' : 'sx-dark-green'"
-            :icon="'fa fa-sliders-h'"
+            :icon="'sym_o_tune'"
             @click="rdOpen = !rdOpen"
         >
             <q-tooltip v-if="ldOpen">
@@ -463,7 +463,6 @@ export default {
                         // break
                     }
                 }
-                // if(!n.icon.match("^fa.? fa-.*")){
                 if(Array.isArray(n.icon)){
                     const [imodule, iname] = n.icon;
                     if (icons[imodule][iname] == null){
@@ -472,9 +471,6 @@ export default {
                     n.icon = `img:${icons[imodule][iname]}`;
                 }
                 n.style = "";
-                if(n.icon.startsWith("fad")){
-                    n.style = "--fa-secondary-color: var(--q-accent); --fa-secondary-opacity: 1;";
-                }
                 if(n.children && n.children.length){
                     n.menu = false;
                     n.events = hoverDropdown(null, (val)=>{

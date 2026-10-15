@@ -3,17 +3,17 @@
         <div class="sx-container q-py-sm">
             <div class="sx-top q-py-sm">
                 <div v-if="projects" class="sx-title fw-500 fs-12">
-                    <i class="fas fa-book q-mr-sm"></i>
+                    <q-icon name="sym_o_book_2" class="q-mr-sm" />
                     <div>Lab notebook</div>
                 </div>
 
                 <div class="flex grid-gap-01 sx-title fw-500 fs-12" v-else>
-                    <i class="fas fa-book q-mr-sm"></i>
+                    <q-icon name="sym_o_book_2" class="q-mr-sm" />
                     <a :href="notebookUrl">Lab notebook</a>
                 </div>
 
                 <div v-if="projects" class="flex">
-                    <q-btn color="accent" icon="fa fa-plus" class="q-mr-sm" @click="eidtProject()" v-if="permissions.add">
+                    <q-btn color="accent" icon="sym_o_add" class="q-mr-sm" @click="eidtProject()" v-if="permissions.add">
                         <q-tooltip>Add new project</q-tooltip>
                     </q-btn>
                     <div class="fs-12 fw-500 text-sx-white bg-sx-black rounded-borders q-px-md flex items-center">
@@ -32,23 +32,23 @@
                     <div class="q-py-xs flex items-center full-width justify-between grid-gap-05">
                         <div class="flex items-center">
                             <div>
-                                <i class="far fa-file-alt q-mr-sm fs-12"></i>
+                                <q-icon name="sym_o_description" class="q-mr-sm fs-12" />
                                 <a :href="p.notebook_url" class="fs-11 fw-500">
                                     {{p.name}}
                                 </a>
-                                <q-btn icon="fa fa-edit" v-if="permissions.edit" flat dense size="sm" class="q-ml-md" @click="eidtProject(p.id)">
+                                <q-btn icon="sym_o_edit_square" v-if="permissions.edit" flat dense size="sm" class="q-ml-md" @click="eidtProject(p.id)">
                                     <q-tooltip>Edit experiment</q-tooltip>
                                 </q-btn>
                                 <div class="flex items-center grid-gap-025 q-mt-xs">
                                     <q-chip color="sx-green" class="q-ma-none text-sx-white" size="sm">Created: {{ new Date(p.created).toDateString() }}</q-chip>
                                     <q-chip v-if="p.edited" color="sx-blue" class="q-mx-none text-sx-white" size="sm">
                                         <q-tooltip>Last edit</q-tooltip>
-                                        <i class="fas fa-edit q-mr-xs"></i>
+                                        <q-icon name="sym_o_edit_square" class="q-mr-xs" />
                                         {{ new Date(p.edited).toDateString() }}
                                     </q-chip>
                                     |
                                     <q-chip class="q-ma-none text-sx-white" size="sm" color="primary" v-for="r in p.roles">
-                                        <i v-if="r.role == 'supervisor'" class="far fa-user-crown q-mr-xs"></i>
+                                        <q-icon v-if="r.role == 'supervisor'" name="sym_o_crown" class="q-mr-xs" />
                                         {{ r.user.fullname }}
                                     </q-chip>
                                 </div>
@@ -57,14 +57,14 @@
                         <div class="d-grid grid-gap-025">
                             <q-chip color="primary" class="q-ma-none q-pr-sm text-sx-white" size="md">
                                 <!-- <q-tooltip>Show project collections</q-tooltip> -->
-                                <i class="far fa-copy q-mr-sm"></i>
+                                <q-icon name="sym_o_content_copy" class="q-mr-sm" />
                                 Collections
                                 <q-badge color="sx-green" rounded class="fw-500 q-ml-md">{{ p.collections.length }}</q-badge>
                             </q-chip>
 
                             <div class="flex justify-end">
                                 <q-chip color="primary" class="q-ma-none q-pr-sm text-sx-white" size="md">
-                                    <i class="far fa-bars q-mr-sm"></i>
+                                    <q-icon name="sym_o_menu" class="q-mr-sm" />
                                     Records
                                     <q-badge color="sx-green" rounded class="fw-500 q-ml-md">{{ p.record_count }}</q-badge>
                                 </q-chip>

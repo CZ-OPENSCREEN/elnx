@@ -1,10 +1,10 @@
 <template>
-    <q-btn icon="fa fa-tag" @click="dialog=true" v-bind="$attrs">
+    <q-btn icon="mdi-tag" @click="dialog=true" v-bind="$attrs">
         <q-tooltip>Edit tags</q-tooltip>
     </q-btn>
     <tag-edit-dialog v-model="dialog" :model="model" :pk="pk" @update:tags="$emit('update:tags', $event)" />
 
-    <!-- <q-btn icon="fa fa-tag" @click="openDialog()" v-bind="$attrs">
+    <!-- <q-btn icon="mdi-tag" @click="openDialog()" v-bind="$attrs">
         <q-tooltip>Edit tags</q-tooltip>
     </q-btn>
     <q-dialog v-model="dialog">

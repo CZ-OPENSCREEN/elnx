@@ -122,25 +122,25 @@ class Experiments(NavItem):
 class SampleSolid(NavItem):
     name = "samplesolid:browse"
     label = "Sample solids"
-    icon = "far fa-cube"
+    icon = "sym_o_deployed_code"
 
 
 class Library(NavItem):
     name = "library:browse"
     label = "Libraries"
-    icon = "fad fa-vials"
+    icon = "sym_o_lab_panel"
 
 
 class Source(NavItem):
     name = "source:browse"
     label = "Sources"
-    icon = "fad fa-warehouse-alt"
+    icon = "sym_o_warehouse"
 
 
 class Vials(NavItem):
     name = "platesamples:browse"
     label = "Vials"
-    icon = "fad fa-flask"
+    icon = "sym_o_science"
 
 
 class Samples(NavItem):
@@ -161,13 +161,13 @@ class Structures(NavItem):
 class Reformats(NavItem):
     name = "plates:reformats:browse"
     label = "Reformats"
-    icon = "fad fa-th"
+    icon = "sym_o_grid_on"
 
 
 class Assayplates(NavItem):
     name = "assayplates:browse"
     label = "Assay Plates"
-    icon = "fad fa-eye-dropper"
+    icon = "sym_o_colorize"
 
     @property
     def perm(self):
@@ -186,7 +186,7 @@ class Plates(NavItem):
 class Admin(NavItem):
     name = "admin:index"
     label = "Admin"
-    icon = "fad fa-user-crown"
+    icon = "sym_o_crown"
 
     @property
     def perm(self):
@@ -196,7 +196,7 @@ class Admin(NavItem):
 class Import(NavItem):
     name = "import"
     label = "Import"
-    icon = "fad fa-download fa-rotate-180"
+    icon = "sym_o_upload"
     omit = True
 
     @property
@@ -223,21 +223,21 @@ class Booking(NavItem):
         return any(self._is_active(f"{name}-calendar") for name, _label in settings.BOOKING_CALENDARS)
 
     label = "Booking"
-    icon = "fad fa-calendar-alt"
+    icon = "sym_o_calendar_month"
     omit = True
 
 
 class Notebook(NavItem):
     label = "Notebook"
     name = "notebooks:browse"
-    icon = "fad fa-book"
+    icon = "sym_o_book_2"
     omit = True
 
 
 class MetadataTemplates(NavItem):
     name = "templates:browse"
     label = "Metadata Templates"
-    icon = "fad fa-clipboard-list"
+    icon = "sym_o_assignment"
     omit = True
 
 

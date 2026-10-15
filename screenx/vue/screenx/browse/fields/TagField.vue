@@ -3,7 +3,7 @@
         <div class="flex grid-gap-01">
             <a href="#" v-for="tag in props.value" :key="tag" @click.prevent="$emit('addFilter', 'tags', {value: [tag]})">
                 <q-chip color="primary" clickable text-color="white" dense class="q-ma-none q-pa-sm" size="sm">
-                    <i class="fas fa-tag q-mr-xs"></i>
+                    <q-icon name="mdi-tag" class="q-mr-xs" />
                     {{tag}}
                 </q-chip>
             </a>

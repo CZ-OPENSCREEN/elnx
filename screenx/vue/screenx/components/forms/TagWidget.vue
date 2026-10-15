@@ -28,14 +28,14 @@
             </q-select>
 
             <template v-if="reset && initValues.length">
-                <q-btn size="sm" color="primary" icon="fa fa-undo" @click="resetValues" style="width: 50px">
+                <q-btn size="sm" color="primary" icon="sym_o_undo" @click="resetValues" style="width: 50px">
                     <q-tooltip>Restore original tags</q-tooltip>
                 </q-btn>
             </template>
         </div>
 
         <div class="fs-08 bg-sx-gray text-sx-dark-black q-px-sm q-py-xs fw-400 full-width">
-            <i class="fas fa-info-circle"></i>
+            <q-icon name="sym_o_info" />
             Confirm tags by pressing enter
         </div>
         <input v-if="name" type="hidden" :name="name" :value="formVal">

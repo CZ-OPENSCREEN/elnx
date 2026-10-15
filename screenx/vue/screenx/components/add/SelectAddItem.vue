@@ -1,6 +1,6 @@
 <template>
     <div class="cursor-pointer">
-        <q-icon name="fas fa-plus" @click="prompt = true; cleanObject();"></q-icon>
+        <q-icon name="sym_o_add" @click="prompt = true; cleanObject();"></q-icon>
         <q-dialog v-model="prompt">
             <q-card style="min-width: 350px">
                 <q-card-section>

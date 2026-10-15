@@ -10,12 +10,12 @@
                     <div class="flex column">
                         <q-btn
                             class="spinner-btn" text-color="black" color="grey-3"
-                            dense unelevated size=".26em" icon="fa fa-caret-up"
+                            dense unelevated size=".26em" icon="sym_o_arrow_drop_up"
                             @click="step($event)" tabindex="-1"
                         />
                         <q-btn
                             class="spinner-btn" text-color="black" color="grey-3"
-                            dense unelevated size=".26em" icon="fa fa-caret-down"
+                            dense unelevated size=".26em" icon="sym_o_arrow_drop_down"
                             @click="step($event, false)" tabindex="-1"
                         />
                     </div>

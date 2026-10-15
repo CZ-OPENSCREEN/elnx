@@ -41,7 +41,7 @@ export default {
     <div class="sx-object-section q-mt-md q-pt-md" style="border-top: dashed #a2a2a2 1px">
         <div class="sx-object-title">
             {{ name }}
-            <q-btn v-if="!mandatory" icon="fa fa-minus-square" flat dense
+            <q-btn v-if="!mandatory" icon="sym_o_indeterminate_check_box" flat dense
                     @click="$emit('update:removeBlock', $event)">
                 <q-tooltip>Remove metadata block</q-tooltip>
             </q-btn>

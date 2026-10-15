@@ -70,7 +70,7 @@
             <q-btn
                 color="primary"
                 label="Forgot password"
-                icon="fa fa-question-circle"
+                icon="sym_o_help"
                 v-if="reset"
                 :href="resetHref"
                 type="a"
@@ -80,7 +80,7 @@
         <q-dialog persistent :model-value="weakPasswordDialog != null" @hide="weakPasswordDialog = null">
             <q-card class="bg-sx-light-gray" style="max-width: 400px">
                 <q-card-section class="row items-center q-pb-none">
-                    <q-icon name="fa fa-exclamation-triangle" color="warning" size="md" class="q-mr-sm"/>
+                    <q-icon name="sym_o_warning" color="warning" size="md" class="q-mr-sm"/>
                     <div class="text-h6 q-mb-xs">Leaked password</div>
                 </q-card-section>
 
@@ -337,7 +337,7 @@
             loginButton(){
                 if(this.loginSuccess){
                     return {
-                        icon: "fa fa-check",
+                        icon: "sym_o_check",
                         type: "button",
                         color: "positive",
                         label: "Success",
@@ -345,7 +345,7 @@
                 }
                 else{
                     return {
-                        icon: "fa fa-sign-in",
+                        icon: "sym_o_login",
                         type: "submit",
                         color: "accent",
                         label: "Sign in",

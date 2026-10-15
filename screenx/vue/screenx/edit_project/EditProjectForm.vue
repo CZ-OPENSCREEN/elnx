@@ -13,14 +13,14 @@
 
                 <div class="sx-buttons">
                     <q-btn color="sx-red" @click="$emit('cancel')">
-                        <i class="fs-15 fas fa-times-circle"></i>
+                        <q-icon name="sym_o_cancel" class="fs-15" />
                         <span class="q-ml-sm fs-08 gt-sm">Cancel</span>
                         <q-tooltip>
                             Cancel
                         </q-tooltip>
                     </q-btn>
                     <q-btn color="sx-dark-green" type="submit" :loading="loading">
-                        <i class="fs-15 fas fa-check-circle"></i>
+                        <q-icon name="sym_o_check_circle" class="fs-15" />
                         <span class="q-ml-sm fs-08 gt-sm">Save</span>
                         <q-tooltip>Save</q-tooltip>
                     </q-btn>
@@ -76,7 +76,7 @@
                         name="attachments"
                     >
                         <template #prepend>
-                            <q-icon name="fa fa-paperclip"></q-icon>
+                            <q-icon name="sym_o_attach_file"></q-icon>
                         </template>
                     </q-file>
                 </div>
@@ -85,7 +85,7 @@
             <!--div class="q-mt-lg">
                 <div class="sx-top q-mt-sm">
                     <div class="sx-title">
-                        <i class="icon far fa-clipboard-list"></i>
+                        <q-icon name="sym_o_assignment" class="icon" />
                         Metadata Templates
                     </div>
                 </div>
@@ -98,7 +98,7 @@
             <div class="q-mt-lg">
                 <div class="sx-top q-mt-sm">
                     <div class="sx-title">
-                        <i class="icon far fa-users"></i>
+                        <q-icon name="sym_o_group" class="icon" />
                         Roles
                     </div>
                 </div>
@@ -107,7 +107,7 @@
                     <django-form-set :errors="rErrors" :form="rolesForm" :data="rData">
                         <template #form="{formCfg, data, index}">
                             <div class="row grid-gap-1 q-mt-md role items-baseline q-pb-md border-bottom full-width">
-                                <!-- <q-btn flat round @click="rData.splice(index, 1);rErrors.splice(index, 1);" icon="fa fa-times"></q-btn> -->
+                                <!-- <q-btn flat round @click="rData.splice(index, 1);rErrors.splice(index, 1);" icon="sym_o_close"></q-btn> -->
                                 <remove-form
                                     :data="data" :prefix="formCfg.prefix" :index="index" v-model="data.DELETE"
                                     @delete-form="rData.splice(index, 1);rErrors.splice(index, 1);"
@@ -145,7 +145,7 @@
                         </template>
                     </django-form-set>
 
-                    <q-btn icon="fa fa-plus" color="accent" @click="addEmptyRole()" class="q-mt-md">
+                    <q-btn icon="sym_o_add" color="accent" @click="addEmptyRole()" class="q-mt-md">
                         <q-tooltip>Add role</q-tooltip>
                     </q-btn>
 
@@ -155,7 +155,7 @@
             <div class="q-mt-lg">
                 <div class="sx-top q-mt-sm">
                     <div class="sx-title">
-                        <i class="icon far fa-external-link"></i>
+                        <q-icon name="sym_o_open_in_new" class="icon" />
                         External IDs
                     </div>
                 </div>
@@ -163,7 +163,7 @@
                     <django-form-set :errors="eErrors" :form="eidForm" :data="eData">
                         <template #form="{formCfg, data, index}">
                             <div class="row grid-gap-1 q-mt-md role items-baseline q-pb-md border-bottom full-width">
-                                <!-- <q-btn round flat @click="eData.splice(index, 1);eErrors.splice(index, 1);" icon="fa fa-times"></q-btn> -->
+                                <!-- <q-btn round flat @click="eData.splice(index, 1);eErrors.splice(index, 1);" icon="sym_o_close"></q-btn> -->
                                 <remove-form
                                     :data="data" :prefix="formCfg.prefix" :index="index" v-model="data.DELETE"
                                     @delete-form="eData.splice(index, 1);eErrors.splice(index, 1);"
@@ -176,7 +176,7 @@
                             </div>
                         </template>
                     </django-form-set>
-                    <q-btn icon="fa fa-plus" color="accent" @click="addEmptyEid()" class="q-mt-md">
+                    <q-btn icon="sym_o_add" color="accent" @click="addEmptyEid()" class="q-mt-md">
                         <q-tooltip>Add external ID</q-tooltip>
                     </q-btn>
                 </div>

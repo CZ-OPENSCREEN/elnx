@@ -6,7 +6,7 @@
                     clickable @click="modClick(props.row.notebook.modified)"
                 >
                     <div class="flex items-center lh-1 q-px-xs grid-gap-025">
-                        <i class="far fa-edit"></i>{{ formatDate(props.row.notebook.modified) }}
+                        <q-icon name="sym_o_edit_square" />{{ formatDate(props.row.notebook.modified) }}
                     </div>
                     <q-tooltip>Last edited</q-tooltip>
                 </q-chip>
@@ -14,7 +14,7 @@
             <div>
                 <q-chip size="sm" color="sx-dark-blue" dense class="fs-07 text-sx-white q-ma-none" v-if="props.row.notebook.signed">
                     <div class="flex items-center lh-1 q-px-xs grid-gap-025">
-                        <i class="far fa-file-signature"></i>
+                        <q-icon name="sym_o_draw" />
                             {{ formatDate(props.row.notebook.signed) }}
                     </div>
                     <q-tooltip>Last signed</q-tooltip>

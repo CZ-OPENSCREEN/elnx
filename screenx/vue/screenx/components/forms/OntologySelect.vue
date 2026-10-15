@@ -21,11 +21,11 @@
             :readonly="readonly"
         >
             <template #prepend>
-                <q-btn v-if="!allowCustom" padding="sm" color="blue-4" size="xs" icon="fas fa-sitemap" :loading="treeLoading" :disable="na" @click.stop="getTree()">
+                <q-btn v-if="!allowCustom" padding="sm" color="blue-4" size="xs" icon="sym_o_account_tree" :loading="treeLoading" :disable="na" @click.stop="getTree()">
                     <q-tooltip>Show ontology tree</q-tooltip>
                 </q-btn>
                 <q-btn-dropdown v-else
-                    @click.stop split padding="sm" color="blue-4" size="xs" icon="fas fa-sitemap" @click="getTree()"
+                    @click.stop split padding="sm" color="blue-4" size="xs" icon="sym_o_account_tree" @click="getTree()"
                     :loading="treeLoading" :disable-main-btn="na" :disable-dropdown="readonly">
                     <template #label>
                         <q-tooltip>Show ontology tree</q-tooltip>

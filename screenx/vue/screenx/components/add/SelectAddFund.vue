@@ -1,6 +1,6 @@
 <template>
     <div class="cursor-pointer">
-        <q-icon name="fas fa-plus" @click="prompt = true; cleanObject();"></q-icon>
+        <q-icon name="sym_o_add" @click="prompt = true; cleanObject();"></q-icon>
         <q-dialog v-model="prompt">
             <q-card style="min-width: 350px">
                 <q-card-section>
@@ -26,7 +26,7 @@
                     <q-input v-model="object[fields['provider'].name]" :label="fields['provider'].label" />
                     <q-input v-model="object.start" mask="date" :rules="['date']">
                         <template v-slot:append>
-                            <q-icon name="fas fa-calendar" class="cursor-pointer">
+                            <q-icon name="sym_o_calendar_month" class="cursor-pointer">
                               <q-popup-proxy cover>
                                 <q-date v-model="object.start"></q-date>
                               </q-popup-proxy>

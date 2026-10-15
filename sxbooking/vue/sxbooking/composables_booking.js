@@ -415,15 +415,15 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
             const sd = new Date(`$${evt.date} 00:00`);
             const ed = new Date(`$${evt.end} 00:00`);
             if(sd < date){
-                attrs.icon = "fa fa-angle-left";
+                attrs.icon = "sym_o_chevron_left";
             }
             if(ed > date){
-                attrs['icon-right'] = "fa fa-angle-right";
+                attrs['icon-right'] = "sym_o_chevron_right";
             }
         }
         else{
             if(evt.date < date){ // if event start previous day
-                attrs.icon = "fa fa-angle-left";
+                attrs.icon = "sym_o_chevron_left";
                 duration = (evt.end.getTime() - date.getTime()) / (60 * 60 * 1000);
             }
             else{
@@ -432,7 +432,7 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
             }
             maxDuration = 24 - (startH + startM / 60);
             if(duration > maxDuration){
-                attrs["icon-right"] = "fa fa-angle-right";
+                attrs["icon-right"] = "sym_o_chevron_right";
             }
         }
 

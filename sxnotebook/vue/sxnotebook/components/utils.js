@@ -14,22 +14,22 @@ export function extractUUIDs(text){
 }
 
 const type2icon = new Map([
-    ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "fa-file-excel"],
-    ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", "fa-file-word"],
-    ["application/vnd.openxmlformats-officedocument.presentationml.presentation", "fa-file-powerpoint"],
-    ["text/csv", "fa-file-csv"],
-    ["application/vnd.ms-excel", "fa-file-csv"],
-    ["application/pdf", "fa-file-pdf"],
-    ["text/html", "fa-file-code"],
+    ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "sym_o_table_view"],
+    ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", "sym_o_article"],
+    ["application/vnd.openxmlformats-officedocument.presentationml.presentation", "sym_o_slideshow"],
+    ["text/csv", "sym_o_csv"],
+    ["application/vnd.ms-excel", "sym_o_csv"],
+    ["application/pdf", "sym_o_picture_as_pdf"],
+    ["text/html", "sym_o_code"],
 ]);
 
 const mt2icon = new Map([
-    ["image", "fa-image"],
-    ["video", "fa-video"],
+    ["image", "sym_o_image"],
+    ["video", "sym_o_videocam"],
 ])
 
 
-export function fileType2icon(ft, namespace="fa"){
+export function fileType2icon(ft){   // namespace arg dropped (FA-era)
     let res;
     if(type2icon.has(ft)){
         res = type2icon.get(ft);
@@ -40,7 +40,7 @@ export function fileType2icon(ft, namespace="fa"){
             res = mt2icon.get(mt);
         }
     }
-    return `${namespace} ${res || 'fa-file'}`;
+    return res || "sym_o_description";
 }
 
 export function getDefaultSettings(){

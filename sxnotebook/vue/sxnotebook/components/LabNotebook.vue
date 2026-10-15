@@ -18,11 +18,11 @@
                 <div style="border: solid var(--sx-black) 2px; min-width: 300px" class="q-mt-sm" v-if="tags.length">
                     <div class="flex justify-between q-pa-xs text-sx-white bg-sx-black items-center" style="border-bottom: solid #d2d2d2 1px;">
                         <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
-                            <i class="far fa-tags"></i>
+                            <q-icon name="mdi-tag-multiple" />
                             Tags
                         </div>
 
-                        <q-btn size="sm" icon="far fa-trash-alt" class="q-px-sm" @click="filterTag(null)" :color="tagFilters.size ? 'sx-red' : 'primary'">
+                        <q-btn size="sm" icon="sym_o_delete" class="q-px-sm" @click="filterTag(null)" :color="tagFilters.size ? 'sx-red' : 'primary'">
                             <q-tooltip>Clear</q-tooltip>
                         </q-btn>
                     </div>
@@ -42,7 +42,7 @@
             <div id="notebook-right" class="grid-md-col-span-4" :class="{'notebook-fullscreen': fullscreen}">
 
                 <div id="notebook-breadcrumbs" class="text-sx-white bg-sx-black text-italic q-pb-xs q-pt-sm q-px-md flex items-center fw-400 fs-07 grid-gap-05">
-                    <a :href="notebookUrl"><i class="text-sx-green far fa-book q-mr-sm"></i>ELN</a>
+                    <a :href="notebookUrl"><q-icon name="sym_o_book_2" class="text-sx-green q-mr-sm fs-09" />ELN</a>
                     <span class="text-sx-gray fw-600">/</span>
 
                     <div style="max-width: 200px" class="ellipsis">
@@ -69,7 +69,7 @@
                     <div class="flex items-center justify-between grid-gap-05">
                         <div class="flex items-center grid-gap-1" v-if="lrec">
                             <q-btn
-                                color="sx-blue" icon="far fa-arrow-left" class="q-px-sm"
+                                color="sx-blue" icon="sym_o_arrow_back" class="q-px-sm"
                                 @click="backFromDetail"
                             >
                                 <q-tooltip>Go back to notebook</q-tooltip>
@@ -83,7 +83,7 @@
                         <div class="flex items-center grid-gap-025" v-else>
                             <div class="column q-pl-sm">
                                 <div v-if="collection" class="flex no-wrap">
-                                    <i class="fs-12 far fa-copy q-mr-sm"></i>
+                                    <q-icon name="sym_o_content_copy" class="fs-12 q-mr-sm" />
                                     <h4 class="q-my-none fs-1 fw-500">
                                         {{ collection.name }}
                                         <q-badge class="q-ml-sm bg-sx-dark-green fs-1 q-py-xs fw-500">{{ recIds.length }}
@@ -109,19 +109,19 @@
 
                         <div v-if="!recMove" class="flex grid-gap-025 items-center">
                             <template v-if="!lrec">
-                                <q-btn v-if="hideBody" icon="far fa-eye-slash" color="negative" @click="toggleContent(); showBody=[];">
+                                <q-btn v-if="hideBody" icon="sym_o_visibility_off" color="negative" @click="toggleContent(); showBody=[];">
                                     <q-tooltip>Turn off record body toggle</q-tooltip>
                                 </q-btn>
 
-                                <q-btn v-if="showDeleted" icon="fas fa-power-off" color="negative" @click="toggleDeleted">
+                                <q-btn v-if="showDeleted" icon="sym_o_power_settings_new" color="negative" @click="toggleDeleted">
                                     <q-tooltip>Turn off showing hidden records</q-tooltip>
                                 </q-btn>
 
-                                <q-btn v-if="currentCollectionRecord" icon="far fa-copy" color="negative" @click="currentCollectionRecord = false">
+                                <q-btn v-if="currentCollectionRecord" icon="sym_o_content_copy" color="negative" @click="currentCollectionRecord = false">
                                     <q-tooltip>Turn off showing only records in the current collection</q-tooltip>
                                 </q-btn>
 
-                                <q-btn v-if="fullscreen" icon="far fa-expand-wide" color="negative" @click="fullscreen=false;">
+                                <q-btn v-if="fullscreen" icon="sym_o_open_in_full" color="negative" @click="fullscreen=false;">
                                     <q-tooltip>Turn off Fullscreen mode</q-tooltip>
                                 </q-btn>
 
@@ -131,21 +131,21 @@
                                 >
                                     <q-list class="fw-600 fs-08">
                                         <q-item class="flex items-center grid-gap-05" clickable @click="collections.addCollection()" v-close-popup>
-                                            <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-copy"></q-icon>
+                                            <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="sym_o_content_copy"></q-icon>
                                             Add collection
                                         </q-item>
 
                                         <template v-if="collection">
                                             <q-item class="flex items-center grid-gap-05" clickable @click="collections.rename(collection)" v-close-popup>
-                                                <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-edit"></q-icon>
+                                                <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="sym_o_edit_square"></q-icon>
                                                 Rename collection
                                             </q-item>
                                             <q-item class="flex items-center grid-gap-05" clickable @click="collections.del(collection)" v-close-popup>
-                                                <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-trash"></q-icon>
+                                                <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="sym_o_delete"></q-icon>
                                                 Delete collection
                                             </q-item>
                                             <q-item class="flex items-center grid-gap-05" clickable @click="collections.editColTags=collection" v-close-popup>
-                                                <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-tag"></q-icon>
+                                                <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="mdi-tag"></q-icon>
                                                 Edit collection tags
                                             </q-item>
 
@@ -154,7 +154,7 @@
                                         <q-item class="flex items-center grid-gap-05" clickable
                                             v-if="collection"
                                             @click="collections.collSort=collection;collections.collSortItems=[...collection.children];" v-close-popup :disable="!collection.children || collection.children.length < 2">
-                                            <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-sort-alt"></q-icon>
+                                            <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="sym_o_swap_vert"></q-icon>
                                             <q-item-section>Sort sub-collections</q-item-section>
                                         </q-item>
 
@@ -164,14 +164,14 @@
                                         <q-item class="flex items-center grid-gap-05" clickable
                                             v-else
                                             @click="collections.collSort=rootCollection;collections.collSortItems=[...collections.nodes];" v-close-popup :disable="!collections.nodes || collections.nodes.length < 2">
-                                            <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-sort-alt"></q-icon>
+                                            <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="sym_o_swap_vert"></q-icon>
                                             <q-item-section>Sort collections</q-item-section>
                                         </q-item>
 
                                         <q-item class="flex items-center grid-gap-05 relative-position" clickable :disable="newRecConcept"
                                         @click="importRecDialog=true"
                                         >
-                                            <q-icon class="fs-12 q-mr-sm¨fa-rotate-180" color="sx-dark-green" name="far fa-download"></q-icon>
+                                            <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="sym_o_download"></q-icon>
                                             <q-item-section>
 
                                             Import records
@@ -179,7 +179,7 @@
 
                                         </q-item>
                                        <!--  <q-item class="flex items-center grid-gap-05 relative-position" clickable :disable="newRecConcept">
-                                            <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-file-import"></q-icon>
+                                            <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="sym_o_file_export"></q-icon>
                                             Import .mht file
                                             <input
                                                 type="file" @change="importChanged" ref="importRef" accept=".mht,.mhtml"
@@ -192,7 +192,7 @@
 
                                     <template #label>
                                         <q-badge color="red" rounded floating v-if="newRecConcept"></q-badge>
-                                        <i class="far fa-file-plus fs-15"></i>
+                                        <q-icon name="sym_o_note_add" class="fs-15" />
                                         <!-- <span class="q-pl-sm fs-08">Record</span> -->
                                         <q-tooltip>Add record<template v-if="newRecConcept"> (has concept)</template></q-tooltip>
                                     </template>
@@ -200,7 +200,7 @@
 
                                 </q-btn-dropdown>
 
-                                <q-btn icon="fa fa-bars" color="sx-light-black">
+                                <q-btn icon="sym_o_menu" color="sx-light-black">
                                     <q-tooltip>Records menu</q-tooltip>
                                     <q-menu id="records-menu" class="fw-500 fs-08">
                                         <q-list>
@@ -236,10 +236,10 @@
                                                                 },
                                                             ]"
                                                         />
-                                                        <q-btn dense flat @click="revSort" color="primary" size="1.2rem">
-                                                            <i
-                                                                class="text-sx-black far q-px-xs"
-                                                                :class="`fa-sort-numeric-down${order ? '' : '-alt'}`"
+                                                        <q-btn dense flat @click="revSort" color="primary" size="1rem">
+                                                            <q-icon
+                                                                class="text-sx-black q-px-xs"
+                                                                :name="`mdi-sort-numeric-${order ? 'ascending' : 'descending'}`"
                                                             />
                                                             <q-tooltip>Sorted from {{order  ? 'newest to oldest' : 'oldest to newest'}}</q-tooltip>
                                                         </q-btn>
@@ -250,13 +250,13 @@
                                                 <q-item v-if="i.test === true || i.test === undefined"
                                                     v-close-popup clickable @click="i.click()" class="flex items-center"
                                                 >
-                                                    <i class="text-sx-dark-blue fs-12 q-mr-sm far" :class="`fa-${i.icon}`"></i>
+                                                    <q-icon class="text-sx-dark-blue fs-12 q-mr-sm" :name="qicon(i.icon)" />
                                                     {{i.label}}
                                                     <q-tooltip v-if="i.tooltip">{{i.tooltip}}</q-tooltip>
                                                 </q-item>
                                             </template>
                                            <!-- <q-item v-close-popup clickable class="flex items-center" :href="exportUrl">
-                                                <i class="text-sx-dark-blue fs-12 far fa-download q-mr-sm"></i>
+                                                <q-icon name="sym_o_download" class="text-sx-dark-blue fs-12 q-mr-sm" />
                                                 Archive notebook
                                             </q-item> -->
                                         </q-list>
@@ -273,42 +273,42 @@
 
                     <div v-if="collection && collection.tags.length" class="q-mt-sm q-pa-xs q-pt-sm flex grid-gap-025" style="border-top: solid gray 1px">
                         <q-chip v-for="tag in collection.tags" :key="tag" color="sx-white" clickable text-color="primary" dense class="q-ma-none q-pa-sm fs-08" size="sm">
-                            <i class="fas fa-tag q-mr-xs fs-07"></i>
+                            <q-icon name="mdi-tag" class="q-mr-xs fs-07" />
                             {{ tag }}
                         </q-chip>
                     </div>
 
                     <div v-if="recMove" class="flex justify-between q-mt-sm items-center grid-gap-025 q-pt-sm" style="border-top: solid var(--sx-dark-gray) 1px">
                         <div class="flex grid-gap-025">
-                            <q-btn color="sx-dark-green" icon="far fa-check-square" @click="recSelected=[...recIds]">
+                            <q-btn color="sx-dark-green" icon="sym_o_check_box" @click="recSelected=[...recIds]">
                                 <q-tooltip>Select all</q-tooltip>
                             </q-btn>
 
-                            <q-btn color="secondary" icon="far fa-square" @click="recSelected=[]">
+                            <q-btn color="secondary" icon="sym_o_check_box_outline_blank" @click="recSelected=[]">
                                 <q-tooltip>Select none</q-tooltip>
                             </q-btn>
 
-                            <q-btn @click="hideBody=true; " v-if="!hideBody" icon="far fa-eye-slash" color="sx-dark-gray">
+                            <q-btn @click="hideBody=true; " v-if="!hideBody" icon="sym_o_visibility_off" color="sx-dark-gray">
                                 <q-tooltip>Toggle full record X label only</q-tooltip>
                             </q-btn>
 
-                            <q-btn @click="hideBody=false; " v-else icon="far fa-eye-slash" color="sx-blue">
+                            <q-btn @click="hideBody=false; " v-else icon="sym_o_visibility_off" color="sx-blue">
                                 <q-tooltip>Toggle full record X label only</q-tooltip>
                             </q-btn>
                         </div>
 
                         <div class="flex grid-gap-025">
                             <q-btn color="sx-dark-gray" class="q-px-sm fs-08 fw-600" size="sm">
-                                <i class="far fa-list-alt fs-12"></i>
+                                <q-icon name="sym_o_list_alt" class="fs-12" />
                                 <span class="q-pl-sm fs-12">{{ recSelected.length }}</span>
                                 <q-tooltip>Selected records</q-tooltip>
                             </q-btn>
 
-                            <q-btn color="warning" icon="fas fa-question">
+                            <q-btn color="warning" icon="sym_o_help">
                                 <q-tooltip>Select records and then click on the destination collection in the Collection tree or Drag & drop single records to collection</q-tooltip>
                             </q-btn>
 
-                            <q-btn color="negative" icon="fa fa-times" @click="recMove=false;recSelected=[]">
+                            <q-btn color="negative" icon="sym_o_close" @click="recMove=false;recSelected=[]">
                                 <q-tooltip>Cancel selection</q-tooltip>
                             </q-btn>
                         </div>
@@ -340,8 +340,8 @@
                         >
                             <q-checkbox size="xl"
                                 dense
-                                checked-icon="fas fa-check-square"
-                                unchecked-icon="far fa-square"
+                                checked-icon="sym_o_check_box"
+                                unchecked-icon="sym_o_check_box_outline_blank"
                                 color="sx-dark-green"
                                 v-if="recMove"
                                 :model-value="recSelected.includes(rec.id)"
@@ -350,7 +350,7 @@
 
                             <div v-if="hideBody">
                                 <q-btn
-                                    flat dense round icon="far fa-chevron-circle-down" class="show-body-toggle" color="sx-dark-blue"
+                                    flat dense round icon="sym_o_arrow_circle_down" class="show-body-toggle" color="sx-dark-blue"
                                     :class='{"show-body": !showBody.includes(rec.id) && hideBody}' @click="showBodyToggle(rec.id)"
                                 />
 
@@ -358,7 +358,7 @@
                                     Toggle record content
                                 </q-tooltip>
                             </div>
-                            <i class="far fa-file-alt fs-12 q-pa-xs text-sx-dark-gray" v-if="!recMove && !hideBody"></i>
+                            <q-icon name="sym_o_description" class="fs-12 q-pa-xs text-sx-dark-gray" v-if="!recMove && !hideBody" />
                             <div class="full-height q-mb-md notebook-entry-border"></div>
                         </div>
                         <record-wrapper
@@ -373,13 +373,13 @@
                     </div>
                 </div>
                 <div v-else class="sx-hint flex items-center q-mt-sm q-pa-md q-pl-md fs-1 grid-gap-05">
-                    <i class="fas fa-info-circle q-mr-xs fs-2"></i>
+                    <q-icon name="sym_o_info" class="q-mr-xs fs-2" />
                     There are no records here.
                     <div v-if="contributor" class="flex grid-gap-1 items-center">
                         You can add one here
                         <q-btn @click="checkConcept()"
                             color="sx-dark-green" unelevated dense
-                            size="sm" padding="sm" icon="far fa-file-plus"
+                            size="sm" padding="sm" icon="sym_o_note_add"
                             label="Add new record" class="fs-08">
                         </q-btn>
                     </div>
@@ -401,11 +401,11 @@
 
 
         <!-- <q-page-scroller class="notebook-button" :scroll-offset="150" :offset="contributor ? [82, 18] : [18, 18]">
-            <q-btn fab icon="fas fa-chevron-up" color="sx-blue" />
+            <q-btn fab icon="sym_o_keyboard_arrow_up" color="sx-blue" />
         </q-page-scroller> -->
 
         <!-- <q-page-sticky class="notebook-button" style="z-index: 20;" :offset="[18, 18]" v-if="contributor">
-            <q-btn @click="checkConcept()" color="sx-dark-green" fab icon="far fa-file-plus">
+            <q-btn @click="checkConcept()" color="sx-dark-green" fab icon="sym_o_note_add">
                 <q-badge color="red" rounded floating v-if="newRecConcept"></q-badge>
                 <q-tooltip>Add record<template v-if="newRecConcept"> (has concept)</template></q-tooltip>
             </q-btn>
@@ -607,7 +607,7 @@
     import {ref, computed, toRefs, watch, nextTick, provide, inject, onUpdated} from "vue";
     import {Notify, scroll} from "quasar";
     import {pagination} from "@maddogcz/pagination";
-    import {urls} from "@screenx/core/utils.js";
+    import {urls, qicon} from "@screenx/core/utils.js";
     import RecordForm from "./RecordForm.vue";
     import RecordWrapper from "./RecordWrapper.vue";
     import NotebookSearch from "./NotebookSearch.vue";
@@ -693,7 +693,7 @@
             const btt = ref({
                 show: bttShow,
                 props: {
-                    icon: "fas fa-chevron-up",
+                    icon: "sym_o_keyboard_arrow_up",
                     color: "sx-blue",
                     onClick(){
                         scroll.setVerticalScrollPosition(
@@ -707,7 +707,7 @@
             const addRecBtn = ref({
                 props:{
                     color: "sx-dark-green",
-                    icon: "far fa-file-plus",
+                    icon: "sym_o_note_add",
                     onClick(){checkConcept()},
                 },
                 show: contributor,
@@ -928,7 +928,7 @@
                 tags, tagFilters, filterTag, currentCollectionRecord, projectSummary, rootCollection, fullscreen,
                 sortBy, getRecIds, refreshRecord, entriesRef, recordsMenuItems, toggleContent, gotoRecDetail, importRecDialog,
                 scrollHandler, showArchiveDialog, confirmArchive, handleFilterByPerson, personFilter, highlightedCollections,
-                conceptChecked,
+                conceptChecked, qicon,
                 // prefDialog, prefRef, savePref,
             }
         },

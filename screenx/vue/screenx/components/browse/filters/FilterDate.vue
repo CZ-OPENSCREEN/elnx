@@ -24,7 +24,7 @@
         >
             <template #append>
                 <div class="cursor-pointer">
-                    <q-icon name="fa fa-calendar-alt"></q-icon>
+                    <q-icon name="sym_o_calendar_month"></q-icon>
                     <q-popup-proxy v-model="dateInput1" @hide="emit()">
                         <q-date v-model="date">
                             <div class="row items-center justify-end">
@@ -51,7 +51,7 @@
         >
             <template #append>
                 <div class="cursor-pointer">
-                    <q-icon name="fa fa-calendar-alt"></q-icon>
+                    <q-icon name="sym_o_calendar_month"></q-icon>
                     <q-popup-proxy v-model="dateInput2" @hide="emit()">
                         <q-date v-model="date2">
                             <div class="row items-center justify-end">

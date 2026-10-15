@@ -26,7 +26,7 @@
 
                     <q-select v-bind="fields.twofa_method" :readonly="!data.twofa_enabled">
                         <template #after v-if="data.twofa_enabled && data.twofa_authenticator && data.twofa_method == 'auth'">
-                            <q-btn icon="far fa-qrcode" color="primary" class="q-py-md">
+                            <q-btn icon="sym_o_qr_code_2" color="primary" class="q-py-md">
                                 <q-tooltip>Show QR code</q-tooltip>
                                 <q-menu v-model="showQR">
                                     <q-card>
@@ -45,7 +45,7 @@
                 <q-dialog persistent v-model="authWarning" @hide="cleanOtp">
                     <q-card>
                         <dialog-header>
-                            <!-- <q-icon name="fa fa-exclamation-triangle" color="warning" class="q-mx-md" /> Important -->
+                            <!-- <q-icon name="sym_o_warning" color="warning" class="q-mx-md" /> Important -->
                             Confirm 2 factor authentication
                         </dialog-header>
                         <q-card-section>
@@ -76,7 +76,7 @@
             <slot></slot>
         </div>
         <div class="flex justify-end q-pa-sm bg-sx-light-gray">
-            <q-btn class="fs-08" type="submit" icon="fas fa-check-circle" color="accent" label="Update"></q-btn>
+            <q-btn class="fs-08" type="submit" icon="sym_o_check_circle" color="accent" label="Update"></q-btn>
         </div>
     </form>
 </template>

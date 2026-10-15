@@ -2,11 +2,11 @@
     <div class="q-px-sm">
         <div class="flex items-center justify-between sx-form q-pa-sm">
             <div class="flex items-center">
-                <!-- <q-btn label="New template" color="primary" icon="fa fa-plus-circle" class="fs-08" type="a" :href="purls.add_template"> -->
-                    <q-btn label="New template" color="primary" icon="fa fa-plus-circle" class="fs-08" type="a" @click="openTemplateDialog()">
+                <!-- <q-btn label="New template" color="primary" icon="sym_o_add_circle" class="fs-08" type="a" :href="purls.add_template"> -->
+                    <q-btn label="New template" color="primary" icon="sym_o_add_circle" class="fs-08" type="a" @click="openTemplateDialog()">
                     <!--q-badge floating rounded color="red" v-if="newConcept"></q-badge-->
                     <!--q-tooltip>
-                        Only privileged users can create Metadata Templates in the <i class="far fa-clipboard-list q-ml-xs"></i> <b>Metadata Template module</b>
+                        Only privileged users can create Metadata Templates in the <q-icon name="sym_o_assignment" class="q-ml-xs" /> <b>Metadata Template module</b>
                     </q-tooltip-->
                 </q-btn>
                 <q-btn v-bind="sortBtn('name', 'alpha')">
@@ -18,7 +18,7 @@
             </div>
             <q-input placeholder="Search" :model-value="filter" dense @update:model-value="updateFilter" clearable>
                 <template #append>
-                    <q-icon name="fa fa-search"></q-icon>
+                    <q-icon name="sym_o_search"></q-icon>
                 </template>
             </q-input>
         </div>
@@ -32,22 +32,22 @@
                 >
                     <q-item-section class="flex grid-gap-025">
                         <q-item-label class="fw-600 fs-08">{{name}}</q-item-label>
-                        <q-chip size="xs" text-color="white" class="q-ma-none" :color="color" :icon="`fa fa-${icon}`" style="width: fit-content;">{{access}}</q-chip>
+                        <q-chip size="xs" text-color="white" class="q-ma-none" :color="color" :icon="qicon(icon)" style="width: fit-content;">{{access}}</q-chip>
                     </q-item-section>
                     <q-item-section side>
                         <div class="flex grid-gap-025">
-                            <q-btn v-if="showButton" v-bind="buttonAttrs" icon="far fa-eye" color="sx-blue" @click="openTemplateDialog(pk, true)">
+                            <q-btn v-if="showButton" v-bind="buttonAttrs" icon="sym_o_visibility" color="sx-blue" @click="openTemplateDialog(pk, true)">
                                 <q-tooltip>Show template</q-tooltip>
                             </q-btn>
                             <!-- TODO: template edit security : now can edit only creator. Add maybe suiperuser, group head? Also do same thing on backend -->
-                            <q-btn @click="openTemplateDialog(pk)" v-if="user_id == currentUser.pk" icon="far fa-edit" color="warning" dense>
+                            <q-btn @click="openTemplateDialog(pk)" v-if="user_id == currentUser.pk" icon="sym_o_edit_square" color="warning" dense>
                                 <q-tooltip>Edit template</q-tooltip>
                             </q-btn>
-                            <q-btn @click="openTemplateDialog(pk, false, true)" icon="far fa-clone" color="warning" dense>
+                            <q-btn @click="openTemplateDialog(pk, false, true)" icon="sym_o_copy_all" color="warning" dense>
                                 <q-tooltip>Clone template</q-tooltip>
                             </q-btn>
                             <q-btn
-                                v-if="useButton" v-bind="buttonAttrs" color="sx-dark-green" icon="fa fa-check" class="q-ml-sm"
+                                v-if="useButton" v-bind="buttonAttrs" color="sx-dark-green" icon="sym_o_check" class="q-ml-sm"
                                 @click="useTemplate(pk)"
                             >
                                 <q-tooltip>Use template</q-tooltip>
@@ -58,7 +58,7 @@
             </template>
             <q-item v-else>
                 <q-item-section avatar>
-                    <q-icon name="fa fa-info-circle" color="info"></q-icon>
+                    <q-icon name="sym_o_info" color="info"></q-icon>
                 </q-item-section>
                 <q-item-section>
                     No templates yet
@@ -92,7 +92,7 @@
     import {ref, inject, computed, toRefs} from "vue";
     import {Cookies, debounce} from "quasar";
     
-    import {urls, keySort} from "@screenx/core/utils.js";
+    import {urls, keySort, qicon} from "@screenx/core/utils.js";
     import initData from "@screenx/core/initData.js";
     import DialogHeader from "@screenx/core/components/DialogHeader.vue";
 
@@ -278,7 +278,7 @@
                 const active = name == sort.value;
                 return {
                     color: active ? "accent" : "secondary",
-                    icon: `fa fa-sort-${icon}-${active && sortDesc.value ? 'up' : 'down'}`,
+                    icon: `mdi-sort-${icon === 'alpha' ? 'alphabetical' : 'numeric'}-${active && sortDesc.value ? 'descending' : 'ascending'}`,
                     onClick(){
                         if(name == sort.value){
                             sortDesc.value = !sortDesc.value;
@@ -321,7 +321,7 @@
             return {
                 templates, dialog, mdRef, name, submit, pub, userGroups, selectedGroups, nameErr, currentUser: user,
                 buttonAttrs, initObj, filter, updateFilter, show, readonly, editable,
-                editId, useTemplate, sortBtn, purls, templateData, openTemplateDialog, templateAdded
+                editId, useTemplate, sortBtn, purls, templateData, openTemplateDialog, templateAdded, qicon
             }
         }
     }

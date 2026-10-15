@@ -1,13 +1,13 @@
 <template>
     <q-field :label="modelValue.name" stack-label>
         <template v-slot:control>
-            <span v-if="!modelValue.iri" ><i class="far fa-edit"></i>{{modelValue.label}}</span>
+            <span v-if="!modelValue.iri" ><q-icon name="sym_o_edit_square" />{{modelValue.label}}</span>
             <a v-if="modelValue.iri" :href="'/ontology/'+modelValue.ontology+'/term?node_id='+encodeURIComponent(modelValue.iri)">{{modelValue.label}}</a>
             <ontology-node v-if="modelValue.iri && showOntology && node" :modelValue="node" />
         </template>
         <template v-slot:append>
             <q-icon v-if="modelValue.iri" @click="show()" :name="icon()" />
-            <q-icon @click="$emit('deleteValue', modelValue)" name="fa fa-times" />
+            <q-icon @click="$emit('deleteValue', modelValue)" name="sym_o_close" />
         </template>
     </q-field>
 </template>
@@ -53,9 +53,9 @@
 
                 const icon = () => {
                     if (showOntology.value) {
-                        return "fas fa-caret-up"
+                        return "sym_o_arrow_drop_up"
                     } else {
-                        return "fas fa-caret-down"
+                        return "sym_o_arrow_drop_down"
                     }
                 };
             return {

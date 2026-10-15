@@ -3,13 +3,13 @@
         <div class="q-mb-sm grid-gap-025 flex items-center justify-between q-pa-sm bg-sx-light-gray">
             <q-btn color="primary" @click="addBooking">
                 <div class="flex items-center grid-gap-05">
-                    <q-icon name="fas fa-plus-circle" color="accent"></q-icon>
+                    <q-icon name="sym_o_add_circle" color="accent"></q-icon>
                     <div>Add booking</div>
                 </div>
                 <slot name="topLeft"></slot>
             </q-btn>
             <div class="flex grid-gap-025">
-                <q-btn color="sx-dark-gray" unelevated @click="goPrev" icon="fa fa-chevron-left">
+                <q-btn color="sx-dark-gray" unelevated @click="goPrev" icon="sym_o_chevron_left">
                     <q-tooltip>Previous month</q-tooltip>
                 </q-btn>
                 <q-btn color="primary" :label="monthLabel" dense class="sx-title fw-500 q-py-none q-px-md">
@@ -18,14 +18,14 @@
                     </q-popup-proxy>
                     <q-tooltip>Select date</q-tooltip>
                 </q-btn>
-                <q-btn color="sx-dark-gray" unelevated @click="goNext" icon-right="fa fa-chevron-right">
+                <q-btn color="sx-dark-gray" unelevated @click="goNext" icon-right="sym_o_chevron_right">
                     <q-tooltip>Next month</q-tooltip>
                 </q-btn>
             </div>
             <div class="flex grid-gap-025">
                 <slot name="topRight"></slot>
                 <q-btn color="sx-blue" class="text-weight-bold" @click="goToday" label="Today" />
-                <q-btn icon="fa fa-bars" flat color="primary">
+                <q-btn icon="sym_o_menu" flat color="primary">
                     <q-menu>
                         <q-list>
                             <q-item tag="label" v-for="m in userMenu">
@@ -40,7 +40,7 @@
                             </q-item>
                             <q-item clickable @click="exportDialog=true">
                                 <q-item-section avatar>
-                                    <q-icon name="fa fa-download"></q-icon>
+                                    <q-icon name="sym_o_download"></q-icon>
                                 </q-item-section>
                                 <q-item-section>
                                     Export
@@ -53,10 +53,10 @@
         </div>
         <div class="relative-position q-pa-sm bg-sx-light-gray">
             <div class="absolute-left drag-prev flex items-center justify-center" v-if="showDragmove" @dragenter="dbPrev">
-                <q-icon name="fa fa-chevron-left" size="xl"></q-icon>
+                <q-icon name="sym_o_chevron_left" size="xl"></q-icon>
             </div>
             <div class="absolute-right drag-next flex items-center justify-center" v-if="showDragmove" @dragenter="dbNext">
-                <q-icon name="fa fa-chevron-right" size="xl"></q-icon>
+                <q-icon name="sym_o_chevron_right" size="xl"></q-icon>
             </div>
             <q-calendar-month
                 :weekdays="[1,2,3,4,5,6,0]" mode="month"
@@ -74,8 +74,8 @@
                             dense class="month-chip text-white" :color="color" v-bind="dragProps(booking, resource, timestamp)"
                             @click="modifyEvent(booking)" clickable :class="{rejected: booking.rejected}"
                         >
-                            <q-avatar icon="fa fa-external-link" :class="`text-${contrastColor(color)}`" v-if="booking.external"></q-avatar>
-                            <q-avatar icon="fa fa-star" :class="`text-${contrastColor(color)}`" v-else-if="mine"></q-avatar>
+                            <q-avatar icon="sym_o_open_in_new" :class="`text-${contrastColor(color)}`" v-if="booking.external"></q-avatar>
+                            <q-avatar icon="sym_o_star" :class="`text-${contrastColor(color)}`" v-else-if="mine"></q-avatar>
                             <slot name="day" v-bind="resourceSlotScope({event: booking, resource})">
                                 {{resource.label}}<span class="q-ml-xs" v-if="!booking.whole_day">{{durationTooltip(booking)}}</span>
                             </slot>
@@ -93,8 +93,8 @@
                             :key="`${week[0].date}-${booking.id}`" :class="{rejected: booking.rejected}"
                             @click="modifyEvent(booking)" clickable
                         >
-                            <q-avatar icon="fa fa-external-link" :class="`text-${contrastColor(color)}`" v-if="booking.external"></q-avatar>
-                            <q-avatar icon="fa fa-star" :class="`text-${contrastColor(color)}`" v-else-if="mine"></q-avatar>
+                            <q-avatar icon="sym_o_open_in_new" :class="`text-${contrastColor(color)}`" v-if="booking.external"></q-avatar>
+                            <q-avatar icon="sym_o_star" :class="`text-${contrastColor(color)}`" v-else-if="mine"></q-avatar>
                             <slot name="day" v-bind="resourceSlotScope({event: booking, resource})">
                                 {{resource.label}} <span v-if="!booking.whole_day">{{durationTooltip(booking)}}</span>
                             </slot>
@@ -107,13 +107,13 @@
             <q-list>
                 <q-item clickable v-close-popup @click="clone" :disable="!canClone">
                     <q-item-section avatar>
-                        <q-icon name="far fa-copy"></q-icon>
+                        <q-icon name="sym_o_content_copy"></q-icon>
                     </q-item-section>
                     <q-item-section>Copy</q-item-section>
                 </q-item>
                 <q-item clickable v-close-popup @click="move" :disable="!canMove">
                     <q-item-section avatar>
-                        <q-icon name="fa fa-arrows"></q-icon>
+                        <q-icon name="sym_o_open_with"></q-icon>
                     </q-item-section>
                     <q-item-section>Move</q-item-section>
                 </q-item>
@@ -136,11 +136,11 @@
                                     :clickable="event.event.type != 'groupSpan'"
                                 >
                                     <q-avatar v-if="event.event.external"
-                                        icon="fa fa-external-link" :class="`text-${contrastColor(event.color)}`"
+                                        icon="sym_o_open_in_new" :class="`text-${contrastColor(event.color)}`"
                                         class="q-mr-none"
                                     />
                                     <q-avatar
-                                        icon="fa fa-star" :class="`text-${contrastColor(event.color)}`"
+                                        icon="sym_o_star" :class="`text-${contrastColor(event.color)}`"
                                         class="q-mr-none" v-else-if="event.event.user == userId"
                                     />
                                     <slot name="resource" v-bind="resourceSlotScope(event)">
@@ -161,7 +161,7 @@
                                     v-bind="event.attrs" clickable
                                     v-if="event.event.type != 'groupSpan'"
                                 >
-                                    <q-avatar icon="fa fa-star" :class="`text-${contrastColor(event.color)}`" class="q-mr-none" v-if="event.event.user == userId"></q-avatar>
+                                    <q-avatar icon="sym_o_star" :class="`text-${contrastColor(event.color)}`" class="q-mr-none" v-if="event.event.user == userId"></q-avatar>
                                     <slot name="resourceNarrow" v-bind="resourceSlotScope(event)">
                                         {{event.event.username}}: {{event.event.label}} {{durationTooltip(event.event)}}
                                     </slot>
@@ -173,7 +173,7 @@
         </div>
 
         <!-- <q-page-sticky position="bottom-right" :offset="[18, 18]">
-            <q-btn class="addFloat" fab icon="fa fa-plus" color="accent" @click="addBooking">
+            <q-btn class="addFloat" fab icon="sym_o_add" color="accent" @click="addBooking">
                 <q-tooltip>Add new booking</q-tooltip>
             </q-btn>
           </q-page-sticky> -->
@@ -193,7 +193,7 @@
                 <dialog-header>
                     Export calendar data
                     <template #right>
-                        <q-btn flat icon="fa fa-download" @click="exportCsv">
+                        <q-btn flat icon="sym_o_download" @click="exportCsv">
                             <q-tooltip>Download to .csv</q-tooltip>
                         </q-btn>
                     </template>
@@ -547,7 +547,7 @@
             addFab("booking-add", ref({
                 show: true,
                 props: {
-                    icon: "fa fa-plus",
+                    icon: "sym_o_add",
                     color: "accent",
                     onClick(){
                         addBooking()

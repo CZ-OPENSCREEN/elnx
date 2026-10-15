@@ -2,7 +2,7 @@
     <q-td :props="props">
         <template v-if="filter">
             <span class="cursor-pointer" @click="$emit('addFilter', props.col.field, {value: [props.value.pk]})">{{label}}</span>
-            <q-btn type="a" :href="href" dense flat size="xs" icon="fa fa-external-link" class="q-ml-xs"></q-btn>
+            <q-btn type="a" :href="href" dense flat size="xs" icon="sym_o_open_in_new" class="q-ml-xs"></q-btn>
         </template>
 
         <a :href="href" v-bind="$attrs" v-else>

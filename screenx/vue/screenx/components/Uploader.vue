@@ -9,13 +9,13 @@
         <!-- @added="added" -->
         <template #header="scope">
             <div class="row no-wrap items-center q-py-xs q-pl-md q-pr-sm">
-                <q-btn :disable="readonly" v-if="modelValue.length > 0" icon="fa fa-trash" @click="removeFiles(scope)" round dense flat >
+                <q-btn :disable="readonly" v-if="modelValue.length > 0" icon="sym_o_delete" @click="removeFiles(scope)" round dense flat >
                     <q-tooltip>Remove Uploaded Files</q-tooltip>
                 </q-btn>
                 <div class="col">
                     <div class="q-uploader__title">Upload your files</div>
                 </div>
-                <q-btn :disable="!scope.canAddFiles || readonly" type="a" icon="fa fa-plus-circle" color="accent" size="md" round dense flat>
+                <q-btn :disable="!scope.canAddFiles || readonly" type="a" icon="sym_o_add_circle" color="accent" size="md" round dense flat>
                     <q-uploader-add-trigger />
                     <q-tooltip>Pick Files</q-tooltip>
                 </q-btn>
@@ -29,7 +29,7 @@
                 <q-item-section side v-if="file.__status == 'failed'">
                     <q-btn
                         dense flat @click="$emit('showDetails', {type: 'error', messages: file.__errors, filename: file.name})"
-                        icon="fa fa-exclamation-triangle" color="negative"
+                        icon="sym_o_warning" color="negative"
                     ></q-btn>
                     <q-tooltip>
                         <div :key="idx" v-for="(e, idx) in errorList(file.__errors)">
@@ -66,7 +66,7 @@
                         flat
                         dense
                         round
-                        icon="fa fa-trash"
+                        icon="sym_o_delete"
                         @click="scope.removeFile(file)"
                     />
                     <q-circular-progress
@@ -119,20 +119,20 @@
 
                 if(imp && imp.errors && imp.errors.length){
                     return {
-                        name: "fa fa-times",
+                        name: "sym_o_close",
                         color: "negative",
                     }
                 }
 
                 if(check && check.warnings && check.warnings.length){
                     return {
-                        name: "fa fa-exclamation-triangle",
+                        name: "sym_o_warning",
                         color: "warning",
                     }
                 }
                 else{
                     return {
-                        name: "fa fa-check",
+                        name: "sym_o_check",
                         color: "positive",
                     }
                 }

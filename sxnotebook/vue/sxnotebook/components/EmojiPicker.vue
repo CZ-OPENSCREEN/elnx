@@ -1,7 +1,7 @@
 <template>
     <div style="width: 400px;" id="emoji-picker">
         <q-tabs v-model="category" @update:model-value="scroll(category)">
-            <q-tab v-for="c in categories" :icon="`far fa-${c.icon}`" :name="c.label" :disable="category2idx[c.label] === undefined">
+            <q-tab v-for="c in categories" :icon="c.icon" :name="c.label" :disable="category2idx[c.label] === undefined">
                 <q-tooltip>{{c.label}}</q-tooltip>
             </q-tab>
         </q-tabs>
@@ -127,14 +127,14 @@
             makeItems();
 
             const cat2icon = {
-                people: "smile",
-                nature: "squirrel",
-                foods: "hamburger",
-                activity: "futbol",
-                places: "car",
-                objects: "lightbulb",
-                symbols: "hashtag",
-                flags: "flag",
+                people: "sym_o_sentiment_satisfied",
+                nature: "sym_o_pets",
+                foods: "sym_o_lunch_dining",
+                activity: "sym_o_sports_soccer",
+                places: "sym_o_directions_car",
+                objects: "sym_o_lightbulb",
+                symbols: "sym_o_tag",
+                flags: "sym_o_flag",
             }
 
             const categories = computed(function(){

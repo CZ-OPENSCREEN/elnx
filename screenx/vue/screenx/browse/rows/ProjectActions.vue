@@ -20,7 +20,7 @@
                 extraActions.push({
                     name: "subproject",
                     label: "Add subproject",
-                    icon: "fa fa-plus",
+                    icon: "sym_o_add",
                     color: "positive",
                     cfg: {
                         type: "a",

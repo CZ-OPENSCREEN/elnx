@@ -1,6 +1,6 @@
 <template>
     <div>
-        <q-icon name="fas fa-plus" @click="prompt = true; role.user = null; role.role = preselected_role; role.organization = null;" />
+        <q-icon name="sym_o_add" @click="prompt = true; role.user = null; role.role = preselected_role; role.organization = null;" />
         <q-dialog v-model="prompt">
             <q-card style="min-width: 350px">
                 <q-card-section>

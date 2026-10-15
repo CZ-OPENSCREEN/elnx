@@ -50,5 +50,5 @@ PROJECT_ACTION_LINKS = []
 
 if "curves" in apps.app_configs:
     PROJECT_ACTION_LINKS.append(
-        ("Curves report", reverse_lazy("curves:report"), "fa fa-chart-bar")
+        ("Curves report", reverse_lazy("curves:report"), "sym_o_bar_chart")
     )

@@ -89,8 +89,7 @@ export default function(project, collection, emit){
     }
 
     function sortIcon(s){
-        const alt = s == sortedBy.value && sortOrder.value ? "" : "-alt";
-        return `far fa-sort-numeric-down${alt}`
+        return `mdi-sort-numeric-${s == sortedBy.value && sortOrder.value ? "ascending" : "descending"}`
     }
 
     const sort2key = {"created": "record_created", "modified": "created"}

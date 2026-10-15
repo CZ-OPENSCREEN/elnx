@@ -5,6 +5,8 @@ import { escapeHtml } from "@vue/shared"
 
 const { getScrollTarget, setVerticalScrollPosition } = scroll;
 
+export {qicon, FA2QI} from "./fa-icon-map.js";
+
 export function hasKey(obj, key){
     return Object.prototype.hasOwnProperty.call(obj, key);
 }

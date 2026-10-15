@@ -4,7 +4,7 @@
             <screenx-uploader v-bind="uploaderCfg" class="full-width"></screenx-uploader>
 
             <div class="q-pa-sm bg-sx-light-gray flex justify-between">
-                <q-btn :loading="submitting" label="Submit" color="accent" size="md" icon="far fa-check-circle" @click="submit()"></q-btn>
+                <q-btn :loading="submitting" label="Submit" color="accent" size="md" icon="sym_o_check_circle" @click="submit()"></q-btn>
             </div>
         </q-card>
 

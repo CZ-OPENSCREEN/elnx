@@ -3,8 +3,8 @@
         <dialog-header>
             Custom record sort
             <template #right>
-                <q-btn flat icon="fa fa-undo" @click="historyBack" :disable="sortHistoryIdx >= sortHistory.length - 1"></q-btn>
-                <q-btn flat icon="fa fa-redo" @click="historyForth" :disable="sortHistoryIdx == 0"></q-btn>
+                <q-btn flat icon="sym_o_undo" @click="historyBack" :disable="sortHistoryIdx >= sortHistory.length - 1"></q-btn>
+                <q-btn flat icon="sym_o_redo" @click="historyForth" :disable="sortHistoryIdx == 0"></q-btn>
             </template>
         </dialog-header>
         
@@ -17,10 +17,10 @@
 
                 <div class="flex grid-gap-05">
 
-                    <q-btn color="primary" size="sm" icon="fa fa-ban" @click="removeFromSort" :disable="recSortCheck.length == 0">
+                    <q-btn color="primary" size="sm" icon="sym_o_block" @click="removeFromSort" :disable="recSortCheck.length == 0">
                         <q-tooltip>Omit selected records from custom sorting</q-tooltip>
                     </q-btn>
-                    <q-btn color="primary" size="sm" icon="fa fa-check" @click="checkToggle">
+                    <q-btn color="primary" size="sm" icon="sym_o_check" @click="checkToggle">
                         <q-tooltip>Select/Unselect all</q-tooltip>
                     </q-btn>
                 </div>
@@ -34,17 +34,17 @@
                         <q-item class="bg-sx-light-gray" style="cursor: grab; padding: 0.25rem 0.5rem">
                             
                             <div class="flex items-center no-wrap grid-gap-025 q-pr-md">
-                                <q-btn :disable="index == 0" dense color="primary" size="sm" icon="far fa-arrow-to-top" @click="move(element, 'top')">
+                                <q-btn :disable="index == 0" dense color="primary" size="sm" icon="sym_o_vertical_align_top" @click="move(element, 'top')">
                                     <q-tooltip>Move to top</q-tooltip>
                                 </q-btn>
 
-                                <q-btn :disable="index == 0" dense color="primary" size="sm" icon="far fa-arrow-up" @click="move(element, 'up')">
+                                <q-btn :disable="index == 0" dense color="primary" size="sm" icon="sym_o_arrow_upward" @click="move(element, 'up')">
                                     <q-tooltip>Move up</q-tooltip>
                                 </q-btn>
-                                <q-btn :disable="index == recSort.length - 1" dense color="primary" size="sm" icon="far fa-arrow-down" @click="move(element, 'down')">
+                                <q-btn :disable="index == recSort.length - 1" dense color="primary" size="sm" icon="sym_o_arrow_downward" @click="move(element, 'down')">
                                     <q-tooltip>Move down</q-tooltip>
                                 </q-btn>
-                                <q-btn :disable="index == recSort.length - 1" dense color="primary" size="sm" icon="far fa-arrow-to-bottom" @click="move(element, 'bottom')">
+                                <q-btn :disable="index == recSort.length - 1" dense color="primary" size="sm" icon="sym_o_vertical_align_bottom" @click="move(element, 'bottom')">
                                     <q-tooltip>Move to bottom</q-tooltip>
                                 </q-btn>
                             </div>
@@ -53,12 +53,12 @@
                                 <q-item-label>{{element.label}}</q-item-label>
                                 <div class="flex grid-gap-1 fs-06 q-mt-xs text-sx-light-black">
                                     <div class="flex items-center grid-gap-025">
-                                        <q-icon name="fa fa-calendar-alt"></q-icon>
+                                        <q-icon name="sym_o_calendar_month"></q-icon>
                                         {{new Date(element.record_created).toLocaleString()}}
                                     </div>
                                     
                                     <div class="flex items-center grid-gap-025">
-                                        <q-icon name="fa fa-edit"></q-icon>
+                                        <q-icon name="sym_o_edit_square"></q-icon>
                                         {{new Date(element.created).toLocaleString()}}
                                     </div>
                                 </div>
@@ -74,13 +74,13 @@
             </div>
 
             <div class="flex grid-gap-025 justify-between q-mt-sm q-pt-sm" style="border-top: dashed #d2d2d2 1px">
-                <q-btn @click="del" icon="far fa-undo" class="fs-08" label="Default" color="sx-blue">
+                <q-btn @click="del" icon="sym_o_undo" class="fs-08" label="Default" color="sx-blue">
                     <q-tooltip>Restore default sorting</q-tooltip>
                 </q-btn>
                 
                 <div class="flex grid-gap-025">
-                    <q-btn icon="fa fa-times" class="fs-08" label="Cancel" color="sx-dark-gray" v-close-popup />
-                    <q-btn @click="confirm" icon="fa fa-check" class="fs-08" label="Confirm" color="sx-dark-green" />
+                    <q-btn icon="sym_o_close" class="fs-08" label="Cancel" color="sx-dark-gray" v-close-popup />
+                    <q-btn @click="confirm" icon="sym_o_check" class="fs-08" label="Confirm" color="sx-dark-green" />
                 </div>
             </div>
         </q-card-section>

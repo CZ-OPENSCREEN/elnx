@@ -80,7 +80,7 @@
                             <div class="sx-value" v-if="object.external_ids.length">
                                 <span v-for="(eid, index) in object.external_ids" :key="index">
                                     <q-badge color="secondary">{{eid.type}}</q-badge>
-                                    <a :href="eid.url" class="q-ml-sm">{{eid.eid}} <i class="far fa-external-link"></i></a>
+                                    <a :href="eid.url" class="q-ml-sm">{{eid.eid}} <q-icon name="sym_o_open_in_new" /></a>
                                 </span>
                             </div>
                             <div class="sx-value" v-else>-</div>
@@ -111,7 +111,7 @@
                 <div class="sx-object-section q-mt-lg">
                     <div class="sx-object-title">
                         <div class="left">
-                            <i class="far fa-file-alt q-mr-sm"></i>
+                            <q-icon name="sym_o_description" class="q-mr-sm" />
                             <div>Description</div>
                         </div>
                     </div>
@@ -119,7 +119,7 @@
                     <q-card style="white-space: pre-wrap;">
                         <div class="q-pa-lg fs-08 fw-400" v-if="object.description">{{ object.description }}</div>
                         <div class="q-pa-md fs-09" v-else>
-                            <i class="fas fa-info-circle q-mr-xs"></i> No project description provided
+                            <q-icon name="sym_o_info" class="q-mr-xs" /> No project description provided
                         </div>
                     </q-card>
 
@@ -139,7 +139,7 @@
                                     <div class="sx-label">{{capitalize(role_name) + 's'}}</div>
                                     <div class="sx-value grid-gap-05">
                                         <span class="clickable" v-for="p in role" :key="p.id" style="cursor: pointer;">
-                                            <i class="far fa-user"></i>
+                                            <q-icon name="sym_o_person" />
                                             {{p.user.fullname}}
                                           <q-popup-proxy>
                                             <q-banner>
@@ -159,7 +159,7 @@
                     <div class="sx-object-section">
                         <div class="sx-object-title">
                             <div class="left">
-                                <i class="far fa-tag q-mr-sm"></i>
+                                <q-icon name="mdi-tag" class="q-mr-sm" />
                                 <div>Tags</div>
                             </div>
                             <div class="sx-count">{{object.tags.length}}</div>
@@ -167,13 +167,13 @@
                         <q-card>
                             <div class="q-pa-md flex grid-gap-025" v-if="object.tags.length">
                                 <q-chip v-for="tag in object.tags" :key="tag" color="primary" text-color="white" dense class="q-ma-none q-pa-sm fs-08" size="sm">
-                                    <i class="fas fa-tag q-mr-xs fs-07"></i>
+                                    <q-icon name="mdi-tag" class="q-mr-xs fs-07" />
                                     {{tag}}
                                 </q-chip>
                             </div>
 
                             <div class="q-pa-md fs-09" v-else>
-                                <i class="fas fa-info-circle q-mr-xs"></i> No tags assigned
+                                <q-icon name="sym_o_info" class="q-mr-xs" /> No tags assigned
                             </div>
                         </q-card>
                     </div>
@@ -187,7 +187,7 @@
             <div class="sx-object-section" v-if="object.metadata && Object.keys(object.metadata).length > 0">
                 <div class="sx-object-title q-mb-xs">
                     <div class="left items-start">
-                        <q-icon name="far fa-clipboard-list" />
+                        <q-icon name="sym_o_assignment" />
                         <div>Metadata Templates</div>
                     </div>
                 </div>

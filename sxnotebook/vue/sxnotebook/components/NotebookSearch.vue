@@ -6,13 +6,13 @@
             @select="confirmSearch" @confirm="enterNew"
         >
             <template #append>
-                <q-icon class="fs-1" name="fa fa-search"></q-icon>
+                <q-icon class="fs-1" name="sym_o_search"></q-icon>
             </template>
             <template #result="{props, item}">
                 <q-item v-bind="props" style="width: 100%; max-width: 600px; border-top: solid 1px var(--sx-gray)">
                     <q-item-section>
                         <q-item-label class="fs-08 flex items-center grid-gap-025">
-                            <q-icon name="far fa-file-alt"></q-icon>
+                            <q-icon name="sym_o_description"></q-icon>
                             <span class="fw-600 fs-08 text-primary">{{item.label}}</span>
                             <b v-if="item.collection_name">({{item.collection_name}})</b>
                             <b class="text-negative" v-if="item.deleted">HIDDEN</b>

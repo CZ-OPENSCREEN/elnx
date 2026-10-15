@@ -279,10 +279,10 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
                 const color = bookingColor(b.booking);
                 const props = {color};
                 if(b.prev){
-                    props.icon = "fa fa-chevron-left";
+                    props.icon = "sym_o_chevron_left";
                 }
                 if(b.next){
-                    props["icon-right"] = "fa fa-chevron-right";
+                    props["icon-right"] = "sym_o_chevron_right";
                 }
                 res.push({
                     style: {

@@ -2,11 +2,11 @@
     <q-card class="rec-meta" style="border-top: 0px; border-radius: 3px !important;">
         <div class="flex justify-between items-center q-pl-md q-pa-xs fs-09 fw-500 bg-primary text-white">
             <div class="flex items-end grid-gap-05 lh-1 q-py-sm">
-                <q-icon name="fas fa-list" color="white" class=""></q-icon>
+                <q-icon name="sym_o_list" color="white" class=""></q-icon>
                 <span>Metadata</span>
             </div>
             <div v-if="!noEdit">
-                <q-btn class="edit-btn fs-08" icon="far fa-edit" flat dense color="warning" @click="dialog=true;">
+                <q-btn class="edit-btn fs-08" icon="sym_o_edit_square" flat dense color="warning" @click="dialog=true;">
                     <q-tooltip>Edit metadata</q-tooltip>
                 </q-btn>
             </div>
@@ -40,11 +40,11 @@
             <q-card-actions align="right" class="q-ma-none" style="border-top: solid #d2d2d2 1px">
                 <q-btn
                     label="Add general metadata" color="primary" dense padding="sm" class="fs-08" size="sm"
-                    icon="far fa-plus-circle" @click="addGeneral" v-if="!metadataEdit.has(0)"
+                    icon="sym_o_add_circle" @click="addGeneral" v-if="!metadataEdit.has(0)"
                 />
-                <q-btn label="Use template" color="primary" dense padding="sm" class="fs-08" size="sm" icon="far fa-chevron-left" @click="metaDialog=true" />
-                <q-btn dense class="fs-08" padding="sm" label="Save" color="sx-dark-green" icon="far fa-save" @click="submit" />
-                <q-btn dense class="fs-08" padding="sm" label="Delete" color="negative" icon="far fa-trash-alt" @click="clear" />
+                <q-btn label="Use template" color="primary" dense padding="sm" class="fs-08" size="sm" icon="sym_o_chevron_left" @click="metaDialog=true" />
+                <q-btn dense class="fs-08" padding="sm" label="Save" color="sx-dark-green" icon="sym_o_save" @click="submit" />
+                <q-btn dense class="fs-08" padding="sm" label="Delete" color="negative" icon="sym_o_delete" @click="clear" />
             </q-card-actions>
         </q-card>
     </q-dialog>

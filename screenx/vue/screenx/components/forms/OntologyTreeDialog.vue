@@ -16,7 +16,7 @@
                         autofocus
                     >
                         <template #append>
-                            <q-icon name="fa fa-search"></q-icon>
+                            <q-icon name="sym_o_search"></q-icon>
                         </template>
                     </q-select>
                     <q-tree

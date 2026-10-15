@@ -21,15 +21,15 @@
     import {hasKey} from "../utils.js";
 
     const ext2icon = {
-        "jpg": "image",
-        "jpeg": "image",
-        "png": "image",
-        "bmp": "image",
-        "tiff": "image",
-        "pdf": "pdf",
-        "xls": "excel",
-        "xlsx": "excel",
-        "csv": "excel",
+        "jpg": "sym_o_image",
+        "jpeg": "sym_o_image",
+        "png": "sym_o_image",
+        "bmp": "sym_o_image",
+        "tiff": "sym_o_image",
+        "pdf": "sym_o_picture_as_pdf",
+        "xls": "sym_o_table_view",
+        "xlsx": "sym_o_table_view",
+        "csv": "sym_o_table_view",
     }
 
     export default {
@@ -40,9 +40,9 @@
                 const fsplit = fn.split(".");
                 const ext = fsplit[fsplit.length - 1].toLowerCase();
                 if(hasKey(ext2icon, ext)){
-                    return `far fa-file-${ext2icon[ext]}`;
+                    return ext2icon[ext];
                 }
-                return "far fa-file";
+                return "sym_o_description";
             },
         }
     }

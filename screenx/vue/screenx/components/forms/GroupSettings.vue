@@ -9,8 +9,8 @@
                 content-class="bg-sx-light-gray"
                 dense
             >
-                <q-tab v-if="group.head" name="general" label="General" icon="fa fa-sliders-h"></q-tab>
-                <q-tab name="users" label="Users" icon="fa fa-users"></q-tab>
+                <q-tab v-if="group.head" name="general" label="General" icon="sym_o_tune"></q-tab>
+                <q-tab name="users" label="Users" icon="sym_o_group"></q-tab>
                 <template v-if="group.head">
                     <q-tab v-for="(gs, name) in groupSettings" :name="name" :label="gs.label" :icon="gs.icon"></q-tab>
                 </template>
@@ -31,7 +31,7 @@
                                 </div>
 
                                 <q-icon
-                                    :name="object.is_active ? 'fa fa-check' : 'fa fa-times'"
+                                    :name="object.is_active ? 'sym_o_check' : 'sym_o_close'"
                                     :color="object.is_active ? 'positive' : 'negative'"
                                 />
                             </template>
@@ -41,19 +41,19 @@
                             <template #col-contact="{object}">
                                 <div>
                                     <a v-if="object.email" :href="`mailto:${object.email}`">
-                                        <q-icon name="far fa-envelope" />
+                                        <q-icon name="sym_o_mail" />
                                         {{object.email}}
                                     </a>
                                 </div>
                                 <div v-for="p in object.phone_numbers">
                                     <a :href="`tel:${p}`">
-                                        <q-icon name="far fa-phone" />
+                                        <q-icon name="sym_o_call" />
                                         {{p}}
                                     </a>
                                 </div>
                                 <div v-if="object.url">
                                     <a :href="object.url">
-                                        <q-icon name="far fa-link" />
+                                        <q-icon name="sym_o_link" />
                                         {{object.url}}
                                     </a>
                                 </div>
@@ -68,7 +68,7 @@
             </q-tab-panels>
         </div>
         <div class="flex justify-end q-pa-sm bg-sx-light-gray" v-if="group.head">
-            <q-btn class="fs-08" icon="fas fa-check-circle" color="sx-dark-green" label="Update" @click="submit"></q-btn>
+            <q-btn class="fs-08" icon="sym_o_check_circle" color="sx-dark-green" label="Update" @click="submit"></q-btn>
         </div>
     </div>
 

@@ -25,7 +25,7 @@
                     <q-input type="textarea" v-bind="fields.note" />
                 </template>
                 <template #actions="{cancelEvent}" v-if="myConfirmedBooking(props.booking)">
-                    <q-btn color="secondary" label="Cancel booking" icon="fa fa-times" @click="cancelEvent"></q-btn>
+                    <q-btn color="secondary" label="Cancel booking" icon="sym_o_close" @click="cancelEvent"></q-btn>
                 </template>
             </booking-form>
         </template>
@@ -48,23 +48,23 @@
             {{event.project_name}} {{event.subject_label}} {{durationLabel(event)}}
         </template>
         <template #topRight>
-            <q-btn flat icon="fa fa-filter">
+            <q-btn flat icon="sym_o_filter_alt">
                 <q-menu>
                     <q-card>
                         <q-card-section>
                             <q-input dense placeholder="Filter users..." v-model="peopleFilterValue" clearable>
                                 <template #append>
-                                    <q-icon name="fa fa-search"></q-icon>
+                                    <q-icon name="sym_o_search"></q-icon>
                                 </template>
                             </q-input>
                         </q-card-section>
                         <q-card-section horizontal class="q-gutter-x-md">
                             <div v-for="pgs in peopleGroupsFitered" :key="pgs.id">
                                 <div class="nowrap">
-                                    <q-btn @click="usersFilterAll(pgs.id, true)" dense flat icon="fa fa-check-square">
+                                    <q-btn @click="usersFilterAll(pgs.id, true)" dense flat icon="sym_o_check_box">
                                         <q-tooltip>Select all</q-tooltip>
                                     </q-btn>
-                                    <q-btn @click="usersFilterAll(pgs.id, false)" dense flat icon="far fa-square">
+                                    <q-btn @click="usersFilterAll(pgs.id, false)" dense flat icon="sym_o_check_box_outline_blank">
                                         <q-tooltip>Select none</q-tooltip>
                                     </q-btn>
                                     <span class="group-hedaer">{{pgs.label}}</span>

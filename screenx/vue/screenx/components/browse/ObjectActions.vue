@@ -3,7 +3,7 @@
         <q-btn :key="idx" v-for="(btn, idx) in buttons" dense stretch class="q-px-sm q-py-xs lh-1" style="border-radius: 3px !important" v-bind="{...btnCfg, ...btn.cfg}" :icon="btn.icon">
             <q-tooltip>{{btn.label}}</q-tooltip>
         </q-btn>
-        <q-btn v-if="menuItems.length" icon="fa fa-bars" dense color="primary" class="fs-07 q-pa-sm lh-1">
+        <q-btn v-if="menuItems.length" icon="sym_o_menu" dense color="primary" class="fs-07 q-pa-sm lh-1">
             <q-menu>
                 <q-list>
                     <q-item :key="idx" v-for="(mi, idx) in menuItems" clickable v-bind="mi.cfg">
@@ -94,7 +94,7 @@ export default {
         const editBtn = {
             name: "edit",
             label: "Edit",
-            icon: "fa fa-edit",
+            icon: "sym_o_edit_square",
             filter: editFilter,
         };
         const editBtnCfg = {};
@@ -113,7 +113,7 @@ export default {
             {
                 name: "expand",
                 label: "View detail",
-                icon: "fa fa-expand-alt",
+                icon: "sym_o_open_in_full",
                 cfg: {
                     onClick(){
                         emit('detail');
@@ -126,7 +126,7 @@ export default {
             {
                 name: "tags",
                 label: "Edit tags",
-                icon: `fa${type.value == 'table' ? 'r' : 's'} fa-tag`,
+                icon: `mdi-tag-multiple`,
                 cfg: {
                     onClick(){
                         emit('tagEdit');

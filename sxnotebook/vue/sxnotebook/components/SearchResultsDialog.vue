@@ -20,7 +20,7 @@
                     <div class="column no-wrap grid-gap-1 overflow-auto q-px-xs" style="overflow: auto;">
                         <div v-if="stats.tags.size" class="q-mb-sm">
                             <div class="text-subtitle2">
-                                <q-icon name="far fa-tags" class="q-mr-xs" />
+                                <q-icon name="mdi-tag-multiple" class="q-mr-xs" />
                                 Tags
                             </div>
 
@@ -33,7 +33,7 @@
 
                         <div v-if="stats.users.size" class="q-mb-sm">
                             <div class="text-subtitle2">
-                                <q-icon name="far fa-users" class="q-mr-xs" />
+                                <q-icon name="sym_o_group" class="q-mr-xs" />
                                 Authors
                             </div>
 
@@ -80,21 +80,21 @@
                     <div class="flex items-center wrap grid-gap-05 text-caption">
                         <div v-if="filterProjects.size">
                             Projects: {{ [...filterProjects].map(id => stats.projects.get(id)?.name ?? String(id)).join(', ') }}
-                            <q-btn flat dense round size="sm" icon="far fa-times"
+                            <q-btn flat dense round size="sm" icon="sym_o_close"
                                    @click="filterProjects.clear(); _doSearch()">
                                 <q-tooltip>Clear project filters</q-tooltip>
                             </q-btn>
                         </div>
                         <div v-if="filterCollections.size">
                             Collections: {{ [...filterCollections].map(id => stats.collections.get(id)?.name ?? id).join(', ') }}
-                            <q-btn flat dense round size="sm" icon="far fa-times"
+                            <q-btn flat dense round size="sm" icon="sym_o_close"
                                    @click="filterCollections.clear(); _doSearch()">
                                 <q-tooltip>Clear collection filters</q-tooltip>
                             </q-btn>
                         </div>
                         <div v-if="filterTags.size">
                             Tags: {{ [...filterTags].join(', ') }}
-                            <q-btn flat dense round size="sm" icon="far fa-times"
+                            <q-btn flat dense round size="sm" icon="sym_o_close"
                                    @click="filterTags.clear(); _doSearch()">
                                 <q-tooltip>Clear tag filters</q-tooltip>
                             </q-btn>
@@ -105,7 +105,7 @@
                                 const user = stats.users.get(id)
                                 return user ? userName(user) : id
                             }).join(', ') }}
-                            <q-btn flat dense round size="sm" icon="far fa-times"
+                            <q-btn flat dense round size="sm" icon="sym_o_close"
                                    @click="filterUsers.clear(); _doSearch()">
                                 <q-tooltip>Clear author filters</q-tooltip>
                             </q-btn>
@@ -115,7 +115,7 @@
                     <q-spinner v-if="loading" color="primary" size="40px" class="q-mt-xl q-mx-auto block" />
 
                     <div v-else-if="!results.length" class="text-center text-grey q-pt-xl">
-                        <i class="far fa-search q-mb-md block" style="font-size: 3rem;" />
+                        <q-icon name="sym_o_search" class="q-mb-md block" style="font-size: 3rem;" />
                         <div>No results found</div>
                     </div>
 
@@ -129,11 +129,11 @@
                                         {{ r.label }}
                                     </span>
                                     <q-chip v-if="r.signed_time" size="sm" color="positive" text-color="white" class="q-ma-none">
-                                        <i class="fas fa-check-circle q-mr-xs"></i>
+                                        <q-icon name="sym_o_check_circle" class="q-mr-xs" />
                                         Signed
                                     </q-chip>
                                     <q-chip v-for="tag in r.tags" :key="tag" size="sm" color="primary" text-color="white" class="q-ma-none">
-                                        <i class="fas fa-tag q-mr-xs"></i>{{ tag }}
+                                        <q-icon name="mdi-tag" class="q-mr-xs" />{{ tag }}
                                     </q-chip>
                                 </div>
                                 <div class="row text-caption text-grey-7">
@@ -143,17 +143,17 @@
                                     </div>
 
                                     <div class="col-6">
-                                        <i class="far fa-user q-mr-xs"></i>
+                                        <q-icon name="sym_o_person" class="q-mr-xs" />
                                         {{userName(stats.users.get(r.user_id))}}
                                     </div>
 
                                     <div class="col-6">
-                                        <i class="far fa-copy q-mr-xs"></i>
+                                        <q-icon name="sym_o_content_copy" class="q-mr-xs" />
                                         {{r.collection_name}}
                                     </div>
 
                                     <div class="col-6">
-                                        <i class="far fa-calendar q-mr-xs"></i>
+                                        <q-icon name="sym_o_calendar_month" class="q-mr-xs" />
                                         {{formatDate(r.record_created)}}
                                     </div>
                                 </div>

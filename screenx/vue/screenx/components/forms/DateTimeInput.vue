@@ -8,7 +8,7 @@
         </template>
 
         <template #append v-if="!disable && !readonly">
-            <q-btn round flat dense icon="fa fa-calendar" class="cursor-pointer">
+            <q-btn round flat dense icon="sym_o_calendar_month" class="cursor-pointer">
                 <q-tooltip>Set date</q-tooltip>
                 <q-popup-proxy cover>
                     <q-date
@@ -22,7 +22,7 @@
                 </q-popup-proxy>
             </q-btn>
 
-            <q-btn round flat dense icon="fa fa-clock" class="cursor-pointer" v-if="time">
+            <q-btn round flat dense icon="sym_o_schedule" class="cursor-pointer" v-if="time">
                 <q-tooltip>Set time</q-tooltip>
                 <q-popup-proxy cover>
                     <q-time :modelValue="modelValue" @update:modelValue="$emit('update:modelValue', $event)" :mask="mask" format24h>

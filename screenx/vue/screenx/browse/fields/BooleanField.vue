@@ -3,10 +3,10 @@
         <q-btn
             dense flat
             @click="onClick"
-            icon="fas fa-circle"
+            icon="mdi-circle"
             :class="`text-sx-${props.value ? 'green' : 'gray'}`"
         />
-        <!-- <i v-else class="icon fas fa-circle q-mr-sm text-sx-gray"></i> -->
+        <!-- <q-icon v-else name="sym_o_circle" class="icon q-mr-sm text-sx-gray" /> -->
     </q-td>
 </template>
 

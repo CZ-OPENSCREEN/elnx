@@ -8,7 +8,7 @@
                 {{booking === null ? 'Create' : readonly ? 'View' : 'Modify'}} booking
             </template>
             <template #right>
-                <q-btn v-if="!ireadonly && readonly" flat icon="fa fa-edit" @click="manualEdit=true">
+                <q-btn v-if="!ireadonly && readonly" flat icon="sym_o_edit_square" @click="manualEdit=true">
                     <q-tooltip>Edit</q-tooltip>
                 </q-btn>
             </template>
@@ -43,7 +43,7 @@
                     :name="`${formData.whole_day ? 'd' : ''}booked_to`"
                 >
                     <template #after v-if="!readonly">
-                        <q-btn flat dense icon="fa fa-sync" @click="duration=!duration" v-if="!formData.whole_day">
+                        <q-btn flat dense icon="sym_o_sync" @click="duration=!duration" v-if="!formData.whole_day">
                             <q-tooltip>Switch duration / end date</q-tooltip>
                         </q-btn>
                     </template>
@@ -55,7 +55,7 @@
                         v-bind="fields.duration" step="any" class="col-6"
                     >
                         <template #before v-if="!readonly">
-                            <q-btn flat dense icon="fa fa-sync" @click="duration=!duration">
+                            <q-btn flat dense icon="sym_o_sync" @click="duration=!duration">
                                 <q-tooltip>Switch duration / end date</q-tooltip>
                             </q-btn>
                         </template>
@@ -85,7 +85,7 @@
                             <q-toggle :disable="readonly" v-bind="fields.endless"></q-toggle>
                             <q-input :readonly="readonly" :disable="fields.endless.modelValue" type="number" v-bind="fields.repetitions" class="q-ml-md col-grow">
                                 <template #after v-if="formData.clashes && formData.clashes.length">
-                                    <q-btn flat icon="fa fa-list-alt">
+                                    <q-btn flat icon="sym_o_list_alt">
                                         <q-popup-proxy>
                                             <q-card>
                                                 <q-card-section>
@@ -114,10 +114,10 @@
                 </div>
                 <div class="q-mt-lg" v-else>
                     <div v-if="approveButtons">
-                        <q-btn color="positive" icon="fa fa-check" round class="q-mr-md" @click="approve(true)">
+                        <q-btn color="positive" icon="sym_o_check" round class="q-mr-md" @click="approve(true)">
                             <q-tooltip>Approve</q-tooltip>
                         </q-btn>
-                        <q-btn color="negative" icon="fa fa-times" round @click="approve(false)">
+                        <q-btn color="negative" icon="sym_o_close" round @click="approve(false)">
                             <q-tooltip>Reject</q-tooltip>
                         </q-btn>
                     </div>
@@ -126,17 +126,17 @@
                         <div v-if="booking" class="q-gutter-sm">
                             <q-btn
                                 :label="rmNoLabel ? null : 'Delete booking'" color="secondary"
-                                @click="deleteEvent(booking.id)" icon="fa fa-trash" v-if="permissions.administrate"
+                                @click="deleteEvent(booking.id)" icon="sym_o_delete" v-if="permissions.administrate"
                             >
                                 <q-tooltip>Delete booking</q-tooltip>
                             </q-btn>
-                            <q-btn v-if="!approveButtons" :label="rmNoLabel ? null : 'Cancel booking'" color="secondary" @click="cancelEvent(booking.id)" icon="fa fa-times">
+                            <q-btn v-if="!approveButtons" :label="rmNoLabel ? null : 'Cancel booking'" color="secondary" @click="cancelEvent(booking.id)" icon="sym_o_close">
                                 <q-tooltip v-if="rmNoLabel">Cancel booking</q-tooltip>
                             </q-btn>
                         </div>
                         <q-btn
                             type="submit" :label="`${booking ? 'Modify' : 'Create'} ${bookingType.label}`"
-                            :color="bookingType.color" :loading="submitLoading" icon="fa fa-check"
+                            :color="bookingType.color" :loading="submitLoading" icon="sym_o_check"
                         />
                         <slot name="actions" v-bind="slotAttrs" :cancelEvent="cancelEvent" :deleteEvent="deleteEvent"></slot>
                     </div>

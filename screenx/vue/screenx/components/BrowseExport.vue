@@ -9,7 +9,7 @@
             <q-btn-dropdown
                 size="md"
                 :color="color" :text-color="textColor" split
-                icon="fa fa-download" @click="exportSubmit(cfg.exports[0])"
+                icon="sym_o_download" @click="exportSubmit(cfg.exports[0])"
                 :disable-main-btn="noIds" :disable-dropdown="noIds" :loading="loading"
             >
                 <q-list>

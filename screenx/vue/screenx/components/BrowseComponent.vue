@@ -54,7 +54,7 @@
             </table-data>
         </div>
         <div v-else-if="isInit" class="sx-hint flex items-center q-mt-sm q-pa-md q-pl-md fs-1 grid-gap-05 full-width">
-            <i class="fas fa-info-circle q-mr-xs fs-2"></i>
+            <q-icon name="sym_o_info" class="q-mr-xs fs-2" />
             No records found
         </div>
     </q-card-section>
