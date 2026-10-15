@@ -3,6 +3,7 @@ FROM docker.io/python:3.14-trixie
 RUN apt-get update && apt-get install -y --no-install-recommends \
     openbabel \
     imagemagick libmagic1 \
+    bubblewrap \
     npm nodejs \
     postgresql-client \
     jq \
