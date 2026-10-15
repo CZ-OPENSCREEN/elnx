@@ -8,7 +8,7 @@
 <script>
     import {toRefs, ref, provide} from "vue";
     // import axios from "axios";
-    import Browse from "@screenx/core/components/Browse";
+    import Browse from "@screenx/core/components/Browse.vue";
     import {urls} from "@screenx/core/utils";
     import initData from "@screenx/core/initData";
     export default{

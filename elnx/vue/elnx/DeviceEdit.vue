@@ -38,9 +38,9 @@
 import {toRefs, ref, inject} from "vue";
 import {form as djForm} from "@maddogcz/djangoforms";
 import {editFormSubmit} from "@screenx/core/components/forms/composables"
-import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
-import DialogHeader from "@screenx/core/components/DialogHeader";
-import EditObject from "@screenx/core/components/forms/EditObject";
+import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete.vue";
+import DialogHeader from "@screenx/core/components/DialogHeader.vue";
+import EditObject from "@screenx/core/components/forms/EditObject.vue";
 import initData from "@screenx/core/initData";
 import {urls, keySort} from "@screenx/core/utils";
 

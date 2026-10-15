@@ -46,7 +46,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django.contrib.postgres',
-    'webpack_loader',
+    'django_vite',
     "sxbooking",
     # "sxnotebook",
     "elnx.notebook_app.NotebookApp",

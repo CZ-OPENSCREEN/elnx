@@ -6,7 +6,7 @@ export default class ElnxBrowse extends Browse{
 
     components = {
         devices: {
-            edit: import("../DeviceEdit"),
+            edit: ()=>import("../DeviceEdit"),
         },
         projects: b.components.projects,
 

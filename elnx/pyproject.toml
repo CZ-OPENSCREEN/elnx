@@ -18,10 +18,9 @@ dependencies = [
     "django-model-tracker",
     "django-mptt",
     "django-ontology",
-    "django-registration<=3.4",
+    "django-registration ~= 5.2",
     "django-taggit==5.0.1",
     "django-utils",
-    "django-webpack-loader===1.1.0",
     "djangorestframework<3.15",
     "drf-spectacular>=0.30.0",
     "ffmpeg-python",
@@ -50,6 +49,7 @@ dependencies = [
     "slack-sdk",
     "wand",
     "xlsx2html",
+    "django-vite>=3.1.0",
 ]
 
 [tool.uv.sources]

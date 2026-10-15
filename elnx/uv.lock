@@ -615,15 +615,15 @@ source = { git = "git@git.example/czos/ontology.git?rev=v1.2.17#435e8a68e698ba52
 
 [[package]]
 name = "django-registration"
-version = "3.4"
+version = "5.2.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "confusable-homoglyphs" },
     { name = "django" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/71/00/ee3e5e08cb16475836f9ad117631f598f62a4e32a37c01ab4cb0859454ea/django-registration-3.4.tar.gz", hash = "sha256:1a0ccef7ef71e67a78a551abd8ad378977dc14a036f1fcd8be422a68bd5254a9", size = 89040, upload-time = "2023-07-04T01:25:38.448Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/9a/a0/f6e6d0a59b94eb4ab14983853334cb25401d677c5a3799aaca6819acf2eb/django_registration-5.2.1.tar.gz", hash = "sha256:06864f9da0bc4d7b073fb2da98d95d12428357ab0bc46e33f79c26707ec06bbe", size = 94187, upload-time = "2025-04-07T05:54:48.558Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/06/3a/455455a208cd38c7fececec136e0de4a848004a7dafe4d62e55566dcbbfe/django_registration-3.4-py3-none-any.whl", hash = "sha256:fa76df481189794f47eb73043ee5cc9bfb0963194b901d7bd8cf914beab1ddd0", size = 96588, upload-time = "2023-07-04T01:25:36.714Z" },
+    { url = "https://files.pythonhosted.org/packages/78/5d/aa2f82b3c809db66eb986963db1d4b89de190b4eac2e3021a725112e3b13/django_registration-5.2.1-py3-none-any.whl", hash = "sha256:7079e2364b15fc6bef18b81ae94c5e947b556abdbbfb19c9bcca14feafde6a3d", size = 105277, upload-time = "2025-04-07T05:54:46.981Z" },
 ]
 
 [[package]]
@@ -644,12 +644,15 @@ version = "1.0.2"
 source = { git = "git@git.example/czos/django_utils.git?rev=v1.0.2#61e917fd7a4cf1f192d6f7b1d5f68d0fc8a15f8f" }
 
 [[package]]
-name = "django-webpack-loader"
-version = "1.1.0"
+name = "django-vite"
+version = "3.2.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/f8/b2/96ba6055faa681e67750d5b36289659aa4577033f4a21c6bdae4998cd7a4/django-webpack-loader-1.1.0.tar.gz", hash = "sha256:c7f89a272a177a17a045ceab26bbb7e35d28ca5597c384de96817784b610c977", size = 10956, upload-time = "2021-06-18T22:15:47.458Z" }
+dependencies = [
+    { name = "django" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/51/42/7c7a8b97f56468705bcd37cdd382b4d001c53890d04a9283ce2f151a01e6/django_vite-3.2.0.tar.gz", hash = "sha256:fdb96b3f4307466d1edd1c19a79cf7dbfabb1a7827c5cb2991d9a6aae528c9db", size = 23515, upload-time = "2026-09-14T12:09:44.277Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/10/88/2d4701b86b8735663048d9f34310c9dba330b5d26f4d28ff0c86d54aca25/django_webpack_loader-1.1.0-py2.py3-none-any.whl", hash = "sha256:8a428355de2f88418209d84ad38bf33ad175fc370d3f778ffec8ea26041e589d", size = 14598, upload-time = "2021-06-18T22:15:46.011Z" },
+    { url = "https://files.pythonhosted.org/packages/0a/0b/48e0b6c1c9c107da9039d0997e0ae283682da56ee2bee04eca1342f2c508/django_vite-3.2.0-py3-none-any.whl", hash = "sha256:0e3a6a36674b2a27d94d5ace469d871cab1c1da0d69067daca4f4ab4aa44cc04", size = 20244, upload-time = "2026-09-14T12:09:43.225Z" },
 ]
 
 [[package]]
@@ -703,7 +706,7 @@ dependencies = [
     { name = "django-registration" },
     { name = "django-taggit" },
     { name = "django-utils" },
-    { name = "django-webpack-loader" },
+    { name = "django-vite" },
     { name = "djangorestframework" },
     { name = "drf-spectacular" },
     { name = "ffmpeg-python" },
@@ -749,10 +752,10 @@ requires-dist = [
     { name = "django-model-tracker", git = "git@git.example/czos/modeltracker.git" },
     { name = "django-mptt" },
     { name = "django-ontology", git = "git@git.example/czos/ontology.git?rev=v1.2.17" },
-    { name = "django-registration", specifier = "<=3.4" },
+    { name = "django-registration", specifier = "~=5.2" },
     { name = "django-taggit", specifier = "==5.0.1" },
     { name = "django-utils", git = "git@git.example/czos/django_utils.git?rev=v1.0.2" },
-    { name = "django-webpack-loader", specifier = "===1.1.0" },
+    { name = "django-vite", specifier = ">=3.1.0" },
     { name = "djangorestframework", specifier = "<3.15" },
     { name = "drf-spectacular", specifier = ">=0.30.0" },
     { name = "ffmpeg-python" },

@@ -42,6 +42,7 @@ class ElnxLogin(Login):
             ret["subLabel"] = lsl
         ret["defaultRedirect"] = "/"
         ret["reset"] = settings.LOGIN_PASSWORD_RESET
+        ret["module"] = "core"
         return ret
 
 

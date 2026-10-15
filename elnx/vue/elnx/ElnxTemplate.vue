@@ -11,7 +11,7 @@
             <q-btn-group flat class="nav-buttons grid-gap-025" v-if="$q.screen.gt.sm && user">
                 <template
                     :key="n.name" v-for="n in navs"
-                >                
+                >
                     <q-btn
                         v-if="n.name !== 'projects_add'"
                         class="nav-button q-px-md"
@@ -45,7 +45,7 @@
                 </template>
             </q-btn-group>
 
-            
+
             <q-btn flat icon="fa fa-bars" v-else-if="user">
                 <q-menu class="full-width bg-dark" self="top middle" style="color: white; border-radius: 0px; top: 50px">
                     <q-list class="menu_collapsed">
@@ -73,14 +73,14 @@
                     color="sx-blue"
                     class="q-px-sm"
                     icon="far fa-user-crown" type="a" href="/admin" v-if="user.superuser || user.staff"
-                >   
+                >
                     <q-tooltip>Admin</q-tooltip>
                 </q-btn>
-                
+
                 <q-btn color="sx-dark-green" type="a" :href="urls.profile || ''" class="q-py-none q-px-sm">
                     <div class="flex items-center no-wrap">
                         <i class="far fa-user fs-15"></i>
-                        <div class="fs-15 fw-400 lh-1 text-left flex no-wrap" v-show="$q.screen.gt.sm"> 
+                        <div class="fs-15 fw-400 lh-1 text-left flex no-wrap" v-show="$q.screen.gt.sm">
                             <span v-if="user.first_name" style="border-right: solid white 2px;" class="q-ml-sm q-pr-sm">
                                 {{ user.first_name[0] }}<template v-if="user.last_name">{{ user.last_name[0] }}</template>
                             </span>
@@ -231,7 +231,7 @@
         font-size: .6em;
         }
 
-    
+
     .version-footer .version-row{
         display: grid;
         grid-template-columns: 80px auto;
@@ -243,7 +243,7 @@
     import {Screen, Notify} from "quasar";
 
     // import asyncTasks from "@screenx/core/components/asyncTasks";
-    import FabManager from "@screenx/core/components/FabManager";
+    import FabManager from "@screenx/core/components/FabManager.vue";
     import '@screenx/core/assets/css/screenx.css';
     import {urls} from "@screenx/core/utils";
 
@@ -265,7 +265,7 @@
             const ldWidth = ref(400);
 
             const navs = inject("navigation");
-            
+
 
             let relm;
             function resizeLd(evt){
