@@ -1,4 +1,4 @@
-// GENERATED from fontawesome-to-material-icons.md (2026-10-15)
+// GENERATED from fontawesome-to-material-icons.md (2026-11-04)
 // Runtime fallback for places where icon names come from DB/config data
 // (metadata template icons, record template icons, scatter-plot menu, ...).
 // Static code uses the sym_o_*/mdi-* names directly - this map exists so that
@@ -108,6 +108,7 @@ export const FA2QI = {
     "file-word": "sym_o_article",
     "fill-drip": "sym_o_format_color_fill",
     "filter": "sym_o_filter_alt",
+    "flag": "sym_o_flag",
     "flask": "sym_o_science",
     "flask-potion": "sym_o_lab_research",
     "game-board-alt": "sym_o_dataset",
@@ -149,6 +150,7 @@ export const FA2QI = {
     "qrcode": "sym_o_qr_code_2",
     "question": "sym_o_help",
     "question-circle": "sym_o_help",
+    "question-square": "sym_o_help",
     "rabbit": "sym_o_cruelty_free",
     "random": "sym_o_shuffle",
     "recycle": "sym_o_recycling",
