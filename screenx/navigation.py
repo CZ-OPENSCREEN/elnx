@@ -186,7 +186,7 @@ class Plates(NavItem):
 class Admin(NavItem):
     name = "admin:index"
     label = "Admin"
-    icon = "sym_o_crown"
+    icon = ("core", "admin_icon")
 
     @property
     def perm(self):
@@ -196,7 +196,7 @@ class Admin(NavItem):
 class Import(NavItem):
     name = "import"
     label = "Import"
-    icon = "sym_o_upload"
+    icon = ("core", "import_icon")
     omit = True
 
     @property
@@ -223,21 +223,21 @@ class Booking(NavItem):
         return any(self._is_active(f"{name}-calendar") for name, _label in settings.BOOKING_CALENDARS)
 
     label = "Booking"
-    icon = "sym_o_calendar_month"
+    icon = ("core", "booking_icon")
     omit = True
 
 
 class Notebook(NavItem):
     label = "Notebook"
     name = "notebooks:browse"
-    icon = "sym_o_book_2"
+    icon = ("core", "notebook_icon")
     omit = True
 
 
 class MetadataTemplates(NavItem):
     name = "templates:browse"
     label = "Metadata Templates"
-    icon = "sym_o_assignment"
+    icon = ("core", "metadata_icon")
     omit = True
 
 
