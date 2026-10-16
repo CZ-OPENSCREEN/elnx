@@ -34,8 +34,9 @@
 
             <div class="q-pa-xs flex grid-gap-025">
                 <q-chip clickable :color="personFilter?.id === r.user.id ? 'sx-dark-green' : 'sx-light-black'" class="text-sx-white q-ma-none fs-07 lh-1" size="sm" v-for="r in project.roles" @click="$emit('filterByPerson', r.user)">
-                    <q-icon :name="role2icon[r.role]" class="q-mr-xs" />
+                    <q-icon :name="role2icon[r.role]" class="q-mr-xs" size="0.9rem"/>
                     {{ r.user.fullname }}
+                    <q-tooltip>{{ r.role }}</q-tooltip>
                 </q-chip>
             </div>
         </div>
@@ -385,6 +386,7 @@
 
             const role2icon = {
                 "supervisor": "sym_o_crown",
+                "owner": "sym_o_engineering",
                 "external": "sym_o_badge",
                 "screener": "sym_o_manage_accounts",
                 "researcher": "sym_o_manage_accounts",

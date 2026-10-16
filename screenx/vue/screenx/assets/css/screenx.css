@@ -341,6 +341,11 @@ body{
     overflow: auto;
 }
 
+.overflow-150{
+    max-height: 150px;
+    overflow: auto;
+}
+
 .br-0{
     border-radius: 0px;
 }
