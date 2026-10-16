@@ -91,7 +91,7 @@
                 <img height="40" src="./assets/img/screenx-logo-light-2.svg" id="screenx-logo" />
                 <div v-if="nav=='home'" class="absolute-bottom active-indicator"></div>
             </q-btn>
-            <q-btn flat icon="mdi-alert-circle">
+            <q-btn flat icon="sym_o_menu">
                 <q-menu class="full-width bg-dark" self="top middle" style="color: white; border-radius: 0px;">
                     <q-list class="menu_collapsed">
                         <q-item
