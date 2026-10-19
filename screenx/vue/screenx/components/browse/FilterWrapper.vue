@@ -4,7 +4,7 @@
         <q-card-section class="q-pa-sm">
             <div class="sx-filter-top row q-py-sm q-pl-sm q-pr-sm bg-primary text-sx-white position-relative">
                 <div class="sort-handle fw-500 flex grid-gap-05 items-center no-wrap" style="max-width: 100%" >
-                    <div class="text-white flex justify-center q-px-xs fs-08 rounded-borders col-auto" style="min-width: 1.25rem"
+                    <div class="text-white flex justify-center q-px-xs fs-08 br-3 shadow-1" style="min-width: 1.25rem"
                         :class="[count > 0 ? 'bg-accent': count === 0 ? 'bg-negative' : 'bg-primary']">
                         <q-tooltip>Number of matched objects</q-tooltip>
                         {{ count }}
@@ -32,13 +32,13 @@
                                 <span class="q-px-xs fs-1 fw-600">∩</span>
                                 <q-tooltip>AND</q-tooltip>
                             </template>
-                            <template #not>
-                                <span class="q-px-xs fs-1 fw-600">-</span>
-                                <q-tooltip>NOT</q-tooltip>
-                            </template>
                             <template #or>
                                 <span class="q-px-xs fs-1 fw-400">U</span>
                                 <q-tooltip>OR</q-tooltip>
+                            </template>
+                            <template #not>
+                                <span class="q-px-xs fs-1 fw-600">-</span>
+                                <q-tooltip>NOT</q-tooltip>
                             </template>
                         </q-btn-toggle>
                         <!-- <q-btn-toggle
@@ -296,10 +296,10 @@
             },
             sortIcon(){
                 if(this.sortOrder && this.sortFilter === this.filter){
-                    return "sym_o_sort";
+                    return "mdi-sort-variant";
                 }
                 else{
-                    return "sym_o_sort";
+                    return "mdi-sort-reverse-variant";
                 }
             },
             progressCfg(){

@@ -113,22 +113,22 @@
             </q-btn>
         </div>
 
-        <div class="flex no-wrap items-center">
+        <div class="flex no-wrap items-center gap-05">
             <span v-if="instanceLabel" class="text-white instance-label q-pa-none">{{instanceLabel}}</span>
             <q-btn
-                flat icon="sym_o_calendar_month" v-if="navBooking && $q.screen.gt.md" type="a" :href="navBooking.href"
+                dense flat icon="sym_o_calendar_month" v-if="navBooking && $q.screen.gt.md" type="a" :href="navBooking.href"
                 :class="{'nav-menu-active': navBooking.active}"
             >
                 <q-tooltip>Booking</q-tooltip>
             </q-btn>
             <q-btn
-                flat icon="sym_o_book_2" v-if="navNotebook && $q.screen.gt.md" type="a" :href="navNotebook.href"
+                dense flat icon="sym_o_book_2" v-if="navNotebook && $q.screen.gt.md" type="a" :href="navNotebook.href"
                 :class="{'nav-menu-active': navNotebook.active}"
             >
                 <q-tooltip>Notebook</q-tooltip>
             </q-btn>
             <q-btn
-                flat icon="sym_o_upload" v-if="navImport && $q.screen.gt.md" type="a" :href="navImport.href"
+                dense flat icon="sym_o_upload" v-if="navImport && $q.screen.gt.md" type="a" :href="navImport.href"
                 :class="{'nav-menu-active': navImport.active}"
             >
                 <q-tooltip>Import</q-tooltip>
@@ -144,7 +144,7 @@
             </q-btn>
 
 
-            <q-btn flat icon="sym_o_person"
+            <q-btn flat icon="sym_o_account_circle" class="icon-fill" dense
                    aria-label="Account info" data-testid="account-info">
                 <q-popup-proxy>
                     <!-- v-model:model-value="loginOpened"
