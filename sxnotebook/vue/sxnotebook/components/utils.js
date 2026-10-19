@@ -29,7 +29,7 @@ const mt2icon = new Map([
 ])
 
 
-export function fileType2icon(ft){   // namespace arg dropped (FA-era)
+export function fileType2icon(ft){
     let res;
     if(type2icon.has(ft)){
         res = type2icon.get(ft);
