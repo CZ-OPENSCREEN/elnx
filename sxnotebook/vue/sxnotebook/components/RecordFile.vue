@@ -287,7 +287,7 @@
 
             // let icon = type2icon[type.value] || "fa-file";
             const windowMenu = useTemplateRef("windowMenu");
-            const icon = fileType2icon(type.value, "fal", name.value);
+            const icon = fileType2icon(type.value);
             const ftype = ref("other");
             const mt = type.value.split("/")[0];
             if(type.value == "application/pdf"){
