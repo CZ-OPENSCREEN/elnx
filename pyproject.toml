@@ -90,7 +90,7 @@ exclude-newer = "7 days"
 chembl-structure-pipeline = { git = "https://github.com/chembl/ChEMBL_Structure_Pipeline.git" }
 django-model-tracker = { git = "git@git.example/czos/modeltracker.git" }
 django-utils = { git = "git@git.example/czos/django_utils.git", rev = "v1.0.3" }
-django-ontology = { git = "git@git.example/czos/ontology.git", rev = "v1.3.4" }
+django-ontology = { git = "git@git.example/czos/ontology.git", rev = "v1.3.7" }
 django-rdkit = { git = "https://github.com/rdkit/django-rdkit.git" }
 
 
