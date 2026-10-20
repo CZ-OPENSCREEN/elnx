@@ -4,6 +4,8 @@
 # Same thing is implemented in JS in screenx/vue/screenx/exprEvaluator.js
 # make sure to change both implementations when changing this file
 
+# interntional differences: Python supports named arguments
+
 import re
 import numpy as np
 from typing import Callable
@@ -21,15 +23,14 @@ def tokenize(expr: str) -> list[str]:
     tokens = re.split(pattern, expr)
     return [t for t in tokens if t.strip() != '']
 
-
 class Scanner:
     def __init__(self, tokens: list[str]):
         self.tokens = tokens
         self.i = 0
 
-    def peek(self) -> str | None:
-        if self.i < len(self.tokens):
-            return self.tokens[self.i]
+    def peek(self, *, ahead: int = 0) -> str | None:
+        if self.i + ahead < len(self.tokens):
+            return self.tokens[self.i + ahead]
         return None
 
     def is_end(self) -> bool:
@@ -141,40 +142,53 @@ class Parser:
                     raise NameError(f'Function "{name}" does not exist (available functions: {", ".join(self.functions.keys())})')
 
                 args = []
+                kwargs = {}
                 while not self.sc.match(')'):
-                    if len(args) > 0:
+                    if len(args) > 0 or len(kwargs) > 0:
                         self.sc.assert_match(',')
-                    args.append(self.run_top_level())
-                return self.functions[name](*args)
+
+                    if self.sc.peek(ahead=1) == '=' and self.sc.matches(word_pattern):
+                        arg_name = self.sc.consume()
+                        self.sc.consume()
+                        if arg_name in kwargs:
+                            raise ValueError(f"Argument '{arg_name}' specified multiple times")
+                        if arg_name.startswith("_") or arg_name.endswith("_"):
+                            raise ValueError(f"Argument '{arg_name}' name is invalid")
+                        kwargs[arg_name] = self.run_top_level()
+                    else:
+                        if len(kwargs) > 0:
+                            raise ValueError(f"Positional argument after keyword arguments '{"', '".join(kwargs.keys())}'")
+                        args.append(self.run_top_level())
+                return self.functions[name](*args, **kwargs)
             else:
                 if name in self.vars:
                     return np.array(self.vars[name])
                 raise NameError(f'Variable "{name}" does not exist (available variables: {", ".join(self.vars.keys())})')
 
         self.sc.assert_match(lambda _: False, "Expected atomic expression (number, variable, ...)")
-        assert False
+        raise AssertionError
 
-def _round_number(n: np.ndarray, digits=0):
+def _round_number(n: np.ndarray, /, digits=0):
     return np.round(n * 10 ** digits) * 0.1 ** digits
 
 # ruff: ignore[PLW0108]  - parameter count is important
 default_functions: _FunDict = {
-    'dbg': lambda *args: (logger.info("DEBUG eval-expr:", *args), args[0] if args else np.array(np.nan))[1],
-    'abs': lambda a: np.abs(a),
+    'dbg': lambda *args, **kwargs: (logger.info("DEBUG eval-expr:", *args, kwargs), args[0] if args else np.array(np.nan))[1],
+    'abs': lambda a, /: np.abs(a),
     'roundNumber': _round_number,
-    'round': lambda a: np.round(a),
-    'ceil': lambda a: np.ceil(a),
-    'floor': lambda a: np.floor(a),
-    'trunc': lambda a: np.trunc(a),
-    'clamp': lambda val, min, max: np.clip(val, min, max),
+    'round': lambda a, /: np.round(a),
+    'ceil': lambda a, /: np.ceil(a),
+    'floor': lambda a, /: np.floor(a),
+    'trunc': lambda a, /: np.trunc(a),
+    'clamp': lambda val, /, min, max: np.clip(val, min, max),
     'min': lambda *xs: np.min(xs, axis=0),
     'max': lambda *xs: np.max(xs, axis=0),
-    'sqrt': lambda a: np.sqrt(a),
-    'log': lambda a: np.log(a),
-    'log2': lambda a: np.log2(a),
-    'log10': lambda a: np.log10(a),
-    'exp': lambda a: np.exp(a),
-    'sign': lambda a: np.sign(a),
+    'sqrt': lambda a, /: np.sqrt(a),
+    'log': lambda a, /: np.log(a),
+    'log2': lambda a, /: np.log2(a),
+    'log10': lambda a, /: np.log10(a),
+    'exp': lambda a, /: np.exp(a),
+    'sign': lambda a, /: np.sign(a),
 }
 
 def run(expr: str, variables: _VarDict | None = None, functions: _FunDict | None = None) -> np.ndarray:

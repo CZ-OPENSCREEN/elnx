@@ -91,6 +91,28 @@ class TestExprEvaluator(unittest.TestCase):
         with self.assertRaises(ValueError):
             run("1 if x else 2", {"x": 1})
 
+    def test_keyword_arg_works(self):
+        assert run("roundNumber(1.322, digits=1)") * 10 == 13
+        assert run("clamp(0, max=100, min=10)") == 10
+        assert run("clamp(0, min=10, max=100)") == 10
+        assert run("add(a=10, b=100)", functions={"add": lambda a, b: a + b}) == 110
+
+    def test_keyword_arg_duplicate(self):
+        with self.assertRaises(ValueError):
+            run("dbg(test=1, test=x)", {"x": 1})
+
+    def test_keyword_arg_before_positional(self):
+        with self.assertRaises(ValueError):
+            run("dbg(test=1, x)", {"x": 1})
+
+    def test_keyword_arg_not_supported(self):
+        for fn in ["abs", "round", "ceil", "trunc", "sqrt", "log", "exp", "sign"]:
+            with self.assertRaises(TypeError):
+                run(fn + "(a=x)", {"x": 1})
+
+    def test_keyword_arg_not_supported_min(self):
+        with self.assertRaises(TypeError):
+            run("min(1, a=3)")
 
 if __name__ == "__main__":
     unittest.main()
