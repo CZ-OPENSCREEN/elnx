@@ -6,7 +6,7 @@
     >
 
         <template #prepend v-if="allBtn">
-            <q-btn flat icon="fa fa-list" @click="dialog=true">
+            <q-btn flat icon="sym_o_list" @click="dialog=true">
                 <q-tooltip>See all ontologies</q-tooltip>
             </q-btn>
         </template>

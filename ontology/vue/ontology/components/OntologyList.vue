@@ -11,7 +11,7 @@
                 <q-toggle label="Selected" :model-value="showSelected" @update:model-value="showSelected=$event;rsid();"></q-toggle>
                 <q-input debounce="300" v-model="filter" placeholder="Search" clearable>
                      <template #append>
-                        <q-icon name="fa fa-search"></q-icon>
+                        <q-icon name="sym_o_search"></q-icon>
                      </template>
                  </q-input>
                  <slot name="top-right"></slot>
@@ -46,7 +46,7 @@
     import {debounce, Cookies, Notify} from "quasar";
 
     import {urls} from "@screenx/core/utils";
-    
+
     import {serviceOntologyHref, ontologyLabels} from "./composables";
 
     export default {
@@ -112,7 +112,7 @@
                 if(selectedIds.value.length){
                     const res = (await axios.get(
                         await urls("ontology:ols-ontology-search"),
-                        {   
+                        {
                             params:{
                                 ids: JSON.stringify(selectedIds.value),
                             }

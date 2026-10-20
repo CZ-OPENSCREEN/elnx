@@ -21,10 +21,12 @@
             <template #prepend>
                 <div ref="treeBtn">
                     <q-btn-dropdown
-                        split color="primary" size="md" icon="fas fa-sitemap "
+                        split color="primary" size="md"
                         v-bind="treeBtnCfg"
                     >
+
                         <template #label>
+                            <q-icon name="sym_o_graph_8" style="transform: rotate(90deg);" />
                             <q-tooltip>Show ontology tree</q-tooltip>
                         </template>
                         <q-list>
