@@ -46,7 +46,7 @@
             </q-btn-group>
 
 
-            <q-btn flat icon="fa fa-bars" v-else-if="user">
+            <q-btn flat icon="sym_o_menu" v-else-if="user">
                 <q-menu class="full-width bg-dark" self="top middle" style="color: white; border-radius: 0px; top: 50px">
                     <q-list class="menu_collapsed">
                         <q-item
@@ -72,14 +72,14 @@
                 <q-btn
                     color="sx-blue"
                     class="q-px-sm"
-                    icon="far fa-user-crown" type="a" href="/admin" v-if="user.superuser || user.staff"
+                    icon="sym_o_crown" type="a" href="/admin" v-if="user.superuser || user.staff"
                 >
                     <q-tooltip>Admin</q-tooltip>
                 </q-btn>
 
                 <q-btn color="sx-dark-green" type="a" :href="urls.profile || ''" class="q-py-none q-px-sm">
                     <div class="flex items-center no-wrap">
-                        <i class="far fa-user fs-15"></i>
+                        <q-icon name="sym_o_person" class="fs-15" />
                         <div class="fs-15 fw-400 lh-1 text-left flex no-wrap" v-show="$q.screen.gt.sm">
                             <span v-if="user.first_name" style="border-right: solid white 2px;" class="q-ml-sm q-pr-sm">
                                 {{ user.first_name[0] }}<template v-if="user.last_name">{{ user.last_name[0] }}</template>
@@ -100,11 +100,11 @@
                         </div>
                     </q-tooltip>
                 </q-btn>
-                <q-btn color="sx-dark-gray" type="a" :href="urls.logout || ''" icon="fa fa-sign-out">
+                <q-btn color="sx-dark-gray" type="a" :href="urls.logout || ''" icon="sym_o_logout">
                     <q-tooltip>Log out</q-tooltip>
                 </q-btn>
             </template>
-            <q-btn type="a" :href="urls.login || ''" icon="far fa-user" flat v-else>
+            <q-btn type="a" :href="urls.login || ''" icon="sym_o_person" flat v-else>
                 <q-tooltip>Login</q-tooltip>
             </q-btn>
         </div>
@@ -138,7 +138,7 @@
             :class="{'opacity-05': ldOpen}"
             direction="right"
             :color="ldOpen ? 'sx-black' : 'sx-dark-green'"
-            icon="fa fa-sliders-h"
+            icon="sym_o_tune"
             @click="ldOpen = !ldOpen"
         >
             <q-tooltip v-if="ldOpen">
@@ -163,15 +163,15 @@
         <a href="https://openscreen.cz" target="_blank">
             <img height="32" src="./assets/img/CZ-OPENSCREEN-logo-white.svg" id=""/>
         </a>
-        <div><i class="far fa-copyright q-mr-xs"></i>{{ startYear}} - {{ currentYear }} ELNX</div>
+        <div><q-icon name="sym_o_copyright" class="q-mr-xs" />{{ startYear}} - {{ currentYear }} ELNX</div>
 
         <q-btn flat dense size="sm" type="link" href="/logout" v-if="user" class="text-sx-white fs-08" v-show="$q.screen.gt.sm">
-            <i class="fs-09 fas fa-sign-out"></i>
+            <q-icon name="sym_o_logout" class="fs-09" />
             <span class="q-ml-xs">Logout</span>
         </q-btn>
 
         <q-btn flat dense size="sm" type="link" href="/login" class="text-sx-white fs-08" v-else v-show="$q.screen.gt.sm">
-            <i class="fs-09 far fa-user"></i>
+            <q-icon name="sym_o_person" class="fs-09" />
             <span class="q-ml-xs">Login</span>
         </q-btn>
         <div v-if="version" class="version-footer">

@@ -6,7 +6,7 @@ from screenx.navigation import Notebook, Booking, NavItem, Import
 class New(NavItem):
 
     label = "NEW"
-    icon = "far fa-plus-square"
+    icon = "sym_o_add_box"
     name = "projects:add"
 
 
@@ -16,7 +16,7 @@ class Doc(NavItem):
     target_blank = True
     href = getattr(settings, "DOCS_URL", None)
     # href = "https://elnx-docs.chembio.cz"
-    icon = "far fa-file-alt"
+    icon = "sym_o_description"
     perm = True
 
 
@@ -26,13 +26,13 @@ class Support(NavItem):
     target_blank = True
     href = getattr(settings, "SUPPORT_URL", None)
     # href = "***REMOVED***"
-    icon = "far fa-headset"
+    icon = "sym_o_support_agent"
     perm = True
 
 
 class NotebookProj(Notebook):
 
-    icon = "far fa-book"
+    icon = "sym_o_book_2"
 
     @property
     def active(self):
@@ -45,7 +45,7 @@ class NotebookProj(Notebook):
 
 class BookingElnx(Booking):
 
-    icon = "far fa-calendar-alt"
+    icon = "sym_o_calendar_month"
 
 
 NAVIGATION = [New, NotebookProj, BookingElnx, Import]

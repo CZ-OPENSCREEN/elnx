@@ -11,7 +11,7 @@ class ElnxConfig(AppConfig):
     def ready(self):
         from screenx.utils_settings import register_group_settings
         register_group_settings(
-            "deviceManage", "Devices", "fa fa-computer-classic", "elnx", "deviceManage"
+            "deviceManage", "Devices", "sym_o_computer", "elnx", "deviceManage"
         )
     #     User = get_user_model()
 
