@@ -69,10 +69,6 @@ TIME_ZONE = 'UTC'
 
 DATA_UPLOAD_MAX_MEMORY_SIZE = 25 * 1024**2
 
-WEBPACK_LOADER['DEFAULT']['STATS_FILE'] = os.path.join(
-            BASE_DIR, "elnx", "webpack-stats.json"
-        )
-
 # TODO: this should maybe be different?
 # HTML_HEAD = [
 # ]
