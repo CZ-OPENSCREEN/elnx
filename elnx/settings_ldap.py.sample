@@ -2,7 +2,7 @@
 import ldap
 from django_auth_ldap.config import LDAPSearch, NestedMemberDNGroupType
 
-AUTH_LDAP_SERVER_URI = "ldap://ldap.yourdomain.com:389"
+AUTH_LDAP_SERVER_URI = "ldap://ldap.yourdomain.example:389"
 AUTH_LDAP_START_TLS = True
 
 AUTH_LDAP_USER_ATTR_MAP = {"first_name": "givenName", "last_name": "sn", "email": "l"}

@@ -16,18 +16,18 @@ SECRET_KEY = os.environ.get('SECRET_KEY')
 DEBUG = False
 
 ADMINS = (
-    ('Admin Name', 'admin@elnx.yourdomain.com'),
+    ('Admin Name', 'admin@elnx.yourdomain.example'),
 )
 
 X_FRAME_OPTIONS = 'SAMEORIGIN'
-ALLOWED_HOSTS = ["elnx.yourdomain.com"]
+ALLOWED_HOSTS = ["elnx.yourdomain.example"]
 
 MEDIA_ROOT = os.environ.get('MEDIA_ROOT', "")
 
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-DEFAULT_FROM_EMAIL = 'ELNX Support <elnx-support@yourdomain.com>'
+DEFAULT_FROM_EMAIL = 'ELNX Support <elnx-support@yourdomain.example>'
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
-EMAIL_HOST = 'mail.yourdomain.com'
+EMAIL_HOST = 'mail.yourdomain.example'
 EMAIL_PORT = 25
 EMAIL_HOST_USER = DEFAULT_FROM_EMAIL
 EMAIL_HOST_PASSWORD = None
@@ -37,12 +37,12 @@ EMAIL_USE_SSL = False
 CELERY_BROKER_URL = os.environ.get('BROKER_URL')
 CELERY_RESULT_BACKEND = os.environ.get('RESULT_BACKEND')
 
-DOCS_URL = "https://elnx-docs.yourdomain.com/"
-SUPPORT_URL = "https://elnx-support.yourdomain.com/"
+DOCS_URL = "https://elnx-docs.yourdomain.example/"
+SUPPORT_URL = "https://elnx-support.yourdomain.example/"
 
 HTTP_PROXY = "http/proxy/url"
 HTTPS_PROXY = "https/proxy/url"
-SSRF_SAFE_PROXY="http://proxy.yourdomain.com:8080"
+SSRF_SAFE_PROXY="http://proxy.yourdomain.example:8080"
 
 
 # for LDAP config include or import settings from settings_ldap.py

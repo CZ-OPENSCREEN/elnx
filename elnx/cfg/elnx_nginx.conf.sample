@@ -1,6 +1,6 @@
 server {
     listen 80;
-    server_name elnx.yourdomain.com;
+    server_name elnx.yourdomain.example;
 
     access_log /var/log/nginx/elnx-access.log;
     error_log /var/log/nginx/elnx-error.log;
