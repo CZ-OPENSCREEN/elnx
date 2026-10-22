@@ -1,25 +1,18 @@
-# syntax=docker/dockerfile:1
-# FROM python:3.13-slim-trixie AS frontend
-# RUN apt update && apt install -y nodejs npm
-# WORKDIR /root/frontend
-# COPY ./elnx/frontend/package*.json ./
-# RUN npm i
+FROM docker.io/python:3.14-slim-trixie AS build
 
-FROM docker.io/python:3.13-slim-trixie AS build
-
-# prerequisites
-RUN apt update && apt install -y git openssh-client gcc g++ \
+# build dependencies
+RUN apt-get update && apt-get install -y git openssh-client gcc g++ \
     imagemagick libmagic1 netcat-openbsd libldap2-dev libssl-dev libsasl2-dev \
     npm nodejs curl
 
 RUN npm install -g npm@11
 
-COPY --from=ghcr.io/astral-sh/uv:0.12.17@sha256:10787c682e4184e4f290de1171fd4703dc63de99221f10fe1c99002ce7fa9acc  /uv /uvx /bin/
+COPY --from=ghcr.io/astral-sh/uv:0.13.5@sha256:a12ede1e6dc90d3b3e600d0901731e71f0ab0f4d72683ea097b76c19c43cc8df /uv /uvx /bin/
 
 # TODO: get rid of private dependencies
 RUN mkdir -p -m 0700 ~/.ssh && ***REMOVED*** >> ~/.ssh/known_hosts
 
-COPY . /opt/screenx
+COPY pyproject.toml uv.lock /opt/screenx
 
 WORKDIR /opt/screenx
 
@@ -28,38 +21,36 @@ RUN --mount=type=ssh uv sync --no-dev --extra ldap --locked
 
 ARG DIR=elnx
 
+COPY . /opt/screenx
 
 # set configs
 ARG SETTINGS_FILE=docker-cfg/settings_local.py
 ENV DJANGO_SETTINGS_MODULE=${DIR}.settings_local
 
 # install frontend
-# COPY --from=frontend /root/frontend/node_modules ${DIR}/frontend/node_modules
-RUN --mount=type=ssh ls -lutra
-# TODO: why do we need to npm install twice??
-#       and how the hell does it work with "file:../../vue/sxhelpdesk..." deps?
-# TODO: npm clean-install
 RUN --mount=type=ssh cp ${SETTINGS_FILE} ./${DIR}/settings_local.py && \
-    npm --prefix ./${DIR}/frontend i && \
     python manage.py link_frontend -d ${DIR}/frontend && \
-    npm --prefix ./${DIR}/frontend i && \
+    npm --prefix ./${DIR}/frontend clean-install && \
     python manage.py link_static --no-links && \
     npm --prefix ./${DIR}/frontend run build && \
     rm -rf frontend ${DIR}/frontend && \
     git log -1 --format=%h > VERSION && \
     rm -rf ./git && \
     rm -rf ${DIR}/frontend/node_modules && \
-    rm -rf ./*/vue
+    rm -rf ./*/vue ./screenx/*/vue ./*/tests ./*/fixtures
+
+# TODO: remove fixtures?
 
 
-FROM docker.io/python:3.13-slim-trixie AS elnx
+FROM docker.io/python:3.14-slim-trixie AS elnx
 
-RUN apt update && apt install -y \
+# runtime dependencies
+RUN apt-get update && apt-get install -y \
     libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-core ffmpeg \
     imagemagick libmagic1 bubblewrap netcat-openbsd && apt-get clean -y
 
 COPY --from=build /opt/screenx /opt/screenx
-COPY --from=build /usr/local/lib/python3.13/site-packages /usr/local/lib/python3.13/site-packages
+COPY --from=build /usr/local/lib/python3.14/site-packages /usr/local/lib/python3.14/site-packages
 COPY --from=build /usr/local/bin /usr/local/bin
 
 RUN ln -s /opt/screenx/docker-cfg/uwsgi.ini /opt/uwsgi.ini
@@ -76,7 +67,7 @@ RUN mkdir /opt/run && \
     mkdir -p /opt/tmp && \
     mkdir -p /opt/media && \
     mkdir -p ontologies && \
-    chown -R screenx.screenx /opt  && \
+    chown -R screenx:screenx /opt  && \
     chmod 700 /opt/screenx/docker-entrypoint.sh
 
 VOLUME /opt/media
