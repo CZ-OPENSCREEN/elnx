@@ -3,7 +3,6 @@ from django import forms
 from sxbooking.forms import BookingFormBase
 
 from screenx.forms import ModelField
-from screenx.models import Manufacturer
 from screenx.middleware import get_current_user
 
 from .models import DeviceBooking, Device
@@ -63,8 +62,3 @@ class DeviceForm(forms.ModelForm):
                 self.add_error("groups", "Device should be at least in one of your groups")
         return val
 
-
-class ManufacturerForm(forms.ModelForm):
-    class Meta:
-        model = Manufacturer
-        exclude = ("tags", )

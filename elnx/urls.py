@@ -2,7 +2,6 @@ import os
 import tempfile
 
 from django.urls import path, include
-from django.contrib import admin
 from django.views.generic.base import RedirectView
 from django.conf.urls.static import static
 
@@ -40,7 +39,6 @@ urlpatterns = [
     *urls_base.invite(),
     *urls_base.reset_password(),
     path("tags", sx_views.TagsView.as_view(), name="tags"),
-    path("admin/", admin.site.urls),
     path("login", ElnxLogin.as_view(), name="login"),
     ppath("logout", logout_view, name="logout"),
     ppath("profile", ElnxProfile.as_view(), name="profile"),

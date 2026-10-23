@@ -43,7 +43,6 @@ admin_site = ScreenxAdminSite()
 
 admin_site.register(models.Organization)
 admin_site.register(models.Event)
-admin_site.register(models.Manufacturer)
 admin_site.register(models.Location)
 admin_site.register(models.ProjectType)
 admin_site.register(models.ProjectStatus)
@@ -149,3 +148,8 @@ class ScreenxUserAdmin(ScreenxUserActions):
     #             'become_user/<str:username>', become_user, name="become_user"
     #         ), *super().get_urls()
     #     ]
+
+@admin.register(models.Manufacturer, site=admin_site)
+class ManufacturerAdmin(admin.ModelAdmin):
+    form = forms.ManufacturerForm
+

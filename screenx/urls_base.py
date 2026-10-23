@@ -17,6 +17,7 @@ from screenx.utils.urls import path as ppath
 
 from . import views
 from .views_autocomplete import model_autocomplete
+from . import admin
 from . import views_users as vu
 from .views_usergroups import UserGroups
 
@@ -61,6 +62,7 @@ urlpatterns = [
     ppath("users/", include(
         (UserBrowse.urls(), UserBrowse.app_namespace)
     )),
+    path("admin/", admin.admin_site.urls),
 ]
 
 
