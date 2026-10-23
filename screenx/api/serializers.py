@@ -224,7 +224,6 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
 
     type = ProjectTypeSerializer(foreign=True, allow_null=True)
     status = ProjectStatusSerializer(foreign=True, allow_null=True)
-    experiments = serializers.SerializerMethodField()
     # collections = serializers.SerializerMethodField()
     # notebook = serializers.SerializerMethodField()
     user_groups = serializers.SerializerMethodField()
