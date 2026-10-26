@@ -3,6 +3,8 @@ import { clamp, roundNumber } from "@screenx/core/utils.js"
 // Provides safe simple expression evalutator
 // Same thing is implemented in Python in screenx/expr_evaluator.py
 // make sure to change both implementations when changing this file
+//
+// intentional differences: Python supports named arguments
 
 function tokenize(expr) {
     // * multi-whitespace
