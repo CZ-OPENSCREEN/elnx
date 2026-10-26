@@ -1,6 +1,6 @@
 <template>
     <div class="flex items-center no-wrap grid-gap-025">
-        <q-btn :key="idx" v-for="(btn, idx) in buttons" dense stretch class="q-px-sm q-py-xs lh-1" style="border-radius: 3px !important" v-bind="{...btnCfg, ...btn.cfg}" :icon="btn.icon">
+        <q-btn :key="idx" v-for="(btn, idx) in buttons" dense stretch class="q-px-sm q-py-xs lh-1" style="border-radius: 3px !important" v-bind="{...btnCfg, ...btn.cfg}" :icon="btn.icon" :aria-label="btn.label">
             <q-tooltip>{{btn.label}}</q-tooltip>
         </q-btn>
         <q-btn v-if="menuItems.length" icon="sym_o_menu" dense color="primary" class="fs-07 q-pa-sm lh-1">

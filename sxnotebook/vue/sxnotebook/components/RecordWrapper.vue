@@ -117,7 +117,7 @@
                         </q-menu>
                     </q-btn>
 
-                    <q-btn v-if="rec.latest.metadata && Object.keys(rec.latest.metadata).length > 0 && project" icon="sym_o_assignment" dense flat color="primary">
+                    <q-btn v-if="rec.latest.metadata && Object.keys(rec.latest.metadata).length > 0 && project" icon="sym_o_assignment" dense flat color="primary" aria-label="View metadata">
                         <q-tooltip>View metadata</q-tooltip>
                         <q-menu :model-value="viewMetadata" auto-close @update:model-value="viewMetadata = $event" anchor="bottom left" self="top left">
                             <q-card style="min-width: 500px;">

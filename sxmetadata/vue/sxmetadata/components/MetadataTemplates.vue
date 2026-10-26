@@ -48,7 +48,7 @@
                             </q-btn>
                             <q-btn
                                 v-if="useButton" v-bind="buttonAttrs" color="sx-dark-green" icon="sym_o_check" class="q-ml-sm"
-                                @click="useTemplate(pk)"
+                                aria-label="Use template" @click="useTemplate(pk)"
                             >
                                 <q-tooltip>Use template</q-tooltip>
                             </q-btn>

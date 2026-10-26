@@ -33,6 +33,8 @@ class Command(BaseCommand):
         self.stdout.write("Loading init fixtures...")
         self._load_init_fixtures()
 
+        self._seed_metadata_templates()
+
         self.stdout.write("Creating test user...")
 
         self.stdout.write(self.style.SUCCESS("Test database initialized."))
@@ -56,3 +58,41 @@ class Command(BaseCommand):
             if os.path.isdir(init_fixtures_dir):
                 self._load_fixtures(init_fixtures_dir)
         self._load_fixtures("playwright_tests/fixtures")
+
+    def _seed_metadata_templates(self):
+        """A template with all basic data types for the notebook UI tests."""
+        from django.contrib.contenttypes.models import ContentType
+        from sxmetadata.models import MetadataTemplate
+
+        def row(name, type, **value):
+            return {
+                "name": {"value": name, "ontology": False},
+                "type": type,
+                "value": {
+                    "value": "",
+                    "required": False,
+                    "min": None,
+                    "max": None,
+                    "single": True,
+                    "ontologies": [],
+                    "options": [""],
+                    **value,
+                },
+            }
+
+        template, created = MetadataTemplate.objects.get_or_create(
+            name="UITest Basic types",
+            defaults={
+                "user_id": 1,
+                "objecttype": ContentType.objects.get(app_label="sxnotebook", model="recordversion"),
+                "data": [
+                    row("Buffer", "String", required=True),
+                    row("Replicates", "Integer", required=True, min=1, max=10),
+                    row("Concentration", "Float"),
+                    row("Instrument", "Select", required=True, options=["UV-Vis", "LC-MS"]),
+                    row("Run date", "Date"),
+                ],
+            },
+        )
+        if created:
+            template.user_groups.set([1])

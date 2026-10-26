@@ -38,10 +38,10 @@
                                 <q-icon v-if="(editTemplate && !readonly) && modelValue.length > 1" class="sort-handle q-pa-xs" name="sym_o_unfold_more" size="xs">
                                     <q-tooltip>Move row</q-tooltip>
                                 </q-icon>
-                                <q-btn v-if="editTemplate && !readonly" icon="sym_o_copy_all" flat dense @click="clone(index)">
+                                <q-btn v-if="editTemplate && !readonly" icon="sym_o_copy_all" flat dense aria-label="Clone row" @click="clone(index)">
                                     <q-tooltip>Clone row</q-tooltip>
                                 </q-btn>
-                                <q-btn v-if="((editTemplate && !readonly) && modelValue.length > 1) || (!element._meta.inTemplate && !readonly)" icon="sym_o_remove" flat dense @click="removeMetadataField(index)">
+                                <q-btn v-if="((editTemplate && !readonly) && modelValue.length > 1) || (!element._meta.inTemplate && !readonly)" icon="sym_o_remove" flat dense aria-label="Remove row" @click="removeMetadataField(index)">
                                     <q-tooltip>Remove row</q-tooltip>
                                 </q-btn>
                             </div>
@@ -58,11 +58,11 @@
         </vue-draggable>
         <div class="q-mt-xs q-pt-sm" style="border-top: dashed #d2d2d2 1px">
             <div class="row items-center justify-between q-gutter-sm">
-                <q-btn v-if="(editTemplate || addField) && !readonly" icon="sym_o_add" color="accent" @click="addMeta()" label="Metadata field" />
+                <q-btn v-if="(editTemplate || addField) && !readonly" icon="sym_o_add" color="accent" @click="addMeta()" label="Metadata field" aria-label="Add metadata field" />
                 <div class="q-mx-xs" style="flex: 1;"></div>
                 <div class="row q-gutter-sm">
-                    <q-btn flat dense color="primary" icon="sym_o_keyboard_double_arrow_down" @click="expandAll" :disable="modelValue.length === 0" />
-                    <q-btn flat dense color="primary" icon="sym_o_keyboard_double_arrow_up"  @click="collapseAll" :disable="modelValue.length === 0" />
+                    <q-btn flat dense color="primary" icon="sym_o_keyboard_double_arrow_down" aria-label="Expand all" @click="expandAll" :disable="modelValue.length === 0" />
+                    <q-btn flat dense color="primary" icon="sym_o_keyboard_double_arrow_up" aria-label="Collapse all" @click="collapseAll" :disable="modelValue.length === 0" />
                 </div>
             </div>
         </div>

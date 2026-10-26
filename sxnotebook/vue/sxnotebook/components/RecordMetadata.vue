@@ -6,7 +6,7 @@
                 <span>Metadata</span>
             </div>
             <div v-if="!noEdit">
-                <q-btn class="edit-btn fs-08" icon="sym_o_edit_square" flat dense color="warning" @click="dialog=true;">
+                <q-btn class="edit-btn fs-08" icon="sym_o_edit_square" flat dense color="warning" aria-label="Edit metadata" @click="dialog=true;">
                     <q-tooltip>Edit metadata</q-tooltip>
                 </q-btn>
             </div>
