@@ -72,11 +72,13 @@ export function templateMetadataCombine(template, metadata=null){
             }
         }
         if (!found) {
-            d._meta = {
-                inTemplate: false,
-                key: k++,
-            }
-            res.push(d);  //extend(true, {}, metaBase, d));
+            res.push({
+                ...d,
+                _meta: {
+                    inTemplate: false,
+                    key: k++,
+                }
+            })
         }
         // else{
         //     res.push(extend(true, {}, metaBase, oldD);

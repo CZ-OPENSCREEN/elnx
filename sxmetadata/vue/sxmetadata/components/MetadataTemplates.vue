@@ -92,7 +92,7 @@
     import {ref, inject, computed, toRefs} from "vue";
     import {Cookies, debounce} from "quasar";
     
-    import {urls, keySort, qicon} from "@screenx/core/utils.js";
+    import {urls, keySort, qicon, deepFreeze} from "@screenx/core/utils.js";
     import initData from "@screenx/core/initData.js";
     import DialogHeader from "@screenx/core/components/DialogHeader.vue";
 
@@ -304,10 +304,10 @@
                         res.objectId = null;
                         res.form.data.name = "";
                     }
-                    templateData.value = res;
+                    templateData.value = deepFreeze(res);
                 }
                 else{
-                    templateData.value = await initData(await urls("templates:add"), attrs);
+                    templateData.value = deepFreeze(await initData(await urls("templates:add"), attrs));
                 }
                 readonly.value = ro
                 // templateDialog.value = true;

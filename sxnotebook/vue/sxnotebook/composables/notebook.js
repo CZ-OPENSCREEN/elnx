@@ -1,7 +1,7 @@
 import axios from "axios";
 import {ref, nextTick, computed, reactive, watch, inject} from "vue";
 import {Cookies, Notify, Dialog, Loading, scroll} from "quasar";
-import {urls, hasKey, keySort, safeHtml} from "@screenx/core/utils.js";
+import {urls, hasKey, keySort, safeHtml, deepFreeze} from "@screenx/core/utils.js";
 import {locKey} from "./form.js";
 import RecordMoveConfirmDialog from "../components/RecordMoveConfirmDialog.vue";
 
@@ -162,7 +162,7 @@ export default function(
             recCache.get(revision.id).has_concept = value ? true : false;;
             // revision.has_concept = value ? true : false;
         }
-        concept.value = value
+        concept.value = deepFreeze(value)
     }
     function recPage(id){
         // on which page the record if `id` is
@@ -323,8 +323,8 @@ export default function(
                 conceptScrollTo.value = null;
             }
 
-            concept.value = res.result;
-            addRecord.value = rec ? res.record : true;
+            concept.value = deepFreeze(res.result);
+            addRecord.value = rec ? deepFreeze(res.record) : true;
         }
         return res.result;
     }

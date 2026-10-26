@@ -90,7 +90,7 @@
     import {ref, toRefs} from "vue";
     import {extend} from "quasar";
     import VueDraggable from "vuedraggable";
-    import {DefaultDict} from "@screenx/core/utils.js";
+    import {DefaultDict, deepFreeze} from "@screenx/core/utils.js";
 
     import MetadataDescriptionRow from "./MetadataDescriptionRow.vue";
 
@@ -154,7 +154,7 @@
                     expanded.value.add(m._meta.key);
                 }
 
-                emit("update:modelValue", [...modelValue.value, m]);
+                emit("update:modelValue", [...modelValue.value, deepFreeze(m)]);
             }
 
             if(modelValue.value.length == 0){
@@ -163,7 +163,7 @@
 
             function updateRow(row, index){
                 const res = [...modelValue.value];
-                res[index] = row;
+                res[index] = deepFreeze(row);
                 emit("update:modelValue", res);
             }
 
@@ -180,7 +180,7 @@
                     }
                 )
 
-                v.splice(idx + 1, 0, cres)
+                v.splice(idx + 1, 0, deepFreeze(cres))
                 if(expanded.value.has(tc._meta.key)){
                     expanded.value.add(cres._meta.key);
                 }

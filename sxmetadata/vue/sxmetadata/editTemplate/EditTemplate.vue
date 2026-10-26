@@ -109,7 +109,7 @@
     import {Cookies, Notify} from "quasar";
 
     import OntologySelect from "@screenx/ontology/components/OntologySelect.vue";
-    import {urls} from "@screenx/core/utils.js";
+    import {urls, deepFreeze} from "@screenx/core/utils.js";
     import MetadataDescription from "../components/MetadataDescription.vue";
     import {form as frm} from "@maddogcz/djangoforms";
     import {exportMetadata, templateMetadataCombine} from "../components/utils.js";
@@ -166,7 +166,7 @@
             }
 
             const formEl = ref(null);
-            const metadata = ref(templateMetadataCombine(null, data.value.data || []));
+            const metadata = ref(deepFreeze(templateMetadataCombine(null, data.value.data || [])));
 
             async function submit(){
 

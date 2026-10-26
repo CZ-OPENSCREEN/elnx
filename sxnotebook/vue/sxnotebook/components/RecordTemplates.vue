@@ -64,8 +64,9 @@
         <q-card class="bg-sx-light-gray">
                 <!-- :is="RecordForm" -->
             <record-form
-                :form="form" template :revision="revision" :defaults="defaults" v-model:concept="concept"
-                @cancel="closeForm(true)" @added="templateAdded" @revised="closeForm(true)" @update:concept="updateConcept"
+                :form="form" template :revision="revision" :defaults="defaults"
+                @cancel="closeForm(true)" @added="templateAdded" @revised="closeForm(true)"
+                :concept="concept" @update:concept="updateConcept"
                 :record-lock-duration="recordLockDuration" :concept-checked="conceptChecked"
             >
                 <template #title>
@@ -80,7 +81,7 @@
     import {ref, watch, defineAsyncComponent, inject, computed} from "vue";
     import {Dialog, Cookies, Notify, debounce} from "quasar";
     import axios from "axios";
-    import {urls, keySort, qicon} from "@screenx/core/utils.js"
+    import {urls, keySort, qicon, deepFreeze} from "@screenx/core/utils.js"
     import DialogHeader from "@screenx/core/components/DialogHeader.vue";
     // import RecordForm from "./RecordForm.vue";
     import RecordWrapper from "./RecordWrapper.vue";
@@ -202,8 +203,8 @@
                 const res = await checkConceptCore(params, user, fu);
                 // const res = (await axios.get(await urls("notebook:get-concept"), {params})).data;
                 if(res){
-                    concept.value = res.result;
-                    revision.value = rec;
+                    concept.value = deepFreeze(res.result);
+                    revision.value = deepFreeze(rec);
                     conceptChecked.value = res.time;
                     if(open){
                         dialog.value = true;
@@ -246,6 +247,7 @@
                 if(!rec){
                     newConcept.value = Boolean(val);
                 }
+                concept.value = deepFreeze(val)
             }
 
             const sort = ref("name");
@@ -300,7 +302,7 @@
                 if(sortDesc.value){
                     res.reverse()
                 }
-                return res;
+                return deepFreeze(res);
             });
 
             return {

@@ -1,6 +1,7 @@
 import axios from "axios";
 
 import { Cookies, copyToClipboard as QcopyToClipboard, scroll, colors} from 'quasar';
+import { isProxy } from "vue"
 import { escapeHtml } from "@vue/shared"
 
 const { getScrollTarget, setVerticalScrollPosition } = scroll;
@@ -1124,6 +1125,10 @@ export function deepFreeze(obj) {
         ArrayBuffer.isView(obj)) // cannot be frozen
     {
         return obj
+    }
+
+    if (isProxy(obj)) {
+        console.error("Freezing Vue proxy is probably unintended", obj)
     }
 
     Object.freeze(obj)

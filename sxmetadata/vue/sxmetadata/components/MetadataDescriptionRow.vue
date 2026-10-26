@@ -262,12 +262,18 @@
 
             function updateNameOnto(val){
                 nameOnto.value = val;
-                modelValue.value.name.ontologies = val.map(k=>k.value);
+                const m = modelValue.value
+                emit("update:modelValue", {...m,
+                    name: {...m.name, ontologies: val.map(k=>k.value)}
+                })
             }
 
             function updateValOnto(val){
                 valOnto.value = val;
-                modelValue.value.value.ontologies = val.map(k=>k.value);
+                const m = modelValue.value
+                emit("update:modelValue", {...m,
+                    value: {...m.value, ontologies: val.map(k=>k.value)}
+                })
             }
 
             const unitOntoProps = computed(function(){
@@ -283,7 +289,7 @@
                         } else {
                             uv.iri = null;
                         }
-                        r.unit = uv;
+                        return {...r, unit: uv}
                     }
                 )
                 return res;
@@ -320,12 +326,13 @@
                         if(type.value == "Select" && val == ADD_OPTION_LABEL){
                             addNewOptionMode.value = true;
                             newOptionInput.value = "";
+                            return v
                         }
                         else{
                             if(type.value == "Ontology"){
                                 val = filterOntoValue(val);
                             }
-                            v.value.value = val;
+                            return {...v, value: {...v.value, value: val}}
                         }
                     }
                 );
@@ -405,8 +412,13 @@
                 const v = newOptionInput.value.trim();
                 if(!v) return;
 
-                if(!modelValue.value.value.options.includes(v)){
-                    modelValue.value.value.options.push(v);
+                const model = modelValue.value
+                if(!model.value.options.includes(v)){
+                    emit("update:modelValue", {
+                        ...model,
+                        value: {...model.value,
+                                options: [...model.value.options, v]}
+                    })
                 }
                 else{
                     Notify.create({
@@ -420,10 +432,15 @@
 
             function deleteOption(opt) {
                 const newOptions = value.value.options.filter(o => o !== opt);
-                modelValue.value.value.options = newOptions;
+                const model = modelValue.value
+                emit("update:modelValue", {
+                    ...model,
+                    value: {...model.value, options: newOptions}
+                })
+
             }
 
-            function getModelValue(key, value=null, db=false){
+            function getModelValue(key, updater=null, db=false){
                 const mv = computed({
                     get(){
                         let v = modelValue.value;
@@ -435,16 +452,27 @@
                 });
 
                 function umv(val){
-                    if(value){
-                        value(modelValue.value, val);
+                    let result
+                    if(updater){
+                        result = updater(modelValue.value, val);
                     }
                     else{
-                        let v = modelValue.value;
-                        const ks = key.split(".");
-                        for(let i = 0; i<ks.length - 1; i++){
-                            v = v[ks[i]];
+                        function updateField(obj, i, fields, val) {
+                            if (i == fields.length) {
+                                return val
+                            }
+                            const f = fields[i]
+                            const updatedF = updateField(obj[f], i + 1, fields, val)
+                            if (updatedF === obj[f]) {
+                                return obj
+                            } else {
+                                return {...obj, [f]: updatedF}
+                            }
                         }
-                        v[ks[ks.length - 1]] = val
+                        result = updateField(modelValue.value, 0, key.split('.'), val)
+                    }
+                    if (result !== modelValue.value) {
+                        emit("update:modelValue", result)
                     }
                 }
 
@@ -458,8 +486,10 @@
             const nameUseOnto = getModelValue(
                 "name.ontology",
                 function(v, val){
-                    v.name.value = val ? [] : "";
-                    v.name.ontology = val;
+                    return {...v,
+                            name: {...v.name,
+                                   value: val ? [] : "",
+                                   ontology: val} }
                 }
             );
 
@@ -482,7 +512,7 @@
                             if(name.value.ontology){
                                 val = filterOntoValue(val);
                             }
-                            v.name.value = val;
+                            return {...v, name: {...v.name, value: val}}
                         },
                         true
                     ),
@@ -526,7 +556,10 @@
                         unitOntoVal.value = val;
                         if(val.length){
                             const v = val[0];
-                            modelValue.value.unit = {iri: v.value, label: v.label, ontology: true}
+                            emit("update:modelValue", {
+                                ...modelValue.value,
+                                unit: {iri: v.value, label: v.label, ontology: true}
+                            })
                         }
                     }
                     res.ontology = ["uo"];
@@ -548,11 +581,13 @@
             const timeValue = ref("00:00");
 
             watch([dateValue, timeValue], debounce(()=>{
-                if (dateValue.value && timeValue.value) {
-                    value.value.value = `${dateValue.value} ${timeValue.value}`;
-                } else {
-                    value.value.value = `${dateValue.value} ${timeValue.value}`;
-                }
+                const m = modelValue.value
+                emit("update:modelValue", {
+                    ...m,
+                    value: {...m.value,
+                            value: `${dateValue.value} ${timeValue.value}`}
+                })
+
             }));
 
             const valMenu = ref(false);
@@ -586,7 +621,7 @@
 
             function resetUnit() {
                 showUnit.value = false;
-                modelValue.value.unit = {ontology: false, value: null}
+                emit("update:modelValue", {...modelValue.value, unit: {ontology: false, value: null}})
             }
 
             const showUnit = ref(
@@ -596,16 +631,20 @@
             );
 
             const type2default = {
-                "Ontology": Array,
-                "Link": Object,
+                "Ontology": () => [],
+                "Link": () => ({}),
             }
 
             const typeProps = computed(function(){
                 const ret = getModelValue(
                     'type',
                     function(r, val){
-                        modelValue.value.value.value = new (type2default[val] || String)()
-                        r.type = val;
+                        const emptyValue = (type2default[val] ?? String)()
+                        return {
+                            ...r,
+                            type: val,
+                            value: {...r.value, value: emptyValue}
+                        }
                     }
                 );
                 return {...ret, readonly: readonly.value};
