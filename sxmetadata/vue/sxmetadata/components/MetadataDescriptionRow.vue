@@ -440,7 +440,7 @@
 
             }
 
-            function getModelValue(key, updater=null, db=false){
+            function getModelValue(key, updater=null){
                 const mv = computed({
                     get(){
                         let v = modelValue.value;
@@ -476,10 +476,9 @@
                     }
                 }
 
-                const umvf = db ? debounce(umv) : umv;
                 return reactive({
                     modelValue: mv,
-                    "onUpdate:modelValue": umvf
+                    "onUpdate:modelValue": umv
                 });
             }
 
@@ -513,8 +512,7 @@
                                 val = filterOntoValue(val);
                             }
                             return {...v, name: {...v.name, value: val}}
-                        },
-                        true
+                        }
                     ),
                 };
                 if(modelValue.value.name.ontology){
