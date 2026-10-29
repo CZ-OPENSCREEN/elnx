@@ -15,6 +15,7 @@ then
         if [[ "${INIT_DB:-0}" == "1" && -n "${DATABASE_ROOT_PASSWORD:-""}" ]]
         then
             python docker_init_db.py
+            python manage.py init_prod_db --if-empty
         fi
     else
         echo "Database not configured";

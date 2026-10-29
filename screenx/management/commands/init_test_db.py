@@ -35,8 +35,6 @@ class Command(BaseCommand):
 
         self._seed_metadata_templates()
 
-        self.stdout.write("Creating test user...")
-
         self.stdout.write(self.style.SUCCESS("Test database initialized."))
 
     def _load_fixtures(self, dir):
