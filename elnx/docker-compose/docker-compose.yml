@@ -1,35 +1,57 @@
+# ELNX docker compose deployment
+#
+# All compose commands are meant to be run from this directory, e.g.
+#   cp .env.sample .env   # and edit it
+#   docker compose up -d --build
+#
+# For local customizations create a docker-compose.override.yml here —
+# it is merged automatically (use it e.g. to mount your own
+# settings_local.py into web, celery and celery-beat, or to expose other ports).
+
 name: elnx
+
 services:
+  db:
+    image: "postgres:15-alpine"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: ${POSTGRES_HOST_AUTH_METHOD:-scram-sha-256}
+      POSTGRES_PASSWORD: ${DATABASE_ROOT_PASSWORD}
+    restart: unless-stopped
+
   web:
     image: elnx
     build:
       # ssh:
-      #   - "default=$HOME/.ssh/id_rsa"
+      #   - default=$HOME/.ssh/id_rsa
 
-      context: ..
+      context: ../..
+      dockerfile: elnx/Dockerfile
     volumes:
       - web_static:/opt/screenx/static
       - web_media:/opt/media
       - web_tmp:/opt/tmp
     # security_opt:
-    #   - seccomp:${REPO_ROOT:-.}/docker-compose/podman-seccomp-profile.json # stolen seccomp.json from Podman, makes bubblewrap work
+    #   - seccomp:podman-seccomp-profile.json # stolen seccomp.json from Podman, makes bubblewrap work
     environment:
       - INIT_DB=1
       - DJANGO_MIGRATE=1
       - COLLECT_STATIC=1
       - DATABASE_ROOT_PASSWORD=${DATABASE_ROOT_PASSWORD}
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
-      - DATABASE_HOST=${DATABASE_HOST}
-      - DATABASE_NAME=${DATABASE_NAME}
-      - DATABASE_USER=${DATABASE_USER}
-      - DATABASE_PORT=${DATABASE_PORT}
-      - DJANGO_DEBUG=${DJANGO_DEBUG}
+      - DATABASE_HOST=${DATABASE_HOST:-db}
+      - DATABASE_NAME=${DATABASE_NAME:-elnx}
+      - DATABASE_USER=${DATABASE_USER:-elnx}
+      - DATABASE_PORT=${DATABASE_PORT:-5432}
+      - DJANGO_DEBUG=${DJANGO_DEBUG:-0}
       - ALLOWED_HOSTS=${ALLOWED_HOSTS}
       - DJANGO_BEHIND_PROXY=${DJANGO_BEHIND_PROXY}
       - SECRET_KEY=${SECRET_KEY}
       - EXTRA_APPS=${EXTRA_APPS}
-      - BROKER_URL=${BROKER_URL}
-      - RESULT_BACKEND=${RESULT_BACKEND}
+      - BROKER_URL=${BROKER_URL:-redis://redis:6379/0}
+      - RESULT_BACKEND=${RESULT_BACKEND:-redis://redis:6379/0}
+      - UWSGI_PORT=${UWSGI_PORT:-9000}
     restart: unless-stopped
 
   celery:
@@ -41,19 +63,19 @@ services:
       - web_media:/opt/media
       - web_tmp:/opt/tmp
     # security_opt:
-    #   - seccomp:${REPO_ROOT:-.}/docker-compose/podman-seccomp-profile.json # stolen seccomp.json from Podman, makes bubblewrap work
+    #   - seccomp:podman-seccomp-profile.json # stolen seccomp.json from Podman, makes bubblewrap work
     environment:
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
-      - DATABASE_HOST=${DATABASE_HOST}
-      - DATABASE_NAME=${DATABASE_NAME}
-      - DATABASE_USER=${DATABASE_USER}
-      - DATABASE_PORT=${DATABASE_PORT}
+      - DATABASE_HOST=${DATABASE_HOST:-db}
+      - DATABASE_NAME=${DATABASE_NAME:-elnx}
+      - DATABASE_USER=${DATABASE_USER:-elnx}
+      - DATABASE_PORT=${DATABASE_PORT:-5432}
       - SECRET_KEY=${SECRET_KEY}
       - ALLOWED_HOSTS=${ALLOWED_HOSTS}
-      - DJANGO_DEBUG=${DJANGO_DEBUG}
+      - DJANGO_DEBUG=${DJANGO_DEBUG:-0}
       - DJANGO_BEHIND_PROXY=${DJANGO_BEHIND_PROXY}
-      - BROKER_URL=${BROKER_URL}
-      - RESULT_BACKEND=${RESULT_BACKEND}
+      - BROKER_URL=${BROKER_URL:-redis://redis:6379/0}
+      - RESULT_BACKEND=${RESULT_BACKEND:-redis://redis:6379/0}
     depends_on:
       - redis
     restart: unless-stopped
@@ -69,13 +91,15 @@ services:
     environment:
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
       - DATABASE_HOST=${DATABASE_HOST:-db}
-      - DATABASE_NAME=${DATABASE_NAME}
-      - DATABASE_USER=${DATABASE_USER}
-      - DATABASE_PORT=${DATABASE_PORT}
+      - DATABASE_NAME=${DATABASE_NAME:-elnx}
+      - DATABASE_USER=${DATABASE_USER:-elnx}
+      - DATABASE_PORT=${DATABASE_PORT:-5432}
       - SECRET_KEY=${SECRET_KEY}
       - ALLOWED_HOSTS=${ALLOWED_HOSTS}
-      - DJANGO_DEBUG=${DJANGO_DEBUG}
+      - DJANGO_DEBUG=${DJANGO_DEBUG:-0}
       - DJANGO_BEHIND_PROXY=${DJANGO_BEHIND_PROXY}
+      # beat publishes tasks to the broker, it needs it just like the worker
+      - BROKER_URL=${BROKER_URL:-redis://redis:6379/0}
     depends_on:
       - redis
     restart: unless-stopped
@@ -88,6 +112,8 @@ services:
     # stock nginx image: /etc/nginx/templates/*.template is rendered into
     # /etc/nginx/conf.d/ with envsubst on startup: https://hub.docker.com/_/nginx#using-environment-variables-in-nginx-configuration-new-in-119
     image: docker.io/nginx:stable-alpine
+    ports:
+      - ${NGINX_PORT:-8000}:80
     volumes:
       - ./screenx-nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
       - web_static:/mnt/static:ro
@@ -100,6 +126,7 @@ services:
     restart: unless-stopped
 
 volumes:
+  db_data:
   web_static:
   web_media:
   web_tmp:

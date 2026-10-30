@@ -12,10 +12,10 @@ For full-conteinerized run only a **Docker** and **Docker compose** is needed. H
 ## Preparation
 
 1. Clone ELNX repo `git clone git@github.com:CZ-OPENSCREEN/elnx.git`
-1. Create Docker config files and edit them according to your configuration:
-    1. Docker compose file: `cp docker-compose-default.yml docker-compose.yml`
-    1. Environment file: `cp .env.sample .env`
-    1. Compose override: `cp docker-override.yml.sample docker-override.yml`
+1. Create the environment file and edit it according to your configuration:
+   `cp docker-compose/.env.sample docker-compose/.env`
+1. Change Django secret and database passwords:
+   `perl -pi -e 's/TODOrandom/do { chomp(my $x = qx(openssl rand -hex 16)); $x }/ge' docker-compose/.env`
 1. (optional) create `settings_local.py` via `cp settings_local.py.sample settings_local.py` (or use the default settings for simple configurations)
 
 ### SSL Certificates
@@ -81,15 +81,19 @@ MEDIA_ROOT = "/opt/media"
 
 
 ## Build & run
- Build and run simply with command
+ All compose commands must be run from the `docker-compose` directory (where the `.env` file lives):
  ```bash
+ cd docker-compose
  docker compose up -d --build
  ```
- either in inside dir with docker config or use add `-f /path-to/docker-compose.yml` argument after `compose`.
+ For local customizations create `docker-compose/docker-compose.override.yml`.
+ It is merged automatically (e.g. to mount your own `settings_local.py` into `web`, `celery` and `celery-beat`, or to expose additional ports).
  Call management commands with
  ```bash
- docker compose exec web manage.py [command]
+ docker compose exec web ./manage.py [command]
  ```
+
+For example `docker compose exec web ./manage.py createsuperuser` to create an additional superuser.
 
 Setup Nginx only to pass the request to container.
 

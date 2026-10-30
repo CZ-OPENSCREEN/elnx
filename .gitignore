@@ -38,7 +38,7 @@ VERSION
 
 celerybeat-schedule
 
-docker-compose*
+docker-compose-*.yml
 settings*.py
 /.mail
 /*/static/frontend
