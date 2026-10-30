@@ -67,14 +67,15 @@ class TemplateableContentInline(admin.TabularInline):
     extra = 1
 
 
+class UserGroupInline(admin.TabularInline):
+    model = models.UserToGroup
+    autocomplete_fields = ["user"]
+
+
 @admin.register(models.UserGroup, site=admin_site)
 class UserGroupAdmin(admin.ModelAdmin):
     exclude = ["tags", "settings"]
-    inlines = (LinkableContentInline, TemplateableContentInline)
-
-
-class UserGroupInline(admin.TabularInline):
-    model = models.UserToGroup
+    inlines = (LinkableContentInline, TemplateableContentInline, UserGroupInline)
 
 
 if apps.is_installed("rest_framework.authtoken"):
