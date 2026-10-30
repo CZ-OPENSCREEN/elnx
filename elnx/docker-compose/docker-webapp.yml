@@ -85,15 +85,16 @@ services:
     restart: unless-stopped
 
   nginx:
-    build:
-      context: ../nginx
-      args:
-        UID: ${UID:-1000}
-        GID: ${GID:-1000}
+    # stock nginx image: /etc/nginx/templates/*.template is rendered into
+    # /etc/nginx/conf.d/ with envsubst on startup: https://hub.docker.com/_/nginx#using-environment-variables-in-nginx-configuration-new-in-119
+    image: docker.io/nginx:stable-alpine
     volumes:
-      - web_static:/mnt/static
-      - web_tmp:/mnt/tmp
-      - web_media:/mnt/media
+      - ./screenx-nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - web_static:/mnt/static:ro
+      - web_tmp:/mnt/tmp:ro
+      - web_media:/mnt/media:ro
+    environment:
+      - UWSGI_PORT=${UWSGI_PORT:-9000}
     depends_on:
       - web
     restart: unless-stopped
