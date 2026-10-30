@@ -162,9 +162,16 @@ class TemplateEdit(EditViewBase):
             ret["objectType"] = ot
         return ret
 
-    # @property
-    # def form_initial(self):
-    #     return {"user": self.request.user}
+    @property
+    def form_initial(self):
+        if not self.object:
+            # prefill user groups of the current user for new templates
+            return {
+                "user_groups": list(
+                    self.request.user.user_groups.values_list("pk", flat=True)
+                )
+            }
+        return None
 
     def check_permission(self, pk):
         perm = self.perm_name("change" if pk else "add")
