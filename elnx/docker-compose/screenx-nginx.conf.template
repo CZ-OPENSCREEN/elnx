@@ -13,8 +13,7 @@ server {
     gzip on;
     gzip_static on;
 
-    # never serve hidden files (.git, .env, ...) that may end up in the
-    # served trees; .well-known stays reachable
+    # avoid serving .files except for .well-known
     location ~ /\.(?!well-known(?:/|$)) {
         return 404;
     }
@@ -34,6 +33,10 @@ server {
 
     location /media-secure/{
         internal;
+        add_header X-Content-Type-Options nosniff always;
+        # copy headers from Django
+        add_header X-Frame-Options $upstream_http_x_frame_options;
+        add_header Content-Security-Policy $upstream_http_content_security_policy;
         alias /mnt/media/;
     }
 
