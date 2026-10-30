@@ -97,6 +97,9 @@ export default class BrowseBase{
     }
 
     constructor(cfg){
+        if (!cfg?.appNamespace) {
+            throw new Error("Invalid cfg, missing appNamespace")
+        }
         this.cfg = cfg;
     }
 }

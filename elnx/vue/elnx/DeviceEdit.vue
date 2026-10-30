@@ -8,7 +8,7 @@
                     <q-btn @click="addManufacturer" color="positive" icon="sym_o_add"></q-btn>
                 </template>
             </model-autocomplete>
-            <model-autocomplete v-bind="fields.group" readonly />
+            <model-autocomplete v-bind="fields.group" readonly disable />
             <model-autocomplete v-bind="fields.groups" :prefilter-exclude="{pk: gid}" :options-sort="sortOptions"/>
             <div>
                 <q-toggle v-bind="fields.in_service"></q-toggle>

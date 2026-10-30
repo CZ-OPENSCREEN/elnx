@@ -206,7 +206,7 @@
                 const {app, component} = groupSettings[name];
                 gsComponent[name] = defineAsyncComponent(
                     async function(){
-                        return (await apps[app]()).default[name];
+                        return (await apps[app]()).default[name]();
                     }
                 )
             }
