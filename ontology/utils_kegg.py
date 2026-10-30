@@ -7,6 +7,7 @@ from .utils_service_base import PROXIES, OntologyService
 
 logger = logging.getLogger(__name__)
 
+
 class KEGG(OntologyService):
 
     name = "kegg"
@@ -24,7 +25,7 @@ class KEGG(OntologyService):
             ),
         }]
 
-    def search(self, ontologies, q, children_of=None, idx=0):
+    def search(self, ontologies, q, children_of=None, idx=0, exact=False):
         BASE_URL = "https://rest.kegg.jp/find/path/"
         mq = '+'.join(re.split(r'\s+', q))
         res = []

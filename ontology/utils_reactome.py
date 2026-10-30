@@ -29,7 +29,7 @@ class Reactome(OntologyService):
             ),
         }]
 
-    def search(self, ontologies, q, children_of=None, idx=0):
+    def search(self, ontologies, q, children_of=None, idx=0, exact=False):
         res = []
         count = 0
         params = {

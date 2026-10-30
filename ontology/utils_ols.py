@@ -42,7 +42,7 @@ def get_root(ontology):
     return res
 
 
-def search_term(ontology, q, children_of=None, idx=0):
+def search_term(ontology, q, children_of=None, idx=0, exact=False):
     url = os.path.join(BASE_URL, "search")
     # url = os.path.join("https://www.ebi.ac.uk/ols4/api/v2", "entities")
     # params = {
@@ -53,7 +53,7 @@ def search_term(ontology, q, children_of=None, idx=0):
         ("ontology", ontology), ("type", "class"),
         # "queryFields": "iri,label,synonym,short_form",
         ("rows", 20), ("groupField", "true"),
-        ("q", q), ("exact", "false"), ("start", idx * 20),
+        ("q", q), ("exact", "true" if exact else "false"), ("start", idx * 20),
     ]
 
     for fl in [
@@ -61,7 +61,7 @@ def search_term(ontology, q, children_of=None, idx=0):
         "description", "id", "label", "obo_id", "synonym"
     ]:
         params.append(("fieldList", fl))
-    for qf in ["iri", "label", "synonym", "short_form"]:
+    for qf in ["iri", "label", "synonym", "short_form", "obo_id"]:
         params.append(("queryFields", qf))
     for ch in children_of or []:
         params.append(("childrenOf", ch))
@@ -133,6 +133,7 @@ def get_ontology(name):
         logger.exception("Failed to get ontology %s, url: %s", name, url)
     return res
 
+
 class OLS(OntologyService):
 
     name = "ols"
@@ -185,8 +186,8 @@ class OLS(OntologyService):
             process_page(get_page(i))
         return res
 
-    def search(self, ontologies, q, children_of=None, idx=0):
-        return search_term(",".join(ontologies), q, children_of, idx)
+    def search(self, ontologies, q, children_of=None, idx=0, exact=False):
+        return search_term(",".join(ontologies), q, children_of, idx, exact)
 
 
 # def search_ontology(q):

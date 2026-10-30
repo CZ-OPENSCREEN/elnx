@@ -22,10 +22,12 @@ class Cellosaurus(OntologyService):
             ),
         }]
 
-    def search(self, ontologies, q, children_of=None, idx=0):
+    def search(self, ontologies, q, children_of=None, idx=0, exact=False):
         BASE_URL = "https://api.cellosaurus.org/search/cell-line"
         res = []
-        params = {"q": q, "rows": "20", "fields": "idsy,ac,sx,ca,ag,ox,sy", "start": idx * 20}
+        rows = 1000 if exact else 20
+        params = {"q": q, "rows": rows, "fields": "idsy,ac,sx,ca,ag,ox,sy", "start": idx * rows}
+
         try:
             resp = client.get(
                 BASE_URL,
@@ -58,6 +60,10 @@ class Cellosaurus(OntologyService):
                 for f in ["category", "species", "sex", "age"]:
                     if vals[f]:
                         label_vals.append(vals[f])
+                if exact:
+                    ql = q.lower()
+                    if ql != clid.lower() and ql != name.lower() and ql not in {s.lower() for s in synonym}:
+                        continue
                 r = {
                     "iri": f"https://www.cellosaurus.org/{clid}",
                     "highlightLabel": f"<strong>{name}</strong>: {', '.join(label_vals)}",

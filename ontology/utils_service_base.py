@@ -18,7 +18,7 @@ class OntologyService(abc.ABC):
         }, {}]
 
     @abc.abstractmethod
-    def search(self, ontologies, q, children_of=None):
+    def search(self, ontologies, q, children_of=None, idx=0, exact=False):
         pass
 
 

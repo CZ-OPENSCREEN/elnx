@@ -22,7 +22,7 @@ def cache_ols():
         OntologyCache.objects.bulk_create(res)
 
 
-def search_terms(ontology, q, children_of=None, idx=0):
+def search_terms(ontology, q, children_of=None, idx=0, exact=False):
     if isinstance(children_of, str):
         children_of = [children_of]
     try:
@@ -47,6 +47,6 @@ def search_terms(ontology, q, children_of=None, idx=0):
     for service in services:
         if service.name in svc2onts:
             res.extend(
-                (service.search(onts, q, children_of, idx) or {}).get("results") or []
+                (service.search(onts, q, children_of, idx, exact) or {}).get("results") or []
             )
     return {"results": res}
