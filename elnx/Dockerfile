@@ -33,13 +33,8 @@ RUN --mount=type=ssh cp ${SETTINGS_FILE} ./${DIR}/settings_local.py && \
     npm --prefix ./${DIR}/frontend clean-install && \
     python manage.py link_static --no-links && \
     npm --prefix ./${DIR}/frontend run build && \
-    rm -rf frontend ${DIR}/frontend && \
     git log -1 --format=%h > VERSION && \
-    rm -rf ./git && \
-    rm -rf ${DIR}/frontend/node_modules && \
-    rm -rf ./*/vue ./screenx/*/vue ./*/tests ./*/fixtures
-
-# TODO: remove fixtures?
+    rm -rf ./.git ./*/frontend ./*/vue ./screenx/*/vue ./*/tests ./*/fixtures
 
 
 FROM docker.io/python:3.14-slim-trixie AS elnx
