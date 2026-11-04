@@ -26,7 +26,7 @@ class Cellosaurus(OntologyService):
         BASE_URL = "https://api.cellosaurus.org/search/cell-line"
         res = []
         rows = 1000 if exact else 20
-        params = {"q": q, "rows": rows, "fields": "idsy,ac,sx,ca,ag,ox,sy", "start": idx * rows}
+        params = {"q": q, "rows": rows, "fields": "idsy,acas,sx,ca,ag,ox,sy", "start": idx * rows}
 
         try:
             resp = client.get(
@@ -38,10 +38,11 @@ class Cellosaurus(OntologyService):
             data = json.loads(resp)
             for d in data["Cellosaurus"]["cell-line-list"]:
                 clid = None
+                clids = set()
                 for al in d["accession-list"]:
-                    if al["type"] == "primary":
+                    if al["type"] == "primary" and clid is None:
                         clid = al["value"]
-                        break
+                    clids.add(al["value"].lower())
                 name = None
                 synonym = set()
                 for nl in d["name-list"]:
@@ -62,7 +63,7 @@ class Cellosaurus(OntologyService):
                         label_vals.append(vals[f])
                 if exact:
                     ql = q.lower()
-                    if ql != clid.lower() and ql != name.lower() and ql not in {s.lower() for s in synonym}:
+                    if ql not in clids and ql != name.lower() and ql not in {s.lower() for s in synonym}:
                         continue
                 r = {
                     "iri": f"https://www.cellosaurus.org/{clid}",
