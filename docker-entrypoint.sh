@@ -35,4 +35,6 @@ then
     python manage.py get_static;
 fi
 
+python manage.py check --deploy
+
 exec "$@"
