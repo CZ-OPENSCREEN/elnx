@@ -23,6 +23,7 @@ settings*
 /assets
 /*/frontend/node_modules
 /*/frontend/packages
+/ci
 /.ruff_cache
 /.idea
 /.mail

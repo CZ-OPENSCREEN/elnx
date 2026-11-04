@@ -1,7 +1,8 @@
 FROM docker.io/python:3.14-slim-trixie AS build
 
 # build dependencies
-RUN apt-get update && apt-get install -y git openssh-client gcc g++ \
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git openssh-client gcc g++ \
     imagemagick libmagic1 netcat-openbsd libldap2-dev libssl-dev libsasl2-dev \
     npm nodejs curl
 
@@ -34,15 +35,19 @@ RUN --mount=type=ssh cp ${SETTINGS_FILE} ./${DIR}/settings_local.py && \
     python manage.py link_static --no-links && \
     npm --prefix ./${DIR}/frontend run build && \
     git log -1 --format=%h > VERSION && \
-    rm -rf ./.git ./*/frontend ./*/vue ./screenx/*/vue ./*/tests ./*/fixtures
+    rm -rf ./.git ./.gitignore ./pytest.ini ./*/frontend ./*/vue ./screenx/*/vue ./*/tests ./*/fixtures
 
 
 FROM docker.io/python:3.14-slim-trixie AS elnx
 
 # runtime dependencies
-RUN apt-get update && apt-get install -y \
+RUN apt-get update && apt-get install -y --no-install-recommends \
     libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-core ffmpeg \
-    imagemagick libmagic1 bubblewrap netcat-openbsd && apt-get clean -y
+    imagemagick libmagic1 bubblewrap netcat-openbsd \
+    fonts-liberation fonts-crosextra-caladea fonts-crosextra-carlito fonts-opensymbol fonts-noto-core \
+    # headless LibreOffice never uses the GL stack; this drops Mesa's software renderer (libgl1-mesa-dri) and its ~124 MiB libLLVM.so.19.1
+    && apt-get purge -y --auto-remove libgl1-mesa-dri libllvm19 \
+    && apt-get clean -y && rm -rf /var/lib/apt/lists/*
 
 COPY --from=build /opt/screenx /opt/screenx
 COPY --from=build /usr/local/lib/python3.14/site-packages /usr/local/lib/python3.14/site-packages
