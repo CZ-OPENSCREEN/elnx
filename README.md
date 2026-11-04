@@ -2,38 +2,50 @@
 
 ## Prerequisites
 
-For full-conteinerized run only a **Docker** and **Docker compose** is needed. However you may wish to run some services outside Docker, that may include
+For full-conteinerized run only a **Docker** and **Docker compose** is needed. Alternatively, (rootless) Podman is also supported.
+
+However you may wish to run some services outside Docker, that may include
 - PostgreSQL database (main database system)
-- Redis database (secondary non-persistent database for task broker and results, in future maybe for user sessions)
+- Redis database (secondary non-persistent database for Celery task broker and results, in future may be used for user sessions)
 - uWsgi aplication server
 - Celery task server
 - Nginx HTTPS server and / or reverse proxy
 
-## Preparation
+## Containerized setup
 
 1. Clone ELNX repo `git clone git@github.com:CZ-OPENSCREEN/elnx.git`
 1. Create the environment file and edit it according to your configuration:
-   `cp docker-compose/.env.sample docker-compose/.env`
+   ```bash
+   cd elnx/docker-compose
+   cp .env.sample  .env
+   ```
 1. Change Django secret and database passwords:
-   `perl -pi -e 's/TODOrandom/do { chomp(my $x = qx(openssl rand -hex 16)); $x }/ge' docker-compose/.env`
-1. (optional) create `settings_local.py` via `cp settings_local.py.sample settings_local.py` (or use the default settings for simple configurations)
+   ```bash
+   perl -pi -e 's/TODOrandom/do { chomp(my $x = qx(openssl rand -base64 39)); $x }/ge' .env
+   ```
+1. **(optional)** Create `settings_local.py` via `cp settings_local.py.sample settings_local.py`. Only required for configuring LDAP or changing more advanced settings.
+1. Run `docker compose up`
+1. Login credentials of the first administrator account is printed in the `elnx` container logs.
+    - Log in at `http://localhost:8000`
 
-### SSL Certificates
-If SSL certificates need to be provided from host to containers, please specify following env vars with corresponding paths to cretificates using either secets of mounts to `web` and `celery` containers:
- - LDAPTLS_CACERT
- - REQUESTS_CA_BUNDLE
- - SSL_CERT_FILE
- - CURL_CA_BUNDLE
+Call management commands with:
+
+```bash
+docker compose exec web ./manage.py [command]
+```
+
+For example, `docker compose exec web ./manage.py createsuperuser` to create an additional superuser.
 
 
-### Configuration
+## Configuration in `settings.py`
 
 Here are some settings option you might want to use in your local `setting_local.py` module. For a complete list of configuration options see `settings_local.py.sample`.
 
 ```python
 # Puts whole app in Debug mode: instead of alerting admins for some errors like HTTP 500 or 404 you'll see a debug page with all available information.
-# Never use this in production environment, even though the most sensitive paramteres are hidden, also causes some lesser memory leaks.
-DEBUG = True
+# Never use this in production environment, even though the most sensitive paramteres are hidden, it is wildly insecure
+# (i.e. anyone can reset any user's password if the mailserver fails: the message containing the reset token is not censored)
+DEBUG = False
 
 # Mandatory security feature - all the hosts that ELNX is available at must be listed here or en error will be raised
 ALLOWED_HOSTS = ["elnx.cz"]
@@ -72,6 +84,9 @@ ADMINS = (
     ('Admin 2', 'admin2@elnx.cz'),
 )
 
+# superusers will get Django debug page on exceptions
+ALLOW_ADMIN_DEBUG_ERRORS = True
+
 # shows in HTML title and in some E-mail templates
 SITE_TITLE = "ELNX"
 
@@ -79,21 +94,25 @@ SITE_TITLE = "ELNX"
 MEDIA_ROOT = "/opt/media"
 ```
 
+ELNX is written in Django, so you can set [any Django setting](https://docs.djangoproject.com/en/5.2/ref/settings/).
+LDAP authentication is implemented using [django-auth-ldap package](https://django-auth-ldap.readthedocs.io/en/latest/), which is also configured in `settings.py`.
 
-## Build & run
- All compose commands must be run from the `docker-compose` directory (where the `.env` file lives):
- ```bash
- cd docker-compose
- docker compose up -d --build
- ```
- For local customizations create `docker-compose/docker-compose.override.yml`.
- It is merged automatically (e.g. to mount your own `settings_local.py` into `web`, `celery` and `celery-beat`, or to expose additional ports).
- Call management commands with
- ```bash
- docker compose exec web ./manage.py [command]
- ```
 
-For example `docker compose exec web ./manage.py createsuperuser` to create an additional superuser.
+## Build and run from source code
+
+
+```
+git clone git@github.com:CZ-OPENSCREEN/elnx.git elnx
+cd elnx
+TODO remove SSH agent
+podman build --ssh default=$SSH_AUTH_SOCK -t cerit.io/exyi/elnx:preview -f elnx/Dockerfile .
+cd elnx/docker-compose
+```
+
+Then follow guide on _Containerized setup_ above.
+
+
+## Nginx reverse proxy
 
 Setup Nginx only to pass the request to container.
 
@@ -113,5 +132,17 @@ Setup Nginx only to pass the request to container.
 
 ## Update
 
-1. git pull elnx repository
-2. re-run `docker compose up -d --build` command
+```
+docker compose pull
+```
+
+## Troubleshooting
+
+<details>
+<summary>Expand troubleshooting</summary>
+
+* **Providing system SSL Certificates**
+   - If SSL certificates need to be provided from host to containers, please specify following env vars with paths to mounted certificates (i.e. /etc/ssl/certs/ca-bundle.crt) to `web` and `celery` containers:
+     `LDAPTLS_CACERT`, `REQUESTS_CA_BUNDLE`, `SSL_CERT_FILE`, `CURL_CA_BUNDLE`
+
+</details>

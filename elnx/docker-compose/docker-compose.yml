@@ -12,7 +12,7 @@ name: elnx
 
 services:
   db:
-    image: "postgres:15-alpine"
+    image: "docker.io/postgres:15-alpine"
     volumes:
       - db_data:/var/lib/postgresql/data
     environment:
@@ -21,19 +21,19 @@ services:
     restart: unless-stopped
 
   web:
-    image: elnx
-    build:
+    image: ghcr.io/cz-openscreen/elnx:preview
+    # build:
       # ssh:
       #   - default=$HOME/.ssh/id_rsa
-
-      context: ../..
-      dockerfile: elnx/Dockerfile
+      # context: ../..
+      # dockerfile: elnx/Dockerfile
     volumes:
       - web_static:/opt/screenx/static
       - web_media:/opt/media
       - web_tmp:/opt/tmp
-    # security_opt:
-    #   - seccomp:podman-seccomp-profile.json # stolen seccomp.json from Podman, makes bubblewrap work
+    # Comment out if using Podman
+    security_opt:
+      - seccomp:podman-seccomp-profile.json # stolen seccomp.json from Podman, makes bubblewrap work
     environment:
       - INIT_DB=1
       - DJANGO_MIGRATE=1
@@ -55,15 +55,15 @@ services:
     restart: unless-stopped
 
   celery:
-    image: elnx
-    pull_policy: never
+    image: ghcr.io/cz-openscreen/elnx:preview
     command: ["celery", "-A", "screenx", "worker", "-l", "info"]
     volumes:
       - web_static:/opt/screenx/static
       - web_media:/opt/media
       - web_tmp:/opt/tmp
-    # security_opt:
-    #   - seccomp:podman-seccomp-profile.json # stolen seccomp.json from Podman, makes bubblewrap work
+    # Comment out if using Podman
+    security_opt:
+      - seccomp:podman-seccomp-profile.json # stolen seccomp.json from Podman, makes bubblewrap work
     environment:
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
       - DATABASE_HOST=${DATABASE_HOST:-db}
@@ -81,8 +81,7 @@ services:
     restart: unless-stopped
 
   celery-beat:
-    image: elnx
-    pull_policy: never
+    image: ghcr.io/cz-openscreen/elnx:preview
     command: ["celery", "-A", "screenx", "beat", "-l", "info"]
     volumes:
       - web_static:/opt/screenx/static:ro
@@ -105,7 +104,7 @@ services:
     restart: unless-stopped
 
   redis:
-    image: redis:7.4.0-alpine3.20
+    image: docker.io/redis:7.4.0-alpine3.20
     restart: unless-stopped
 
   nginx:
