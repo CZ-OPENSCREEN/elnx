@@ -13,7 +13,7 @@ from django.core.handlers.exception import response_for_exception
 from django_vite.core.asset_loader import DjangoViteAssetLoader
 
 from api.openapi_views import CustomizedSpectacularRedocView
-from django_utils.urls import path as ppath
+from screenx.utils.urls import path as ppath
 
 from . import views
 from .views_autocomplete import model_autocomplete

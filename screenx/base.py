@@ -29,7 +29,7 @@ from django.apps import apps
 from django.conf import settings
 from django.utils.module_loading import import_string
 
-from django_utils.urls import path as ppath, user_view_permission
+from screenx.utils.urls import path as ppath, user_view_permission
 from taggit.managers import TaggableManager
 from taggit.forms import TagWidget
 

@@ -50,7 +50,7 @@ class ScreenxURLsAutohook(AppConfig):
         return import_string(f"{settings.ROOT_URLCONF}.urlpatterns")
 
     def hook_urls(self):
-        from django_utils.urls import path as ppath
+        from screenx.utils.urls import path as ppath
         # urlpatterns = import_string(f"{settings.ROOT_URLCONF}.urlpatterns")
         p = ppath if self.secure_urls else path
         self.root_urlconf.append(p(self.prefix, include(f"{self.name}.urls")))
