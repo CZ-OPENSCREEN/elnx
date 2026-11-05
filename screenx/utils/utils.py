@@ -15,7 +15,7 @@ import math
 # import codecs
 import csv
 import tempfile
-from typing import Iterable, Any, Callable, cast, Sequence, Iterator
+from typing import Iterable, Any, Callable, cast, Sequence, Iterator, Literal
 # import urllib.parse
 from django.core.files import File
 import secrets
@@ -185,7 +185,7 @@ def _model_autocomplete(
         pks = []
         for nk in nks:
             try:
-                pks.append(str(model.objects.get_by_natural_key(nk).pk))
+                pks.append(str(model.objects.get_by_natural_key(nk).pk))  # pyrefly: ignore[missing-attribute]
             except model.DoesNotExist:
                 pass
     if pks:
@@ -428,7 +428,7 @@ class ImportFiles:
             self.write_meta(itype, data={"importing": False})
         self.write_meta(itype, file_path, meta)
 
-    def upload_dir(self, path, itype, check=None, filename=None):
+    def upload_dir(self, path: str, itype: str, check, filename: str):
         dir_path = self.type_dir(itype)
         pathlib.Path(dir_path).mkdir(parents=True, exist_ok=True)
         shutil.move(path, join_path(dir_path, os.path.basename(filename)))
@@ -622,7 +622,7 @@ def iter_csv_or_excel(of, type="text/csv", csv_detect_dialect=False, header=True
             else:
                 res = from_bytes(of.read()).best()
                 sio = io.StringIO(str(res))
-            params = {}
+            dialect = "excel"
             if csv_detect_dialect:
                 try:
                     dialect = csv.Sniffer().sniff(sio.getvalue(), delimiters=",;\t")
@@ -635,13 +635,12 @@ def iter_csv_or_excel(of, type="text/csv", csv_detect_dialect=False, header=True
                         "basic", delimiter=",", quotechar='"', lineterminator="\n"
                     )
                     dialect = "basic"
-                params["dialect"] = dialect
             # print(sio.getvalue())
             # if getattr(of, 'encoding', None) != 'UTF-8':
             #     of = codecs.iterdecode(of, 'utf-8')
             #     # reader = InsensitiveDictReader(of)
             if header:
-                reader = csv.DictReader(sio, **params)
+                reader = csv.DictReader(sio, dialect=dialect)
                 for row in reader:
                     # excplicitely strip column
                     sr = {}
@@ -649,7 +648,7 @@ def iter_csv_or_excel(of, type="text/csv", csv_detect_dialect=False, header=True
                         sr[k.strip()] = v.strip()
                     yield sr
             else:
-                reader = csv.reader(sio, **params)
+                reader = csv.reader(sio, dialect=dialect)
                 for row in reader:
                     yield row
 
@@ -663,6 +662,7 @@ def iter_csv_or_excel(of, type="text/csv", csv_detect_dialect=False, header=True
                 # excplicitely strip column
                 sr = {}
                 for k, v in row.items():
+                    assert isinstance(k, str)
                     sr[k.strip()] = v.strip() if isinstance(v, str) else v
                 yield sr
         else:
@@ -888,7 +888,7 @@ def browse_model(queryset, search_fields, q=None, pagination_params=None):
         @pagination_params: dict-like object (e.g. request.GET) containing pagination parameters:
             page, onPage, sortBy, desc
     """
-    pagination = None
+    pagination: dict[str, Any] | None = None
     if pagination_params:
         pagination = {k: v for k, (v, _) in pagination_defaults.items()}
         for pn, (_, pt) in pagination_defaults.items():
@@ -922,7 +922,7 @@ def browse_model(queryset, search_fields, q=None, pagination_params=None):
             )
         page = pagination["page"]
         on_page = pagination["onPage"]
-        if on_page > 0:
+        if on_page and on_page > 0:
             queryset = queryset[
                 (page - 1) * on_page:(page - 1) * on_page + on_page
             ]

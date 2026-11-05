@@ -74,13 +74,13 @@ def tag_update(queryset: models.QuerySet[models.Model], tag: str, *, add: bool =
         ).delete()
         return
 
-    tag, _ = tg_models.Tag.objects.get_or_create(name__iexact=tag, defaults={"name": tag})
+    tag_model, _ = tg_models.Tag.objects.get_or_create(name__iexact=tag, defaults={"name": tag})
     tagged = set(tg_models.TaggedItem.objects.filter(
-        tag=tag, object_id__in=pks, content_type=ct
+        tag=tag_model, object_id__in=pks, content_type=ct
     ).values_list("object_id", flat=True))
     bulk = []
     for pk in pks - tagged:
-        bulk.append(tg_models.TaggedItem(tag=tag, content_type=ct, object_id=pk))
+        bulk.append(tg_models.TaggedItem(tag=tag_model, content_type=ct, object_id=pk))
     if bulk:
         tg_models.TaggedItem.objects.bulk_create(bulk, batch_size=1000)
 
