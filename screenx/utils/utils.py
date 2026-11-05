@@ -566,7 +566,7 @@ def build_absolute_url(name, *args, **kwargs):
     at first index, but don't require request to work
     """
     path = reverse(name, args=args, kwargs=kwargs)
-    from django_utils.middleware import get_current_request
+    from screenx.middleware import get_current_request
     req = get_current_request()
     if req:
         return req.build_absolute_uri(path)

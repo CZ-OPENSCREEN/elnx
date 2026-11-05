@@ -13,7 +13,7 @@ class SXWebauthnConfig(ScreenxURLsAutohook):
         super().ready()
         # from sxwebauthn import models as wmodels
         from screenx.views_users import user_settings, register_login_option
-        # from django_utils.middleware import get_current_request
+        # from screenx.middleware import get_current_request
         register_login_option("sxwebauthn", "webauthn", "Passkey authentication")
 
         user_settings.add_section("webauthn", "Passkey devices")

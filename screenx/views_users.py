@@ -46,7 +46,7 @@ from django_registration.backends.activation.views import RegistrationView as Ba
 # from django.utils.datastructures import MultiValueDict
 from django_registration.exceptions import ActivationError
 
-from django_utils.middleware import get_current_user  # , get_current_request
+from screenx.middleware import get_current_user  # , get_current_request
 from django_utils.urls import path  # , user_view_permission
 from screenx.password_validation import password_leak_count
 from screenx.utils.db import get_cursor

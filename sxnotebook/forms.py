@@ -6,7 +6,7 @@ from django.utils import timezone
 from django.contrib.contenttypes.models import ContentType
 from taggit.models import TaggedItem
 
-from django_utils.middleware import get_current_request
+from screenx.middleware import get_current_request
 from screenx.forms import ModelField, ModelMultipleField
 from screenx.models import UserGroup
 

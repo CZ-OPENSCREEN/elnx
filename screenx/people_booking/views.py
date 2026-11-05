@@ -10,7 +10,7 @@ from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurity
 from sxbooking.models import BOOKING_TYPES
 from screenx.models import UserToGroup, User
 
-from django_utils.middleware import get_current_user
+from screenx.middleware import get_current_user
 
 from .forms import PeopleBookingForm, get_permissions
 from .models import PeopleBooking, Subject

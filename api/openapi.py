@@ -171,7 +171,7 @@ class ScreenxAutoSchema(AutoSchema):
         return instance
 
     def _postprocess_serializer_schema(self, schema: dict, serializer, direction):
-        from django_utils.middleware import get_current_request
+        from screenx.middleware import get_current_request
         req = get_current_request()
         allow_html = req and 'html' in req.GET
         # Root ScreenXSerializer are initialized with include=['all']

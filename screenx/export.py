@@ -14,7 +14,7 @@ import pandas
 from django.http import HttpResponse, StreamingHttpResponse, HttpResponseBadRequest, JsonResponse
 from django.db import models
 from django.utils import timezone
-from django_utils.middleware import set_current_user
+from screenx.middleware import set_current_user
 
 from screenx import utils
 

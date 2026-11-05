@@ -27,7 +27,7 @@ from django.db import transaction
 from django.urls import reverse
 from django.conf import settings
 
-from django_utils.middleware import get_current_request
+from screenx.middleware import get_current_request
 
 from screenx.base import ScreenxView, Browse
 from screenx.views_projects import ProjectBrowse

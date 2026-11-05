@@ -12,7 +12,7 @@ from django.utils import timezone
 from django.utils.functional import cached_property
 
 # from ModelTracker.Tracker import ModelTracker
-# from django_utils.middleware import get_current_user
+# from screenx.middleware import get_current_user
 from mptt.models import MPTTModel, TreeForeignKey
 from screenx.html_sanitization import SANITIZER
 from screenx.models import ScreenxModel, User
