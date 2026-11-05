@@ -11,7 +11,6 @@ from .utils import (
         Progress as Progress,
         comma_splitter as comma_splitter,
         iter_csv_or_excel as iter_csv_or_excel,
-        maybe_safe_return_file as maybe_safe_return_file,
         browse_model as browse_model,
         get_number as get_number,
         build_absolute_url as build_absolute_url,
@@ -23,6 +22,8 @@ from .file import (
         join_path as join_path,
         sanitize_filename as sanitize_filename,
 )
+
+from .returned_file import maybe_safe_return_file as maybe_safe_return_file
 
 from . import (
         db as db,

@@ -23,6 +23,7 @@ from taggit import models as tg_models
 from celery.result import AsyncResult
 
 from . import models as screenx_models
+from .models import User
 from . import utils_user_data as user_data
 from .base import ScreenxView
 from . import utils
