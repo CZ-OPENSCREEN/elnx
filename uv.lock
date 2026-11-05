@@ -772,11 +772,6 @@ wheels = [
 ]
 
 [[package]]
-name = "django-utils"
-version = "1.0.3"
-source = { git = "git@git.example/czos/django_utils.git?rev=v1.0.3#ca60f2135b4543fdbacf888fb854d2d6c32597fd" }
-
-[[package]]
 name = "django-vite"
 version = "3.1.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2417,7 +2412,6 @@ dependencies = [
     { name = "django-rdkit" },
     { name = "django-registration" },
     { name = "django-taggit" },
-    { name = "django-utils" },
     { name = "django-vite" },
     { name = "djangorestframework" },
     { name = "drf-spectacular", extra = ["sidecar"] },
@@ -2498,7 +2492,6 @@ requires-dist = [
     { name = "django-rdkit", git = "https://github.com/rdkit/django-rdkit.git" },
     { name = "django-registration", specifier = "~=5.2" },
     { name = "django-taggit", specifier = "==5.0.1" },
-    { name = "django-utils", git = "git@git.example/czos/django_utils.git?rev=v1.0.3" },
     { name = "django-vite", specifier = ">=3.1.0" },
     { name = "djangorestframework", specifier = "==3.16.1" },
     { name = "drf-spectacular", extras = ["sidecar"], specifier = ">=0.29.0" },
