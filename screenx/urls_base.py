@@ -16,7 +16,7 @@ from api.openapi_views import CustomizedSpectacularRedocView
 from django_utils.urls import path as ppath
 
 from . import views
-from .utils.utils import model_autocomplete
+from .views_autocomplete import model_autocomplete
 from . import views_users as vu
 from .views_usergroups import UserGroups
 

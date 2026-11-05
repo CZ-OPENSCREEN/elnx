@@ -42,7 +42,7 @@ from .export import ExportFormat, ExportXLS, ExportCSV, ExportJSON, ExportMixin
 from .filters import FilterMixin
 from .stats import StatMixin
 from .utils.db import tag_update
-from .utils.utils import _model_autocomplete
+from .views_autocomplete import model_autocomplete_core
 
 logger = logging.getLogger(__name__)
 
@@ -977,7 +977,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
         res = []
         if isinstance(field, models.ForeignKey):
             rel_model = field.related_model
-            opts, _count = _model_autocomplete(req.user, rel_model, query="__GET__", max_length=False)
+            opts, _count = model_autocomplete_core(req.user, rel_model, query="__GET__", max_length=False)
             assert opts is not None
             # all_ids = cls.get_ids()
             for opt in opts:
