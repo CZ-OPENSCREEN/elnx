@@ -22,7 +22,6 @@ from django.core.files.uploadedfile import UploadedFile
 from django.urls import reverse, resolve
 from django.contrib.postgres.search import SearchQuery
 
-from django_utils.db import query_to_dicts
 # from mptt.utils import drilldown_tree_for_node
 
 from screenx import protected_http_client
@@ -728,23 +727,9 @@ def record_person_filter(project: Project | None, data, deleted=False) -> set[in
     return None
 
 
-# def file_access_check(proj, rec, fid):
-#     query_to_dicts(
-#         """SELECT * FROM sxnotebook_record AS rec
-#             LEFT JOIN sxnotebook_recordversion AS rv ON rv.record_id  = rec.id
-#             LEFT JOIN sxnotebook_recordversion_files AS rvf ON rvf.recordversion_id = rv.id
-#             WHERE rec.project_id = %d AND rec.id = %d AND rvf.recordfile_id = %s
-#         """.format(
-#             models.Record._meta.db_table,
-#             models.RecordVersion._meta.db_table,
-#             models.RecordVersion.files.through._meta.db_table,
-#         ),
-#         proj, rec, fid
-#     )
-
 
 def file_access_check(fid: int) -> bool:
-    qd = query_to_dicts(
+    qd = utils.db.sql_dicts(
         """SELECT rec.project_id as project_id FROM {} AS rec
             LEFT JOIN {} AS rv ON rv.record_id  = rec.id
             LEFT JOIN {} AS rvf ON rvf.recordversion_id = rv.id

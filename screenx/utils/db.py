@@ -7,19 +7,21 @@ from django.db.models.expressions import RawSQL
 
 logger = logging.getLogger(__name__)
 
-def dictfetchall(cursor: CursorWrapper):
-    "Return all rows from a cursor as a dict"
+def dictfetchall(cursor: CursorWrapper) -> Iterator[dict[str, Any]]:
+    "Return rows from a cursor as an lazy iterator of dicts"
 
-    if cursor.description is not None:
-        columns = [col[0] for col in cursor.description]
+    try:
+        if cursor.description is not None:
+            col_names = [col[0] for col in cursor.description]
 
-        return [
-            dict(zip(columns, row))
-            for row in cursor.fetchall()
-        ]
-
-    else:
-        return []
+            while True:
+                row = cursor.fetchone()
+                if row is None:
+                    break
+                row_dict = dict(zip(col_names, row))
+                yield row_dict
+    finally:
+        cursor.close()
 
 
 def get_cursor(db="default") -> CursorWrapper:
@@ -27,9 +29,10 @@ def get_cursor(db="default") -> CursorWrapper:
     return cursor
 
 
-def sql(sql_val, params=None, db="default") -> list[dict[str, Any]]:
+def sql_dicts(sql: str, *params: Any, db: str = "default") -> Iterator[dict[str, Any]]:
+    """Run a simple query and produce a Generator of dictionaries with keys for the column values selected."""
     cursor = get_cursor(db)
-    cursor.execute(sql_val, params)
+    cursor.execute(sql, params)
     return dictfetchall(cursor)
 
 
