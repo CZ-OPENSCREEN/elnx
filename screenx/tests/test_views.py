@@ -14,7 +14,7 @@ from django.utils.http import parse_header_parameters
 from screenx import utils_user_data as user_data
 from screenx.models import Attachment, UserSetting, User
 
-from screenx.file_utils import join_path
+from screenx.utils.file import join_path
 
 
 class AttachmentViewTest(TestCase):

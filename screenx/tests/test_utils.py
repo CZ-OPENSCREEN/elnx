@@ -2,12 +2,13 @@ import pytest
 from django.test import TestCase
 from screenx import utils
 from screenx.models import User
-from screenx.file_utils import join_path, sanitize_filename
+from screenx.utils.file import join_path, sanitize_filename
 from screenx.utils import (
-    dictfetchall, setify, group_by, dumps,
-    parse_request_data, comma_splitter, tag_update, get_number,
+    setify, group_by, dumps,
+    parse_request_data, comma_splitter, get_number,
     build_absolute_url
 )
+from screenx.utils.db import dictfetchall, tag_update
 import screenx.utils_user_data as user_data
 from django.http import HttpRequest
 from django.contrib.contenttypes.models import ContentType

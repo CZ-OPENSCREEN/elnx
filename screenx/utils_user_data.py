@@ -12,7 +12,7 @@ from django.conf import settings
 # from django.core import exceptions
 from django.core.exceptions import ValidationError
 
-from screenx.file_utils import join_path
+from screenx.utils.file import join_path
 
 
 def tmpdir(user, id: str):

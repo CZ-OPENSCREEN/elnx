@@ -15,7 +15,7 @@ from django.utils.timezone import now
 from django.urls import reverse
 from django.core.exceptions import PermissionDenied
 
-from screenx.file_utils import join_path
+from screenx.utils.file import join_path
 
 from .models import Collection, Record, RecordFile, RecordVersion
 from .utils import html_text

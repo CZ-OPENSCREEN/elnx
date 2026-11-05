@@ -11,7 +11,7 @@ from taggit.utils import parse_tags
 from django.db import transaction
 
 from screenx.imports import extract_archive
-from screenx.file_utils import join_path, sanitize_filename
+from screenx.utils.file import join_path, sanitize_filename
 
 from .api.serializers import CollectionSerializer
 from . import utils_db as dbutils

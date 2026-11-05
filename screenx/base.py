@@ -41,7 +41,8 @@ from .models import UserSetting, UserToGroup
 from .export import ExportFormat, ExportXLS, ExportCSV, ExportJSON, ExportMixin
 from .filters import FilterMixin
 from .stats import StatMixin
-from .utils import tag_update, _model_autocomplete
+from .utils.db import tag_update
+from .utils.utils import _model_autocomplete
 
 logger = logging.getLogger(__name__)
 
@@ -889,7 +890,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
                         if k == "tags":
                             if v:
                                 for val in v:
-                                    tag_update(query, val["name"], not val.get("remove"))
+                                    tag_update(query, val["name"], add=not val.get("remove"))
                         elif isinstance(desc.field, models.ManyToManyField):
                             if desc.reverse:
                                 accessor = desc.field.attname

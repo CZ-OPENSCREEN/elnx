@@ -2,7 +2,7 @@ import os
 
 from django.core.management.base import BaseCommand
 
-from screenx.file_utils import join_path
+from screenx.utils.file import join_path
 from sxnotebook.models import RecordFile
 from sxnotebook.utils import create_thumbnails
 

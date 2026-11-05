@@ -18,7 +18,6 @@ import tempfile
 from typing import Iterable, Any, Callable, cast, Sequence, Iterator
 # import urllib.parse
 from django.core.files import File
-from django.db.backends.utils import CursorWrapper
 import secrets
 from django.utils.datastructures import MultiValueDict
 import pandas
@@ -31,56 +30,18 @@ from django.http import (
     FileResponse, HttpRequest, HttpResponse, HttpResponseBase,
     JsonResponse, QueryDict, StreamingHttpResponse, Http404
 )
-from django.db import models, transaction, connections
-from django.db.models.expressions import RawSQL
+from django.db import models
 from django.conf import settings
 from django.http.multipartparser import MultiPartParser
-from django.contrib.contenttypes import models as ct_models
 from django.utils.module_loading import import_string
 from django.utils.http import content_disposition_header
 from django.core.exceptions import ValidationError, PermissionDenied
-from django_utils.middleware import get_current_request
 from django.urls import reverse
 from rest_framework.serializers import Serializer
-from taggit import models as tg_models
 
-from .file_utils import join_path
+from .file import join_path
 
 logger = logging.getLogger(__name__)
-
-
-def dictfetchall(cursor: CursorWrapper):
-    "Return all rows from a cursor as a dict"
-
-    if cursor.description is not None:
-        columns = [col[0] for col in cursor.description]
-
-        return [
-            dict(zip(columns, row))
-            for row in cursor.fetchall()
-        ]
-
-    else:
-        return []
-
-
-def get_cursor(db="default") -> CursorWrapper:
-    cursor = connections[db].cursor()
-    return cursor
-
-
-def sql(sql_val, params=None, db="default") -> list[dict[str, Any]]:
-    cursor = get_cursor(db)
-    cursor.execute(sql_val, params)
-    return dictfetchall(cursor)
-
-
-class ArrayToString(models.Func):
-    template = "%(function)s(%(expressions)s, '%(delimiter)s')"
-
-    def __init__(self, expression, delimiter, *, function='array_to_string'):
-        self.function = function
-        super().__init__(expression, delimiter=delimiter, output_field=models.TextField())
 
 
 def json_dir2data(datadir):
@@ -114,14 +75,6 @@ def json_dir2data(datadir):
         # res[ln] = map(lambda x: x[1], ld)
     return res
 
-
-def get_next_id(model_class: type[models.Model]):
-    """ Manually assigns model ID from the PostgreSQL serial sequence """
-    table = model_class._meta.db_table
-    id_column = model_class._meta.pk.name
-    with get_cursor() as cur:
-        cur.execute("SELECT nextval(pg_get_serial_sequence(%s, %s))", [table, id_column])
-        return cur.fetchone()[0]
 
 
 def setify(records, field=None) -> set[Any]:
@@ -172,17 +125,6 @@ def group_by_fn[T, U](records: Iterable[T] | None, key: Callable[[T], U], defaul
     return groups
 
 
-@transaction.atomic
-def bulk_store(objects, table=None, app=None):
-    logger.debug("STORE %d OBJECTS", len(objects))
-    if table is None or app is None:
-        for obj in objects:
-            obj.save()
-
-    else:
-        apps.get_model(app, table).objects.bulk_create(objects)
-
-
 def rename_dict[T](source: dict[str, T], **kwargs: str) -> dict[str, T]:
     """
     rename_dict({'a': 1, 'b': 2}, a="b", b="a", x="a")
@@ -199,16 +141,6 @@ def rename_dict[T](source: dict[str, T], **kwargs: str) -> dict[str, T]:
 def rename_dicts[T](source: Iterable[dict[str, T]], **kwargs: str) -> Iterable[dict[str, T]]:
     return (rename_dict(s, **kwargs) for s in source)
 
-
-def order_by_pks(ids, field="pk"):
-    """
-        Preserve order of objects in queryset given by PKs
-
-        Usage: Model.objects.filter(pk__in=pks).order_by(order_by_pks(pks))
-    """
-    return models.Case(
-        *[models.When(then=pos, **{field: i}) for pos, i in enumerate(ids)]
-    )
 
 
 def dumps(obj):
@@ -679,41 +611,6 @@ def comma_splitter(tag_string):
     return [t.strip() for t in tag_string.split(',') if t.strip()]
 
 
-def tag_update(queryset, tag, add=True):
-    pks = {q.pk for q in queryset}
-    Model = queryset.model
-    ct = ct_models.ContentType.objects.get_for_model(Model)
-    if not add:
-        tg_models.TaggedItem.objects.filter(
-            tag__name__iexact=tag, content_type=ct, object_id__in=pks
-        ).delete()
-        return
-
-    tag, _ = tg_models.Tag.objects.get_or_create(name__iexact=tag, defaults={"name": tag})
-    tagged = set(tg_models.TaggedItem.objects.filter(
-        tag=tag, object_id__in=pks, content_type=ct
-    ).values_list("object_id", flat=True))
-    bulk = []
-    for pk in pks - tagged:
-        bulk.append(tg_models.TaggedItem(tag=tag, content_type=ct, object_id=pk))
-    if bulk:
-        tg_models.TaggedItem.objects.bulk_create(bulk, batch_size=1000)
-
-
-def iter_queryset(qs, batch_size=1000):
-    count = qs.count()
-    batches = math.ceil(count / batch_size)
-    ids = set()
-    qs = qs.order_by("pk")
-    for b in range(batches):
-        start = b * batch_size
-        for obj in qs[start:start + batch_size]:
-            if obj[0] in ids:
-                logger.warning("d'oh")
-            ids.add(obj[0])
-            yield obj
-
-
 def iter_csv_or_excel(of, type="text/csv", csv_detect_dialect=False, header=True):
     excel_ct = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     if type == "excel":
@@ -1050,6 +947,7 @@ def build_absolute_url(name, *args, **kwargs):
     at first index, but don't require request to work
     """
     path = reverse(name, args=args, kwargs=kwargs)
+    from django_utils.middleware import get_current_request
     req = get_current_request()
     if req:
         return req.build_absolute_uri(path)
@@ -1071,21 +969,6 @@ def build_absolute_url(name, *args, **kwargs):
         f"{path}"
     )
 
-
-def replace_all_records(
-    model: type[models.Model], records: Iterable[models.Model], *, batch_size: int | None = None
-) -> None:
-    with transaction.atomic():
-        model.objects.all().delete()
-        model.objects.bulk_create(records, batch_size=batch_size)
-
-class RawCheckCondition(RawSQL):
-    """Allows using RawSQL in conditionals such as check constraint."""
-
-    conditional = True
-
-    def __init__(self, expr: str, params: Sequence = ()):
-        super().__init__(expr, params, output_field=models.BooleanField())
 
 def fail_if_none[T](x: T | None, msg: Any = None) -> T:
     """Helper to get rid of 'Object of class `NoneType` has no attribute `xyz`' type errors."""

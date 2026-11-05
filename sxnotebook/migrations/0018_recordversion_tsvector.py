@@ -69,7 +69,7 @@ class Migration(migrations.Migration):
                     ),
                     "||",
                     django.contrib.postgres.search.SearchVector(
-                        screenx.utils.ArrayToString(
+                        screenx.utils.db.ArrayToString(
                             "tag_names", " ", function='array_to_string_immutable'
                         ),
                         config="english",

@@ -23,8 +23,7 @@ from django.conf import settings
 from django.db import transaction
 
 from screenx.base import ScreenxView
-from .utils import ImportFiles
-from .file_utils import join_path
+from .utils import ImportFiles, join_path
 from . import tasks
 
 logger = logging.getLogger("screenx.import")

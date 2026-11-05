@@ -33,7 +33,7 @@ from openpyxl.utils import rows_from_range, column_index_from_string
 from django.utils.functional import cached_property
 
 from screenx.bubblewrap_helper import bubblewrap
-from screenx.file_utils import join_path
+from screenx.utils.file import join_path
 from sxnotebook.models import RecordFile
 
 logger = logging.getLogger(__name__)

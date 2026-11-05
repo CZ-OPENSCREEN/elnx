@@ -4,7 +4,7 @@ from django.core.management.base import BaseCommand
 from django.apps import apps
 from django.conf import settings
 
-from screenx.file_utils import join_path
+from screenx.utils.file import join_path
 
 
 class Command(BaseCommand):

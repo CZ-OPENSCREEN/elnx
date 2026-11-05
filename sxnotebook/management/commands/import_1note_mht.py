@@ -17,7 +17,7 @@ from django.utils.text import slugify
 
 # from sxnotebook.utils_db import importMHTML
 # from sxnotebook.utils import MHTMLParser
-from screenx.file_utils import join_path
+from screenx.utils.file import join_path
 from sxnotebook.utils_db import ImportMHTML
 # from sxnotebook.models import Record, RecordVersion, Collection
 from sxnotebook.export import checkdir

@@ -12,7 +12,7 @@ from django.conf import settings
 from django.urls import include, path, reverse
 from . import settings as s  # noqa
 
-from screenx.file_utils import join_path
+from screenx import utils
 from screenx.utils_static import get_static_project
 
 
@@ -25,7 +25,6 @@ class ProjectNotebookDict(TypedDict):
     signed: Annotated[bool | datetime.datetime, "Last time a record was signed"]
 
 def project_notebooks(instance_ids: Iterable[int]) -> dict[int, ProjectNotebookDict]:
-    from screenx import utils
     from sxnotebook.models import RecordVersion
 
     records = RecordVersion.objects.filter(
@@ -114,7 +113,7 @@ class SxnotebookConfig(ScreenxURLsAutohook):
             bd = os.listdir(d)[0]
             res = []
             for tgt in ["dist", "images", "index.html"]:
-                res.append((join_path(bd, tgt), ""))
+                res.append((utils.join_path(bd, tgt), ""))
             return res
 
         if mpu:

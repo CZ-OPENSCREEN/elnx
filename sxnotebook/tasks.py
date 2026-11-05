@@ -18,7 +18,7 @@ from screenx.bubblewrap_helper import bubblewrap
 from screenx.celery import app
 from screenx.models import Project, User
 from screenx.utils import ImportFiles
-from screenx.file_utils import join_path, sanitize_filename
+from screenx.utils.file import join_path, sanitize_filename
 from screenx.utils_settings import CustomSettings
 
 from .utils_db import save_file, get_root_collection_name
