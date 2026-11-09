@@ -16,6 +16,7 @@ allow_downgrade = getattr(settings, "DEBUG_ALLOW_WITHOUT_SANDBOX", False)
 FsMountOption = Union[
     tuple[Literal["ro"], str],
     tuple[Literal["ro"], str, str],
+    tuple[Literal["ro_try"], str, str],
     tuple[Literal["ro_tmp_overlay"], str, str],
     tuple[Literal["writable"], str, str],
     tuple[Literal["tmp"], str],
@@ -94,6 +95,7 @@ def bubblewrap(cmd_args: list[str], *,
                mount: Sequence[FsMountOption] = DEFAULT_MOUNT,
                mount_writable: Sequence[str] = (),
                mount_ro: Sequence[str] = (),
+               mount_ro_try: Sequence[str] = (),
                mount_overlay_tmp: Sequence[str] = (),
                mount_tmp: Sequence[str] = (),
                mount_blackhole: Sequence[str] = (),
@@ -148,6 +150,8 @@ def bubblewrap(cmd_args: list[str], *,
             bw_args.extend(["--bind", args[0], args[-1]])
         elif mtype == "ro":
             bw_args.extend(["--ro-bind", args[0], args[-1]])
+        elif mtype == "ro_try":
+            bw_args.extend(["--ro-bind-try", args[0], args[-1]])
         elif mtype == "ro_tmp_overlay":
             bw_args.extend(["--overlay-src", args[0], "--tmp-overlay", args[-1]])
         elif mtype == "tmp":
