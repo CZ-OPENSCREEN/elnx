@@ -709,11 +709,6 @@ wheels = [
 ]
 
 [[package]]
-name = "django-ontology"
-version = "1.3.7"
-source = { git = "git@git.example/czos/ontology.git?rev=v1.3.7#d807bb9c0b42b151c75788416421a57ca14c852b" }
-
-[[package]]
 name = "django-rdkit"
 version = "0.4.0"
 source = { git = "https://github.com/rdkit/django-rdkit.git#6dcf8f677ced66f1a9c51d086d746c01753aa23f" }
@@ -2460,7 +2455,6 @@ dependencies = [
     { name = "django-filter" },
     { name = "django-model-tracker" },
     { name = "django-mptt" },
-    { name = "django-ontology" },
     { name = "django-rdkit" },
     { name = "django-registration" },
     { name = "django-taggit" },
@@ -2540,7 +2534,6 @@ requires-dist = [
     { name = "django-filter", specifier = ">=25.2" },
     { name = "django-model-tracker", git = "https://github.com/CZ-OPENSCREEN/ModelTracker.git" },
     { name = "django-mptt", specifier = ">=0.18.0" },
-    { name = "django-ontology", git = "git@git.example/czos/ontology.git?rev=v1.3.7" },
     { name = "django-rdkit", git = "https://github.com/rdkit/django-rdkit.git" },
     { name = "django-registration", specifier = "~=5.2" },
     { name = "django-taggit", specifier = "==5.0.1" },
