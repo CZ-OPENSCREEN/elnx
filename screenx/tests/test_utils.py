@@ -32,7 +32,7 @@ class DictFetchAllTest(TestCase):
                 self.closed = True
 
         cursor = MockCursor()
-        result = list(dictfetchall(cursor))
+        result = list(dictfetchall(cursor))  # type: ignore
         self.assertEqual(result, [])
         assert cursor.closed
 
@@ -54,7 +54,7 @@ class DictFetchAllTest(TestCase):
                 self.closed = True
 
         cursor = MockCursor()
-        result = list(dictfetchall(cursor))
+        result = list(dictfetchall(cursor))  # type: ignore
         self.assertEqual(result, [{'id': 1, 'name': 'test1'}, {'id': 2, 'name': 'test2'}])
         assert cursor.closed
 

@@ -1,5 +1,5 @@
 from types import ModuleType
-from typing import Any, Callable, Iterable
+from typing import Any, Callable, Iterable, Sequence
 
 from django.contrib.auth.decorators import user_passes_test
 from django.core.exceptions import PermissionDenied
@@ -49,13 +49,13 @@ def re_path(regex: str,
 def user_view_permission(user,
                          path: str | None = None,
                          name: str | None = None,
-                         args: Iterable | None = None,
+                         args: Sequence | None = None,
                          kwargs: dict | None = None,
 ) -> bool:
     """If desired url was created with url / path / re_path functions above, check if given user has acces to it"""
-    if not (name or path):
-        raise ValueError("Either view name or path must be given")
-    if name:
+    if not path:
+        if not name:
+            raise ValueError("Either view name or path must be given")
         path = reverse(name, args=args, kwargs=kwargs or {})
     view_func = resolve(path).func
 
@@ -63,9 +63,8 @@ def user_view_permission(user,
         return False
 
     permissions = getattr(view_func, "permissions", None)
-    if permissions:
-        if not user.has_perms(view_func.permissions):
-            return False
+    if permissions and not user.has_perms(permissions):
+        return False
     if (user_perms := getattr(view_func, "user_permission", None)):
         return user_perms(user)
     return True

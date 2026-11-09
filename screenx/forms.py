@@ -1,5 +1,6 @@
 import json
 import logging
+from typing import Any
 import pyotp
 
 from django import forms
@@ -38,11 +39,12 @@ class FormSerializer:
 
     def get_result(self):
         initial = self.form.initial
-        res = {
+        res: dict[str, Any] = {
             "prefix": self.form.prefix,
         }
 
         if self.formset:
+            assert isinstance(self.form, forms.BaseFormSet)
             id_fields = []
             res["id_fields"] = id_fields
             initial = []
@@ -85,6 +87,7 @@ class FormSerializer:
 
     def form_fields(self):
         if self.formset:
+            assert isinstance(self.form, forms.BaseFormSet)
             for name, field in self.form.form.base_fields.items():
                 yield name, field
             if self.pk_field:
@@ -95,6 +98,7 @@ class FormSerializer:
                     widget=forms.HiddenInput, initial=val
                 )
         else:
+            assert isinstance(self.form, forms.BaseForm)
             for name, field in self.form.fields.items():
                 yield name, field
 
