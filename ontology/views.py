@@ -60,16 +60,16 @@ def search_ontology(req, name):
     limit = req.GET.get("limit")
     tolerance = req.GET.get("tolerance")
 
-    if limit:
+    if limit is not None:
         try:
             limit = int(limit)
-        except Exception:
+        except ValueError:
             limit = None
 
-    if tolerance:
+    if tolerance is not None:
         try:
             tolerance = int(tolerance)
-        except Exception:
+        except ValueError:
             tolerance = None
 
     term_split = None

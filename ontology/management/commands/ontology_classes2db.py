@@ -56,7 +56,7 @@ class Command(BaseCommand):
                     pass
 
                 if not cid:
-                    cid = o["accession"](iri)
+                    cid = o["accession"](iri)  # pyrefly: ignore[not-callable]
 
                 ssts = []
                 for ssn, ssnodes in subsets.items():

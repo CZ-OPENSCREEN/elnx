@@ -1,3 +1,4 @@
+import logging
 import copy
 import io
 import os
@@ -11,13 +12,15 @@ from django.utils.safestring import mark_safe
 
 from .models import Oclass
 
+logger = logging.getLogger(__name__)
+
 stde = sys.stderr  # hide slow parser warning, Ain't nobody got time for that
 sio = io.StringIO()
 sys.stderr = sio
 try:
     from owlready2 import Thing, World
     from owlready2.class_construct import Restriction
-    from owlready2.class_construct import _restriction_type_2_label as RT2LABEL
+    from owlready2.class_construct import _restriction_type_2_label as RT2LABEL  # ruff: ignore[PLC2701]
     from owlready2.entity import ThingClass
 except Exception:
     sys.stderr = stde
@@ -44,7 +47,7 @@ def get_ontologies(suppress_errors=False):
         try:
             yield get_ontology(name)
         except Exception as e:
-            print(name, e)
+            logger.warning("get_ontology(%r) failed: %s", name, e, exc_info=True)
             if not suppress_errors:
                 raise
 
@@ -232,7 +235,7 @@ def get_parents(node):
     for p in node.is_a:
         if p is Thing:
             continue
-        elif isinstance(p, ThingClass):
+        if isinstance(p, ThingClass):
             # scres.append(("class", p))
             res.append(("class", p))
         if csc and isinstance(p, Restriction):
@@ -292,6 +295,7 @@ def dbxref_url(value):
             )
     if isinstance(value, str) and URL_PATTERN.match(value):
         return url2link(value)
+    return None
 
 
 def process_property(prop, value):
@@ -311,6 +315,7 @@ def process_property(prop, value):
         }
     elif isinstance(value, str):
         return value
+    return None
 
 
 def serialize_node(node, children=False, opened=False, selected=False):
@@ -429,7 +434,7 @@ def serialize_term(ontology_name, node_id):
                 "type": ptype,
             })
         except Exception:
-            pass
+            logger.warning("TODO what exceptions are caught here??", exc_info=True)
 
     props = {}
     relations = {}
@@ -458,13 +463,14 @@ def serialize_term(ontology_name, node_id):
             if pvals:
                 props[plabel] = pvals
     except Exception:
+        logger.warning("TODO what exceptions are caught here???", exc_info=True)
         props["label"] = node.label
     # print(node)
     # for dbxr in getattr(node, "hasDbXref", []):
     #     print(dbxref_url(dbxr))
 
     if relations:
-        relations = [(k, v) for k, v in relations.items()]
+        relations = list(relations.items())
         relations.sort()
     else:
         relations = None

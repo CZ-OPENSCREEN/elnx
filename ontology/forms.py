@@ -113,6 +113,7 @@ class OntologyModelForm(forms.ModelForm):
         super().__init__(data, files, **kwargs)
 
     def _save_parameters(self):
+        assert self.parameter_model is not None
         current_parameters = defaultdict(list)
         for cp in self.instance.parameters.all():
             current_parameters[cp.name].append(cp)

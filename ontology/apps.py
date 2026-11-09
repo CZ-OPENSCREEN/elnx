@@ -1,8 +1,5 @@
 from django.apps import AppConfig
-try:
-    from screenx.apps import ScreenxURLsAutohook
-except ImportError:
-    ScreenxURLsAutohook = AppConfig
+from screenx.apps import ScreenxURLsAutohook
 
 # import re
 
