@@ -689,7 +689,7 @@ wheels = [
 [[package]]
 name = "django-model-tracker"
 version = "1.7.1"
-source = { git = "git@git.example/czos/modeltracker.git#6f168ad796784cc81d008b6bcb0b827c70423022" }
+source = { git = "https://github.com/CZ-OPENSCREEN/ModelTracker.git#4d165ce0e8c6213046dd0f090a7b0ce6ee1f9606" }
 dependencies = [
     { name = "django" },
     { name = "jsonfield" },
@@ -2492,7 +2492,7 @@ requires-dist = [
     { name = "diff-match-patch", specifier = ">=20241021" },
     { name = "django", specifier = "~=5.2.8" },
     { name = "django-filter", specifier = ">=25.2" },
-    { name = "django-model-tracker", git = "git@git.example/czos/modeltracker.git" },
+    { name = "django-model-tracker", git = "https://github.com/CZ-OPENSCREEN/ModelTracker.git" },
     { name = "django-mptt", specifier = ">=0.18.0" },
     { name = "django-ontology", git = "git@git.example/czos/ontology.git?rev=v1.3.7" },
     { name = "django-rdkit", git = "https://github.com/rdkit/django-rdkit.git" },
