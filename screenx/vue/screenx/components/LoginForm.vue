@@ -267,7 +267,7 @@
                         this.twofaMethod = method;
                     }
                     if(res.twofa_locked === false) {
-                        Notify.create({message: "You have successfuly unlocked your account." +
+                        Notify.create({message: "You have successfully unlocked your account." +
                                                   (method ? " Now please enter the one-time password from your authenticator app." : ""),
                                        type: "positive"})
                     }

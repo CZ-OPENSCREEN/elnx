@@ -464,7 +464,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
             "message": (
                 "A newer version of this concept already exists"
                 if isinstance(err, OldConceptError)
-                else "A new version of this record was alredy created"
+                else "A new version of this record was already created"
             )
         })
 

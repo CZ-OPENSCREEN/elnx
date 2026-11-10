@@ -88,7 +88,7 @@ export default {
             // Step 2: Start WebAuthn registration
             if(!navigator?.credentials?.create){
                 Notify.create({
-                    message: "Your brower is not compatible with WebAuthn",
+                    message: "Your browser is not compatible with WebAuthn",
                     type: "warning",
                 });
                 return;

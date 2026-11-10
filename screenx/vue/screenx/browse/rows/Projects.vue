@@ -99,7 +99,7 @@
 
         data() {
             return {
-                fields: ["Descrition"],
+                fields: ["Description"],
                 icon,
             }
         },

@@ -45,7 +45,7 @@
                 <q-select ref="licenseSelectRef" v-if="zenodoMetadata.access_right ==='open' || zenodoMetadata.access_right === 'embargoed'" v-model="zenodoMetadata.extra_metadata.license" :options="licenseOptions" label="License" dense filled emit-value map-options class="q-mt-sm" @focus="onLicenseSelect" :loading="fetchingLicenses" />
                 <q-input v-if="zenodoMetadata.access_right === 'embargoed'" v-model="zenodoMetadata.extra_metadata.embargo_date" type="date" label="Embargo Date" dense filled class="q-mt-sm required-field" :min="(new Date()).toISOString().split('T')[0]" />
                 <!-- Access conditions are probably no longer supported, although they are listed in the current Zenodo documentation (https://developers.zenodo.org/#representation) -->
-                <!--<q-input v-if="zenodoMetadata.access_right === 'restricted'" v-model="zenodoMetadata.extra_metadata.access_conditions" type="textarea" label="Access Conditons" dense filled class="q-mt-sm" />-->
+                <!--<q-input v-if="zenodoMetadata.access_right === 'restricted'" v-model="zenodoMetadata.extra_metadata.access_conditions" type="textarea" label="Access Conditions" dense filled class="q-mt-sm" />-->
                 <q-btn size="sm" flat dense color="primary" :label="showAdvancedMetadata ? 'Less' : 'More'" :icon="showAdvancedMetadata ? 'sym_o_arrow_drop_up' : 'sym_o_arrow_drop_down'" @click="onExtraMetadata" class="q-mt-sm" />
                 <div v-show="showAdvancedMetadata" class="q-mt-md">
                     <div v-for="field in extraMetadataFields" :key="field.value">
@@ -314,7 +314,7 @@
                 }
             }
 
-            // parallel approch to make the fetching faster
+            // parallel approach to make the fetching faster
             async function fetchZenodoLicenses(choices) {
                 const licensesUrl = 'https://zenodo.org/api/vocabularies/licenses';
                 try {

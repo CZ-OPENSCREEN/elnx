@@ -100,7 +100,7 @@
                     return `Reply to comment: ${rv}`
                 }
                 else if(edit.value){
-                    return "Edit coment";
+                    return "Edit comment";
                 }
                 else{
                     return "Add comment";

@@ -50,7 +50,7 @@ export default {
         },
         forceRedirect: { // always redirect to edit page(s) e.g. in case of standalone detail page
             type: Boolean,
-            defaul: false,
+            default: false,
         }
     },
     emits: ["edit", "detail", "tagEdit"],

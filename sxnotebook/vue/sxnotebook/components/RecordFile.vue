@@ -42,7 +42,7 @@
             </div>
         </template>
         <q-dialog
-            v-model="fs" v-bind="dialogSize" @show="$emit('fullscreen', true)" class="recod-file-view" :class='{"dialog-transparent": opacity}'
+            v-model="fs" v-bind="dialogSize" @show="$emit('fullscreen', true)" :class='{"dialog-transparent": opacity}'
             @hide="$emit('fullscreen', false); officePreviewLoaded=false" :position="dialogPos"
         >
             <q-card :style="dialogCardStyle">

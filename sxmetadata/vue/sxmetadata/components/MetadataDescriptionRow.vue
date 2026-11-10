@@ -4,7 +4,7 @@
             <div class="flex grid-gap-05">
                 <slot name="start"></slot>
 
-                 <!--  KEY ELELEMENTS -->
+                 <!--  KEY ELEMENTS -->
                  <div ref="key">
                     <component outlined :is="nameType" v-bind="nameProps" v-if="editTemplate || !inTemplate" dense class="key-field">
                         <template #append>

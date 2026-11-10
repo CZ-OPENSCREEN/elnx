@@ -847,7 +847,7 @@
                 }
             }
 
-            // fallback for cases when some images just wont load the first time
+            // fallback for cases when some images just won't load the first time
             const entriesRef = ref(null);
             watch(entriesRef, function(val){
                 if(!val){

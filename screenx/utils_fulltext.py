@@ -68,7 +68,7 @@ def headline(expression, query) -> SearchHeadline:
 class HeadlineFragment:
     """
     Fragment of the highlighted document
-    len(highlighed) == len(other) - 1
+    len(highlighted) == len(other) - 1
     """
     highlighted: list[str]
     other: list[str]

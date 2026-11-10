@@ -36,7 +36,7 @@
                                     </q-item-section>
                                     <q-item-section>
                                         Select only filtered
-                                        <q-tooltip>Clear selection and selecte filtered items</q-tooltip>
+                                        <q-tooltip>Clear selection and selected filtered items</q-tooltip>
                                     </q-item-section>
                                 </q-item>
                             </q-list>

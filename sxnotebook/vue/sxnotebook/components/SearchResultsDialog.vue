@@ -332,7 +332,7 @@ async function _doSearch() {
 }
 
 // not debounce as we want updates be immediate
-// DO NOT use the Quasar implementation of throttle as it triggers only on the leading egde
+// DO NOT use the Quasar implementation of throttle as it triggers only on the leading edge
 // lodash triggers on both edges by default:
 const doSearch = throttle(_doSearch, 500, { leading: true, trailing: true })
 
