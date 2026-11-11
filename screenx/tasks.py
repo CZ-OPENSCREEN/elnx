@@ -5,7 +5,7 @@ import shutil
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
-from django_utils.middleware import set_current_user
+from screenx.middleware import set_current_user
 from celery.result import AsyncResult
 
 from . import views_cryo

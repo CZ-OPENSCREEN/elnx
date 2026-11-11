@@ -5,15 +5,14 @@ from typing import Any
 from collections import defaultdict
 
 from rest_framework import serializers
-from django_utils.middleware import get_current_user
-from django_utils.db import query_to_dicts
+from screenx.middleware import get_current_user
 from django.db.models import Q, Count
 from django.contrib.postgres.aggregates import BoolOr
 
 from api.serializers import ScreenXSerializer
 from screenx.api.serializers import UserSerializer
 from sxmetadata.api.serializers import MetadataSerializerBase
-# from screenx import utils
+from screenx import utils
 
 from sxnotebook import models
 from sxnotebook.utils import RECORD_VERSION_FIELDS
@@ -162,7 +161,7 @@ def collection_summary(project_id: int, instance_ids=None):
         # ", ".join(str(i) for i in self.instance_ids),
     )
 
-    for line in query_to_dicts(query):
+    for line in utils.db.sql_dicts(query):
         res[line["cid"]] = {
             "edited": line["edited"],
             "record_count": line["rec_count"],
@@ -180,7 +179,7 @@ def collection_summary(project_id: int, instance_ids=None):
         models.Record._meta.db_table,
         rec_filter, project_id,
     )
-    for row in query_to_dicts(del_rec_query):
+    for row in utils.db.sql_dicts(del_rec_query):
         res[row["col_id"]]["deleted"] = row["count"]
     return res
 

@@ -1,7 +1,7 @@
 import os
 import json
 import errno
-from screenx.file_utils import join_path
+from screenx.utils.file import join_path
 import importlib_metadata
 import tempfile
 import pathlib

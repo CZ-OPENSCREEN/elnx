@@ -8,7 +8,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 import tempfile
 import shutil
 
-from screenx.file_utils import join_path
+from screenx.utils.file import join_path
 
 
 class UserModelTest(TestCase):

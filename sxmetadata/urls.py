@@ -1,6 +1,6 @@
 from django.urls import include
 
-from django_utils.urls import path as ppath
+from screenx.utils.urls import path as ppath
 
 from sxmetadata import views_metadata
 

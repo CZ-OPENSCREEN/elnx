@@ -1,4 +1,4 @@
-from django_utils.middleware import set_current_user
+from screenx.middleware import set_current_user
 from django.utils import timezone
 from django.test import TestCase
 from screenx.models import Project, ProjectRole, User

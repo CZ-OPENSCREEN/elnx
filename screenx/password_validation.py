@@ -9,7 +9,7 @@ from django.forms import ValidationError
 from django.views.decorators.debug import sensitive_variables
 from django.conf import settings
 from . import protected_http_client
-from screenx.file_utils import join_path
+from screenx.utils.file import join_path
 
 logger = logging.getLogger(__name__)
 

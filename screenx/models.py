@@ -12,7 +12,7 @@ from django.utils import crypto
 from ModelTracker.Tracker import ModelTracker
 from taggit.managers import TaggableManager
 
-from django_utils.middleware import get_current_user
+from screenx.middleware import get_current_user
 
 from django.db import models
 from django.contrib.auth import models as auth_models
@@ -24,8 +24,8 @@ from django.core.validators import RegexValidator
 from django.contrib.postgres.fields import ArrayField
 from django.utils.functional import cached_property
 
-from screenx.file_utils import join_path, sanitize_filename
-from screenx.utils import get_next_id
+from screenx.utils.file import join_path, sanitize_filename
+from screenx.utils.db import get_next_id
 
 # try:
 #     from ontology.utils import get_ontology

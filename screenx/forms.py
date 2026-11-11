@@ -1,5 +1,6 @@
 import json
 import logging
+from typing import Any
 import pyotp
 
 from django import forms
@@ -11,8 +12,6 @@ from django.core.exceptions import ValidationError
 from django.urls import reverse
 from django.conf import settings
 
-from django_utils.forms import FormSerializer
-
 from .utils_user_data import validate_orcid
 from .models import User
 
@@ -23,6 +22,180 @@ from .models import User
 #         fields = ("name", "short_name", "description")
 
 logger = logging.getLogger(__name__)
+
+class FormSerializer:
+    def __init__(self, form: forms.BaseFormSet | forms.BaseForm):
+        self.form = form
+        self.formset = False
+        self.pk_field = None
+        self.fk_field = None
+        if isinstance(self.form, forms.BaseFormSet):
+            self.formset = True
+        elif not isinstance(self.form, forms.BaseForm):
+            raise Exception("Unknown form type")
+
+    def serialize(self):
+        return json.dumps(self.get_result())
+
+    def get_result(self):
+        initial = self.form.initial
+        res: dict[str, Any] = {
+            "prefix": self.form.prefix,
+        }
+
+        if self.formset:
+            assert isinstance(self.form, forms.BaseFormSet)
+            id_fields = []
+            res["id_fields"] = id_fields
+            initial = []
+            res["type"] = "FormSet"
+            res["canDelete"] = self.form.can_delete
+            if isinstance(self.form, forms.BaseModelFormSet):
+                self.pk_field = self.form.model._meta.pk.attname
+                res["pkField"] = self.pk_field
+                id_fields.append(self.pk_field)
+            if isinstance(self.form, forms.BaseInlineFormSet):
+                self.fk_field = self.form.fk.name
+                id_fields.append(self.fk_field)
+                res["fkField"] = self.fk_field
+                res["fkValue"] = self.form.instance.pk if self.form.instance else ""
+
+            res["data"] = []
+            res["errors"] = []
+            for idx, form in enumerate(self.form):
+                ini = form.initial
+                res["data"].append(self.get_data(form, ini, idx))
+                res["errors"].append(self.get_errors(form))
+        else:
+            res["type"] = "Form"
+            res["data"] = self.get_data(self.form, initial or {})
+            res["errors"] = self.get_errors(self.form)
+
+        meta = getattr(self.form, "_meta", None)
+        if meta:
+            model = getattr(meta, "model", None)
+            if model:
+                res["model"] = f"{model._meta.app_label}.{model._meta.model_name}"
+
+        fields = self.get_fields()
+        res.update({
+            "fields": fields,
+            "field_list": list(fields.keys()),
+        })
+
+        return res
+
+    def form_fields(self):
+        if self.formset:
+            assert isinstance(self.form, forms.BaseFormSet)
+            for name, field in self.form.form.base_fields.items():
+                yield name, field
+            if self.pk_field:
+                yield self.pk_field, forms.CharField(widget=forms.HiddenInput)
+            if self.fk_field:
+                val = self.form.instance.pk if self.form.instance else ""
+                yield self.fk_field, forms.CharField(
+                    widget=forms.HiddenInput, initial=val
+                )
+        else:
+            assert isinstance(self.form, forms.BaseForm)
+            for name, field in self.form.fields.items():
+                yield name, field
+
+    def get_fields(self):
+        res = {}
+        for name, field in self.form_fields():
+            widget = field.widget
+            wname = widget.__class__.__name__
+
+            cfg = {
+                "widget": wname,
+                "label": str(field.label or name.capitalize()),
+                "disabled": field.disabled,
+                #  for formsets disable 'required' flag by default
+                #  so we can have empty / unsused forms that won't bother us with autovalidation
+                "required": not self.formset and field.required,
+                "help_text": str(field.help_text),
+                "null": field.initial is None,
+            }
+            if isinstance(field, (forms.MultipleChoiceField, forms.ModelMultipleChoiceField)):
+                cfg["multiple"] = True
+            # if field.disabled:
+            #     cfg["disabled"] = field.disabled
+            # if field.required:
+            #     cfg["required"] = field.required
+            if field.initial is not None:
+                cfg["initial"] = self.data_postprocess(name, field, field.initial, None)
+            if hasattr(field, "choices"):
+                choices = list(field.choices)
+                if choices:
+                    cfg["choices"] = choices
+
+            ph = widget.attrs.get("placeholder")
+            if ph:
+                cfg["placeholder"] = ph
+
+            extend = f"field_{wname}"
+            if hasattr(self, extend):
+                cfg.update(getattr(self, extend)(field))
+            if hasattr(field, "serialize_field"):
+                cfg.update(field.serialize_field())
+            res[name] = cfg
+        return res
+
+    def field_NumberInput(self, field):
+        res = {
+            "min": field.min_value,
+            "max": field.max_value,
+        }
+        if isinstance(field, forms.FloatField):
+            res["step"] = "any"
+        return res
+
+    def get_data(self, form, initial, index=None):
+        res = {}
+
+        for name, field in form.fields.items():
+            if form.data:
+                val = field.widget.value_from_datadict(
+                    form.data, form.files, form.add_prefix(name)
+                )
+            else:
+                val = initial.get(name)
+                if val is None and field.initial is not None:
+                    if callable(field.initial):
+                        val = field.initial()
+                    else:
+                        val = field.initial
+            val = self.data_postprocess(name, field, val, index)
+            if hasattr(field, "serialize_value"):
+                val = field.serialize_value(val)
+            if val is not None:
+                res[name] = val
+
+        if getattr(self.form, "can_delete", False):
+            if self.pk_field:
+                if res.get(self.pk_field):
+                    res["DELETE"] = False
+            else:
+                res["DELETE"] = False
+
+        return res
+
+    @staticmethod
+    def data_postprocess(name, field, value, index):
+        if callable(value):
+            return value()
+        else:
+            return value
+
+    @staticmethod
+    def get_errors(form):
+        res = {}
+        if hasattr(form, "cleaned_data"):  # i.e. has been validated
+            for k, v in form.errors.get_json_data().items():
+                res[k] = [x["message"] for x in v]
+        return res
 
 
 class ScreenxSerializer(FormSerializer):

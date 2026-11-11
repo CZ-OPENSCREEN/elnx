@@ -2,12 +2,13 @@ import pytest
 from django.test import TestCase
 from screenx import utils
 from screenx.models import User
-from screenx.file_utils import join_path, sanitize_filename
+from screenx.utils.file import join_path, sanitize_filename
 from screenx.utils import (
-    dictfetchall, setify, group_by, dumps,
-    parse_request_data, comma_splitter, tag_update, get_number,
+    setify, group_by, dumps,
+    parse_request_data, comma_splitter, get_number,
     build_absolute_url
 )
+from screenx.utils.db import dictfetchall, tag_update
 import screenx.utils_user_data as user_data
 from django.http import HttpRequest
 from django.contrib.contenttypes.models import ContentType
@@ -27,21 +28,35 @@ class DictFetchAllTest(TestCase):
             def fetchall(self):
                 return []
 
+            def close(self):
+                self.closed = True
+
         cursor = MockCursor()
-        result = dictfetchall(cursor)
+        result = list(dictfetchall(cursor))  # type: ignore
         self.assertEqual(result, [])
+        assert cursor.closed
 
     def test_dictfetchall_with_data(self):
         """Test dictfetchall with data"""
         class MockCursor:
             description = [('id',), ('name',)]
+            data = ((1, 'test1'), (2, 'test2'))
+            index = 0
 
-            def fetchall(self):
-                return [(1, 'test1'), (2, 'test2')]
+            def fetchone(self):
+                if self.index < len(self.data):
+                    self.index += 1
+                    return self.data[self.index - 1]
+                else:
+                    return None
+
+            def close(self):
+                self.closed = True
 
         cursor = MockCursor()
-        result = dictfetchall(cursor)
+        result = list(dictfetchall(cursor))  # type: ignore
         self.assertEqual(result, [{'id': 1, 'name': 'test1'}, {'id': 2, 'name': 'test2'}])
+        assert cursor.closed
 
 
 class JsonDir2DataTest(TestCase):

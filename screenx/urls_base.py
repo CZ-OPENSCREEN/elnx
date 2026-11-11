@@ -13,9 +13,10 @@ from django.core.handlers.exception import response_for_exception
 from django_vite.core.asset_loader import DjangoViteAssetLoader
 
 from api.openapi_views import CustomizedSpectacularRedocView
-from django_utils.urls import path as ppath
+from screenx.utils.urls import path as ppath
 
-from . import utils, views
+from . import views
+from .views_autocomplete import model_autocomplete
 from . import views_users as vu
 from .views_usergroups import UserGroups
 
@@ -30,7 +31,7 @@ UserBrowse = import_string(getattr(settings, "USER_BROWSE", "screenx.views_users
 urlpatterns = [
     path_fc('get_attachment/<int:aid>', views.get_attachment, name="get-attachment"),
     ppath("attachments", views.Attachment.as_view(), name="attachments"),
-    path_fc("model_autocomplete", utils.model_autocomplete, name="model-autocomplete"),
+    path_fc("model_autocomplete", model_autocomplete, name="model-autocomplete"),
     ppath("bigrequest", views.BigRequest.as_view(), name="bigrequest"),
     ppath("userdata", views.UserData.as_view(), name="userdata"),
     ppath("usersettings", views.SettingsView.as_view(), name="settings"),

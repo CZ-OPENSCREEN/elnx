@@ -91,7 +91,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'django_utils.middleware.ThreadLocalMiddleware',
+    'screenx.middleware.thread_local_middleware',
     'ModelTracker.middleware.ModelTrackerMiddleware',
     'screenx.middleware.DynamicSessionExpiration',
     'screenx.middleware.ProcessExceptionMiddleware'

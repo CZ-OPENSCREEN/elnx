@@ -1,14 +1,10 @@
 import json
 from collections import defaultdict
-# import abc
 
-# from django.urls import reverse
-# from django_utils.urls import user_view_permission
 from django.contrib.messages import (
     get_messages
 )
 from django.conf import settings
-# from screenx.imports import get_imports
 
 
 # class NavItem(abc.ABC):

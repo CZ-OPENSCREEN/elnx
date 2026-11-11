@@ -1,6 +1,6 @@
 from django.urls import include
 
-from django_utils.urls import path, re_path
+from screenx.utils.urls import path, re_path
 
 from . import views
 from . import zenodo

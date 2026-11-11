@@ -14,7 +14,7 @@ import pandas
 from django.http import HttpResponse, StreamingHttpResponse, HttpResponseBadRequest, JsonResponse
 from django.db import models
 from django.utils import timezone
-from django_utils.middleware import set_current_user
+from screenx.middleware import set_current_user
 
 from screenx import utils
 
@@ -261,7 +261,7 @@ class ExportMixin:
     @classmethod
     def export_objects(cls, ids):
         return cls.model.objects.filter(pk__in=ids).order_by(
-            utils.order_by_pks(ids)
+            utils.db.order_by_pks(ids)
         ).select_related()
         # return getattr(cls.model, "objects_all", cls.model.objects).filter(pk__in=ids).order_by(
         #     utils.order_by_pks(ids)

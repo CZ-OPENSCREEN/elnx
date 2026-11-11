@@ -22,15 +22,12 @@ from django.core.files.uploadedfile import UploadedFile
 from django.urls import reverse, resolve
 from django.contrib.postgres.search import SearchQuery
 
-from django_utils.db import query_to_dicts
 # from mptt.utils import drilldown_tree_for_node
 
 from screenx import protected_http_client
 from screenx import html_sanitization
 from screenx.models import UserToGroup, Project, ProjectRole, User
-from screenx import utils_fulltext
-from screenx.file_utils import join_path
-from screenx.utils import ArrayToString
+from screenx import utils
 
 from . import models
 from .utils import create_thumbnails, MHTMLParser, Html2Fragment
@@ -135,7 +132,7 @@ def clean_files(ids: Iterable[int]):
             pth, _ = os.path.split(dp)
             for f in os.listdir(pth):
                 if f.startswith(pk):
-                    os.remove(join_path(pth, f))
+                    os.remove(utils.join_path(pth, f))
 
 
 def search_project(project: Project, query: str, contributor=False):  # , collection=None):
@@ -184,7 +181,7 @@ def search_all(query: str, *,
     results = _search_records(qs, query, limit=limit, autocomplete=autocomplete)
 
     preview_results_count = (
-        qs.filter(tsvector=utils_fulltext.create_query(query)).count()
+        qs.filter(tsvector=utils.fulltext.create_query(query)).count()
         if autocomplete else None
     )
 
@@ -201,19 +198,19 @@ def _search_records(qs: QuerySet[models.RecordVersion], query: str,
 ):
     # TODO: do want to search non-latest?
     # then add WHERE 1 = rank() OVER (PARTITION BY record_id ORDER BY created)
-    squery = utils_fulltext.create_query(query, autocomplete=autocomplete)
+    squery = utils.fulltext.create_query(query, autocomplete=autocomplete)
 
     qs = (
         qs.annotate(
-            ftsearch_rank=utils_fulltext.rank(F('tsvector'), squery),
+            ftsearch_rank=utils.fulltext.rank(F('tsvector'), squery),
             #                                 ^^^^^^^^^^^^^
             # must be wrapped in F, otherwise Django converts it to text and back
             # which subtly breaks the ranking
 
             matches_exactly=Q(label__icontains=query) | Q(plaintext__icontains=query),
-            ftsearch_hl_plaintext=utils_fulltext.headline('plaintext', squery),
-            ftsearch_hl_label=utils_fulltext.headline('label', squery),
-            ftsearch_hl_tags=utils_fulltext.headline(ArrayToString('tag_names', '; '), squery),
+            ftsearch_hl_plaintext=utils.fulltext.headline('plaintext', squery),
+            ftsearch_hl_label=utils.fulltext.headline('label', squery),
+            ftsearch_hl_tags=utils.fulltext.headline(utils.db.ArrayToString('tag_names', '; '), squery),
         ).filter(
             tsvector=squery
         ).order_by("-matches_exactly", "-ftsearch_rank")
@@ -246,7 +243,7 @@ def _search_records(qs: QuerySet[models.RecordVersion], query: str,
             "ranking_score": rank,
             "matches": [
                 fr.asdict()
-                for fr in utils_fulltext.merge_headlines(hl_pt, hl_tags)
+                for fr in utils.fulltext.merge_headlines(hl_pt, hl_tags)
             ],
             "latest": latest,
             "created": cr.isoformat(),
@@ -265,7 +262,7 @@ def _search_records(qs: QuerySet[models.RecordVersion], query: str,
 
 
 def _search_stats(qs: QuerySet[models.RecordVersion], query: str):
-    squery = SearchQuery(query, search_type="websearch", config=utils_fulltext.LANGUAGE)
+    squery = SearchQuery(query, search_type="websearch", config=utils.fulltext.LANGUAGE)
     qs = qs.filter(tsvector=squery)
 
     def dict_helper(names: tuple[str, ...], iter: Iterable):
@@ -730,23 +727,9 @@ def record_person_filter(project: Project | None, data, deleted=False) -> set[in
     return None
 
 
-# def file_access_check(proj, rec, fid):
-#     query_to_dicts(
-#         """SELECT * FROM sxnotebook_record AS rec
-#             LEFT JOIN sxnotebook_recordversion AS rv ON rv.record_id  = rec.id
-#             LEFT JOIN sxnotebook_recordversion_files AS rvf ON rvf.recordversion_id = rv.id
-#             WHERE rec.project_id = %d AND rec.id = %d AND rvf.recordfile_id = %s
-#         """.format(
-#             models.Record._meta.db_table,
-#             models.RecordVersion._meta.db_table,
-#             models.RecordVersion.files.through._meta.db_table,
-#         ),
-#         proj, rec, fid
-#     )
-
 
 def file_access_check(fid: int) -> bool:
-    qd = query_to_dicts(
+    qd = utils.db.sql_dicts(
         """SELECT rec.project_id as project_id FROM {} AS rec
             LEFT JOIN {} AS rv ON rv.record_id  = rec.id
             LEFT JOIN {} AS rvf ON rvf.recordversion_id = rv.id

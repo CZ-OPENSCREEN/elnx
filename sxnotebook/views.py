@@ -27,14 +27,13 @@ from django.db import transaction
 from django.urls import reverse
 from django.conf import settings
 
-from django_utils.middleware import get_current_request
+from screenx.middleware import get_current_request
 
 from screenx.base import ScreenxView, Browse
 from screenx.views_projects import ProjectBrowse
 from screenx.models import Project, User
 from screenx.api.serializers import ProjectSerializer
-from screenx.utils import maybe_safe_return_file, parse_request_data
-from screenx.file_utils import join_path, sanitize_filename
+from screenx.utils import maybe_safe_return_file, parse_request_data, join_path, sanitize_filename
 from screenx.forms import ScreenxSerializer
 from screenx import export
 from screenx.html_sanitization import SANITIZER

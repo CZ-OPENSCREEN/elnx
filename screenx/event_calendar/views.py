@@ -18,8 +18,8 @@ from django.db import transaction
 from django.http import JsonResponse
 from django.utils import timezone
 
-from django_utils.urls import path
-from django_utils.middleware import get_current_user
+from screenx.utils.urls import path
+from screenx.middleware import get_current_user
 
 from sxbooking.forms import BookingFormBase
 from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurityBase

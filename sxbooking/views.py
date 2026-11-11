@@ -30,7 +30,7 @@ from django.db import transaction
 
 from django.utils.safestring import mark_safe
 
-from django_utils.urls import path, user_view_permission
+from screenx.utils.urls import path, user_view_permission
 
 from screenx.base import ScreenxView
 from screenx.models import UserSetting

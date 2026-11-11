@@ -4,7 +4,7 @@ import logging
 from django.core.mail import SafeMIMEText
 import json
 import fcntl
-from screenx.file_utils import join_path
+from screenx.utils.file import join_path
 import datetime
 import os
 from typing import Sequence

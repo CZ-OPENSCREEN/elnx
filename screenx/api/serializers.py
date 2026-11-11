@@ -4,7 +4,7 @@ from collections import defaultdict
 from django.urls import reverse
 from rest_framework import serializers
 from django.contrib.contenttypes.models import ContentType
-from django_utils.middleware import get_current_user
+from screenx.middleware import get_current_user
 
 from .. import models
 from api.serializers import ScreenXSerializer

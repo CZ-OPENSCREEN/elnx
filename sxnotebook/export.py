@@ -12,7 +12,7 @@ from django.utils.text import slugify
 
 from screenx.api import serializers as s_serializers
 from screenx.models import Project
-from screenx.file_utils import join_path
+from screenx.utils.file import join_path
 # from screenx import export
 from .api import serializers as n_serializers
 from .constants import ROCRATE as RC

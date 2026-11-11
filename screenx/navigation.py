@@ -3,7 +3,7 @@ import logging
 from typing import Annotated
 
 from django.urls import reverse, NoReverseMatch
-from django_utils.urls import user_view_permission
+from screenx.utils.urls import user_view_permission
 from django.conf import settings
 from django.utils.module_loading import import_string
 

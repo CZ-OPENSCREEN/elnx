@@ -1,4 +1,3 @@
-from screenx.utils import ArrayToString
 import os
 
 from diff_match_patch import diff_match_patch  # pyrefly: ignore[implicit-reexport]
@@ -13,12 +12,11 @@ from django.utils import timezone
 from django.utils.functional import cached_property
 
 # from ModelTracker.Tracker import ModelTracker
-# from django_utils.middleware import get_current_user
+# from screenx.middleware import get_current_user
 from mptt.models import MPTTModel, TreeForeignKey
 from screenx.html_sanitization import SANITIZER
 from screenx.models import ScreenxModel, User
-from screenx.file_utils import join_path
-from screenx import utils_fulltext
+from screenx import utils
 from sxmetadata.base import MetadataModel
 
 from .constants import ZENODO_UPLOAD_TYPES, ZENODO_ACCESS_RIGHTS
@@ -121,7 +119,7 @@ class Record(ScreenxModel):
 
 def content_file_path(instance, filename):
     now = timezone.now()
-    return join_path(
+    return utils.join_path(
         'notebook', now.strftime("%Y"), now.strftime("%m"), now.strftime("%d"), instance.pk
     )
 
@@ -253,10 +251,10 @@ class RecordVersion(ScreenxModel, MetadataModel):
     tag_names = ArrayField(models.TextField(), default=list)
     tsvector = models.GeneratedField(
         # TODO: metadata values
-        expression=utils_fulltext.create_vector(
+        expression=utils.fulltext.create_vector(
                 ("plaintext", 'B'),
                 ("label", 'A'),
-                (ArrayToString('tag_names', ' ', function='array_to_string_immutable'), 'B')),
+                (utils.db.ArrayToString('tag_names', ' ', function='array_to_string_immutable'), 'B')),
         output_field=SearchVectorField(),
         db_persist=True,
         null=False

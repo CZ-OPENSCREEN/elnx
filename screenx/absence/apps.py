@@ -11,20 +11,6 @@ class AbsenceConfig(ScreenxURLsAutohook):
     name = 'screenx.absence'
     default = True
     prefix = "booking/absence/"
-    # autohook_urls = False
-
-    # def hook_urls(self):
-    #     from django_utils.urls import path as ppath
-    #     from .views import AbsenceView
-    #     self.root_urlconf.append(
-    #         ppath(
-    #             self.prefix,
-    #             include((
-    #                 AbsenceView.get_urls(),
-    #                 "absence"
-    #             ))
-    #         )
-    #     )
 
     def ready(self):
         super().ready()

@@ -1,5 +1,5 @@
-from screenx.utils import get_cursor
-from screenx.file_utils import join_path
+from screenx.utils.db import get_cursor
+from screenx.utils.file import join_path
 import os
 from django.core.management.base import BaseCommand
 from django.core.management import call_command
