@@ -20,6 +20,12 @@
                 </q-item-section>
             </q-item>
         </template>
+        <template #selected-item="{opt, index, removeAtIndex}">
+            <q-chip dense removable @remove="removeAtIndex(index)" style="max-width: 100%; min-width: 0">
+                {{opt.value.label}}
+                <q-tooltip v-if="opt.value.description">{{opt.value.description}}</q-tooltip>
+            </q-chip>
+        </template>
         <template v-slot:option="scope">
             <q-item v-bind="scope.itemProps" v-if="scope.opt.group" :clickable="false" class="bg-primary text-white">
                 <q-item-section>
