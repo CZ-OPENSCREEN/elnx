@@ -4,7 +4,7 @@ from sxbooking.forms import BookingFormBase
 
 from screenx.forms import ModelField
 from screenx.models import Manufacturer
-from django_utils.middleware import get_current_user
+from screenx.middleware import get_current_user
 
 from .models import DeviceBooking, Device
 

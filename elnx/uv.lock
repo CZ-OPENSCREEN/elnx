@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.13"
 resolution-markers = [
     "python_full_version >= '3.14' and sys_platform == 'win32'",
@@ -9,6 +9,10 @@ resolution-markers = [
     "python_full_version < '3.14' and sys_platform == 'emscripten'",
     "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
+
+[options]
+exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for backwards compatibility when using relative exclude-newer values.
+exclude-newer-span = "P7D"
 
 [[package]]
 name = "amqp"
@@ -639,11 +643,6 @@ wheels = [
 ]
 
 [[package]]
-name = "django-utils"
-version = "1.0.2"
-source = { git = "git@git.example/czos/django_utils.git?rev=v1.0.2#61e917fd7a4cf1f192d6f7b1d5f68d0fc8a15f8f" }
-
-[[package]]
 name = "django-vite"
 version = "3.2.0"
 source = { registry = "https://pypi.org/simple" }
@@ -705,7 +704,6 @@ dependencies = [
     { name = "django-ontology" },
     { name = "django-registration" },
     { name = "django-taggit" },
-    { name = "django-utils" },
     { name = "django-vite" },
     { name = "djangorestframework" },
     { name = "drf-spectacular" },
@@ -754,7 +752,6 @@ requires-dist = [
     { name = "django-ontology", git = "git@git.example/czos/ontology.git?rev=v1.2.17" },
     { name = "django-registration", specifier = "~=5.2" },
     { name = "django-taggit", specifier = "==5.0.1" },
-    { name = "django-utils", git = "git@git.example/czos/django_utils.git?rev=v1.0.2" },
     { name = "django-vite", specifier = ">=3.1.0" },
     { name = "djangorestframework", specifier = "<3.15" },
     { name = "drf-spectacular", specifier = ">=0.30.0" },

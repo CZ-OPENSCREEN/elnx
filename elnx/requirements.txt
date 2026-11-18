@@ -67,6 +67,7 @@ django==5.2.7
     #   django-model-tracker
     #   django-registration
     #   django-taggit
+    #   django-vite
     #   djangorestframework
     #   drf-spectacular
     #   elnx
@@ -85,13 +86,11 @@ django-mptt==0.18.0
     # via elnx
 django-ontology @ git+git@git.example/czos/ontology.git@435e8a68e698ba52b9dd7f5df0bdf5772d425e55
     # via elnx
-django-registration==3.4
+django-registration==5.2.1
     # via elnx
 django-taggit==5.0.1
     # via elnx
-django-utils @ git+git@git.example/czos/django_utils.git@61e917fd7a4cf1f192d6f7b1d5f68d0fc8a15f8f
-    # via elnx
-django-webpack-loader==1.1.0
+django-vite==3.2.0
     # via elnx
 djangorestframework==3.14.0
     # via

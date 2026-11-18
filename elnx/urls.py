@@ -6,7 +6,7 @@ from django.contrib import admin
 from django.views.generic.base import RedirectView
 from django.conf.urls.static import static
 
-from django_utils.urls import path as ppath
+from screenx.utils.urls import path as ppath
 
 from screenx import urls_base, views as sx_views
 # from screenx.absence.views import AbsenceView
