@@ -86,6 +86,7 @@
                 });
 
                 const inst = await tinymce.init({
+                    license_key: 'gpl',
                     target: val,
                     plugins: [
                         'table', 'code', 'lists', 'fullscreen', 'image', 'emoticons', 'charmap',

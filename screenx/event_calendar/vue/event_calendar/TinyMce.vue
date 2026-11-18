@@ -35,6 +35,7 @@
             const w = watch(tiny, async function(val){
                 if(val){
                     const inst = await tinymce.init({
+                        license_key: 'gpl',
                         target: val,
                         plugins: ["lists", "emoticons", "charmap", "link", "autolink"],
                         base_url: "/static/screenx/tinymce/css",
