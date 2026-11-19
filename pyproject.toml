@@ -16,7 +16,6 @@ dependencies = [
     "django-filter >= 25.2",
     "django-model-tracker",
     "django-mptt >= 0.18.0",
-    "django-ontology",
     "django-rdkit",
     "django-registration ~= 5.2",
     "django-taggit == 5.0.1",
@@ -89,7 +88,6 @@ exclude-newer-package = { certifi = "12h", nh3 = "12h", django = "12h" }
 [tool.uv.sources]
 chembl-structure-pipeline = { git = "https://github.com/chembl/ChEMBL_Structure_Pipeline.git" }
 django-model-tracker = { git = "https://github.com/CZ-OPENSCREEN/ModelTracker.git" }
-django-ontology = { git = "git@git.example/czos/ontology.git", rev = "v1.3.7" }
 django-rdkit = { git = "https://github.com/rdkit/django-rdkit.git" }
 
 
