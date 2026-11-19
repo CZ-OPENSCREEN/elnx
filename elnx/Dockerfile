@@ -2,7 +2,7 @@ FROM docker.io/python:3.14-slim-trixie AS build
 
 # build dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    git openssh-client gcc g++ \
+    git gcc g++ \
     imagemagick libmagic1 netcat-openbsd libldap2-dev libssl-dev libsasl2-dev \
     npm nodejs curl
 
@@ -10,15 +10,12 @@ RUN npm install -g npm@11
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.5@sha256:a12ede1e6dc90d3b3e600d0901731e71f0ab0f4d72683ea097b76c19c43cc8df /uv /uvx /bin/
 
-# TODO: get rid of private dependencies
-RUN mkdir -p -m 0700 ~/.ssh && ***REMOVED*** >> ~/.ssh/known_hosts
-
 COPY pyproject.toml uv.lock /opt/screenx
 
 WORKDIR /opt/screenx
 
 ENV UV_PROJECT_ENVIRONMENT=/usr/local
-RUN --mount=type=ssh uv sync --no-dev --extra ldap --locked
+RUN uv sync --no-dev --extra ldap --locked
 
 ARG DIR=elnx
 
@@ -29,7 +26,7 @@ ARG SETTINGS_FILE=docker-cfg/settings_local.py
 ENV DJANGO_SETTINGS_MODULE=${DIR}.settings_local
 
 # install frontend
-RUN --mount=type=ssh cp ${SETTINGS_FILE} ./${DIR}/settings_local.py && \
+RUN cp ${SETTINGS_FILE} ./${DIR}/settings_local.py && \
     python manage.py link_frontend -d ${DIR}/frontend && \
     npm --prefix ./${DIR}/frontend clean-install && \
     python manage.py link_static --no-links && \

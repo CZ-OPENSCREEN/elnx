@@ -3,10 +3,6 @@
 set -euo pipefail
 echo -e "\e[0Ksection_start:$(date +%s):section_pip_install[collapsed=true]\r\e[0Kuv sync --locked"
 
-    # Configure Git to use HTTPS instead of SSH for GitLab repos
-    git config --global url."https://gitlab-ci-token:${CI_JOB_TOKEN}@git.example/".insteadOf \
-                            'git@git.example/'
-
     uv sync --locked --all-extras
 
 echo -e "\e[0Ksection_end:$(date +%s):section_pip_install\r\e[0K"

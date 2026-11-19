@@ -13,7 +13,7 @@ However you may wish to run some services outside Docker, that may include
 
 ## Containerized setup
 
-1. Clone ELNX repo `git clone git@github.com:CZ-OPENSCREEN/elnx.git`
+1. Clone ELNX repo `git clone https://github.com/CZ-OPENSCREEN/elnx.git`
 1. Create the environment file and edit it according to your configuration:
    ```bash
    cd elnx/docker-compose
@@ -102,7 +102,7 @@ LDAP authentication is implemented using [django-auth-ldap package](https://djan
 
 
 ```
-git clone git@github.com:CZ-OPENSCREEN/elnx.git elnx
+git clone https://github.com/CZ-OPENSCREEN/elnx.git
 cd elnx
 TODO remove SSH agent
 podman build --ssh default=$SSH_AUTH_SOCK -t cerit.io/exyi/elnx:preview -f elnx/Dockerfile .
