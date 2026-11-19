@@ -226,10 +226,10 @@ class RecordVersion(ScreenxModel, MetadataModel):
     latest = models.BooleanField(default=True, help_text="True if this is the latest version of the record.")
     files = models.ManyToManyField(RecordFile, help_text="List of attachments.")
     concept = models.BooleanField(default=False)
-    signed_time = models.DateTimeField(default=None, null=True, blank=True)
-    signed_by = models.ForeignKey(
+    approved_time = models.DateTimeField(default=None, null=True, blank=True)
+    approved_by = models.ForeignKey(
         User, default=None, null=True,
-        on_delete=models.PROTECT, related_name="signed_records"
+        on_delete=models.PROTECT, related_name="approved_records"
     )
 
     # just for templates

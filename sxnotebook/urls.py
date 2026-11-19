@@ -82,7 +82,7 @@ base_urlpatterns = [
     #     views.NotebookView.get_file_new, name="get-file",
     # ),
     path(
-        "sign", views.NotebookView.sign, name="sign"
+        "approve", views.NotebookView.approve, name="approve"
     ),
     path(
         "preview-xls/<uuid:file>", views.NotebookView.preview_xlsx, name="preview-xls"

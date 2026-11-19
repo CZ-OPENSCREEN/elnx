@@ -22,7 +22,7 @@ class ProjectNotebookDict(TypedDict):
     collections: Annotated[int, "Number of notebook collections in the project"]
     # TODO: why False instead like None?
     modified: Annotated[bool | datetime.datetime, "Last time a record was modified or created"]
-    signed: Annotated[bool | datetime.datetime, "Last time a record was signed"]
+    approved: Annotated[bool | datetime.datetime, "Last time a record was approved"]
 
 def project_notebooks(instance_ids: Iterable[int]) -> dict[int, ProjectNotebookDict]:
     from sxnotebook.models import RecordVersion
@@ -30,7 +30,7 @@ def project_notebooks(instance_ids: Iterable[int]) -> dict[int, ProjectNotebookD
     records = RecordVersion.objects.filter(
         record__project_id__in=instance_ids, latest=True
     ).order_by("-created").values(
-        "record__project_id", "created", "signed_time", "record__collection_id"
+        "record__project_id", "created", "approved_time", "record__collection_id"
     )
     # print(utils.group_by(records, "record__project_id"))
     # return utils.group_by(records, "record__project_id")
@@ -42,24 +42,24 @@ def project_notebooks(instance_ids: Iterable[int]) -> dict[int, ProjectNotebookD
             "records": 0,
             "collections": 0,
             "modified": False,
-            "signed": False,
+            "approved": False,
         }
         recs = proj2recs.get(iid)
 
         if recs:
-            signed = [x["signed_time"] for x in recs if x["signed_time"] is not None]
+            approved = [x["approved_time"] for x in recs if x["approved_time"] is not None]
             collections = utils.setify(recs, "record__collection_id")
 
-            if len(signed):
-                signed.sort(reverse=True)
-                signed = signed[0]
+            if len(approved):
+                approved.sort(reverse=True)
+                approved = approved[0]
             else:
-                signed = False
+                approved = False
 
             res.update({
                 "records": len(recs),
                 "modified": recs[0]["created"],
-                "signed": signed,
+                "approved": approved,
                 "collections": len([x for x in collections if x is not None])
             })
         ret[iid] = res

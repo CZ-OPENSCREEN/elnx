@@ -329,7 +329,7 @@ export default function(
         return res.result;
     }
 
-    async function _recSign(rec){
+    async function _recApprove(rec){
         const fd = new FormData();
         fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
         fd.set("project", project.value.id);
@@ -338,7 +338,7 @@ export default function(
         if(collection.value){
             fd.set("collection", collection.value.id);
         }
-        const res = (await axios.post(await urls("notebook:sign"), fd)).data;
+        const res = (await axios.post(await urls("notebook:approve"), fd)).data;
         if(res.object){
             rec.latest = res.object;
         }
@@ -346,27 +346,27 @@ export default function(
             records.value = await getRecords(recIds.value, true);
             if(res.count){
                 Notify.create({
-                    message: `${res.count} record(s) signed`,
+                    message: `${res.count} record(s) approved`,
                     type: "positive",
                 });
             }
             else{
                 Notify.create({
-                    message: "Nothing to sign",
+                    message: "Nothing to approve",
                     type: "warning",
                 });
             }
         }
-        if(res.signed){
-            project.value.signed = res.signed;
+        if(res.approved){
+            project.value.approved = res.approved;
         }
         collections.value.initCollections();
 
     }
 
-    async function recSign(rec){
+    async function recApprove(rec){
         if(rec === true){
-            const res = (await axios.get(await urls("notebook:sign"), {
+            const res = (await axios.get(await urls("notebook:approve"), {
                 params: {
                     project: project.value.id,
                     collection: collection.value?.id,
@@ -375,22 +375,22 @@ export default function(
             })).data;
             if(res.count > 0){
                 Dialog.create({
-                    title: "Signiture confirmation",
-                    message: `You are about to sign ${res.count} record(s). Do you wish to proceed?`,
+                    title: "Approval confirmation",
+                    message: `You are about to approve ${res.count} record(s). Do you wish to proceed?`,
                     cancel: true,
                 }).onOk(function(){
-                    _recSign(rec);
+                    _recApprove(rec);
                 });
             }
             else{
                 Notify.create({
-                    message: "Nothing to sign",
+                    message: "Nothing to approve",
                     type: "warning",
                 });
             }
         }
         else{
-            _recSign(rec);
+            _recApprove(rec);
         }
     }
 
@@ -852,7 +852,7 @@ export default function(
     })
 
     return {
-        checkConcept, recSign, updateConcept, getRecords, search, /*importChanged,*/
+        checkConcept, recApprove, updateConcept, getRecords, search, /*importChanged,*/
         /*importRef,*/ recordRefs, getRecIds, collection, moveRecords: _moveRecords,
         records, addRecord, concept, conceptScrollTo,
         recRevised, recAdded, editorFullscreen, recFormHide, newRecConcept, recMove,

@@ -366,7 +366,7 @@
                             :show-body="showBody" :collection="collection" @update:collection="setCollection"
                             :collection-map="collections?.collectionMap" :supervisor="supervisor" :contributor="contributor"
                             @reviseRecord="(rec, evt) => checkConcept(rec, true, evt)" ref="recordRefs"
-                            @sign="recSign" @deleteRecord="deleteRecord" @dragend="dragEnd" @toggleTag="filterTag" :tag-filters="tagFilters"
+                            @approve="recApprove" @deleteRecord="deleteRecord" @dragend="dragEnd" @toggleTag="filterTag" :tag-filters="tagFilters"
                             @refresh="refreshRecord(rec)" @record-detail="gotoRecDetail" :zenodo-export="zenodoExport"
                         />
                         <!-- :view-only="lrec !== null" -->
@@ -675,7 +675,7 @@
             }
 
             const {
-                checkConcept, recSign, updateConcept, getRecords, search, /*importChanged,
+                checkConcept, recApprove, updateConcept, getRecords, search, /*importChanged,
                 importRef,*/ recordRefs, getRecIds, collection, moveRecords,
                 records, /*jumpToRec,*/ addRecord, concept, conceptScrollTo, recPage, editorFullscreen,
                 recRevised, recAdded, recFormHide, newRecConcept, recMove, /*postGetRecords,*/
@@ -895,7 +895,7 @@
                     {click(){recMove.value=true}, test: contributor.value, label: "Move records", icon: "check-square"},
                     {test: contributor.value, click(){collections.value.sortCol= collection.value || rootCollection.value}, icon: "sort-shapes-up", label: "Custom record sort"},
                     {click(){toggleContent()}, icon: "eye-slash", label: "Toggle record content", tooltip: "Toggle full record X label only"},
-                    {click(){recSign(true)}, test: supervisor.value && records.value.length, label: "Sign all", tooltip: "Sign all unsigned records record", icon: "file-signature"},
+                    {click(){recApprove(true)}, test: supervisor.value && records.value.length, label: "Approve all", tooltip: "Approve all unapproved records", icon: "task_alt"},
                     {click(){fullscreen.value=!fullscreen.value}, label: "Fullscreen mode", icon: "expand-wide"},
                     // {click(){prefDialog.value=true}, label: "Edit preferences", icon: "sliders-h"},
                     {click(){print()}, icon: "print", label: "Print notebook"},
@@ -919,7 +919,7 @@
 
             return {
                 records, addRecord, recRevised, recAdded, notebookUrl, projectUrl, exportUrl,
-                checkConcept, concept, conceptScrollTo, recSign, lhasConcept, updateConcept, setCollection,
+                checkConcept, concept, conceptScrollTo, recApprove, lhasConcept, updateConcept, setCollection,
                 collection, getCollectionParents, editorFullscreen, recFormHide,
                 lproject, newRecConcept, search, recordRefs, /*importChanged, importRef,*/ recDefaults,
                 page, pages, recIds, collections, recMove, recSelected, selectRecord, handleSelectNode,
