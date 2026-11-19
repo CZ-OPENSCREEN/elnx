@@ -158,8 +158,13 @@ public-projection:
     GIT_DEPTH: "0"  # git-filter-repo needs the full history
   rules:
     - if: '$CI_COMMIT_BRANCH == "master"'
+      # delay job by 2 hours. If you want to run it immediately, click Unchedule and then Run
+      when: delayed
+      start_in: 120 minutes
     # also publish elnx-* branches for easier testing
     - if: '$CI_COMMIT_BRANCH =~ /^elnx-/'
+      when: delayed
+      start_in: 15 minutes
   before_script: []  # skip global before_script
   script:
     - env
