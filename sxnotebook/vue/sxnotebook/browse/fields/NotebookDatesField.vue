@@ -12,12 +12,12 @@
                 </q-chip>
             </div>
             <div>
-                <q-chip size="sm" color="sx-dark-blue" dense class="fs-07 text-sx-white q-ma-none" v-if="props.row.notebook.signed">
+                <q-chip size="sm" color="sx-dark-blue" dense class="fs-07 text-sx-white q-ma-none" v-if="props.row.notebook.approved">
                     <div class="flex items-center lh-1 q-px-xs grid-gap-025">
                         <q-icon name="sym_o_draw" />
-                            {{ formatDate(props.row.notebook.signed) }}
+                            {{ formatDate(props.row.notebook.approved) }}
                     </div>
-                    <q-tooltip>Last signed</q-tooltip>
+                    <q-tooltip>Last approved</q-tooltip>
                 </q-chip>
             </div>
         

@@ -128,9 +128,9 @@
                                     <span class="text-weight-bold" style="flex: 1 0">
                                         {{ r.label }}
                                     </span>
-                                    <q-chip v-if="r.signed_time" size="sm" color="positive" text-color="white" class="q-ma-none">
+                                    <q-chip v-if="r.approved_time" size="sm" color="positive" text-color="white" class="q-ma-none">
                                         <q-icon name="sym_o_check_circle" class="q-mr-xs" />
-                                        Signed
+                                        Approved
                                     </q-chip>
                                     <q-chip v-for="tag in r.tags" :key="tag" size="sm" color="primary" text-color="white" class="q-ma-none">
                                         <q-icon name="mdi-tag" class="q-mr-xs" />{{ tag }}

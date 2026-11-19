@@ -53,7 +53,7 @@ class RecordVersionSerializer(ScreenXSerializer, MetadataSerializerBase):
 
     files = serializers.SerializerMethodField()
     user = UserSerializer(allowed=["id", "pk", "fullname"])
-    signed_by = UserSerializer()
+    approved_by = UserSerializer()
     user_groups = serializers.SerializerMethodField()
 
     @extend_schema_field(lazy_serializer_hack(lambda: RecordFileSerializer([], many=True, include=["thumbnails"])))
@@ -92,7 +92,7 @@ class RecordSerializer(ScreenXSerializer):
             v["id"]: v for v in
             RecordVersionSerializer(
                 models.RecordVersion.objects.select_related(
-                    "user", "signed_by"
+                    "user", "approved_by"
                 ).filter(pk__in=rec2version.values()),
                 many=True, include=RECORD_VERSION_FIELDS
             ).data
@@ -134,7 +134,7 @@ class RecordSerializer(ScreenXSerializer):
 
 
 def collection_summary(project_id: int, instance_ids=None):
-    res = defaultdict(lambda: {"record_count": 0, "to_sign": 0, "edited": None})
+    res = defaultdict(lambda: {"record_count": 0, "to_approve": 0, "edited": None})
     query_models = [models.RecordVersion, models.Record, models.Collection]
     coll_filter = None
     if instance_ids:
@@ -146,7 +146,7 @@ def collection_summary(project_id: int, instance_ids=None):
     query = """
         SELECT rec.collection_id AS cid, COUNT(*) AS rec_count,
             MAX(rv.created) AS edited,
-            SUM(CASE WHEN rv.signed_time IS NULL THEN 1 ELSE 0 END) as to_sign
+            SUM(CASE WHEN rv.approved_time IS NULL THEN 1 ELSE 0 END) as to_approve
         FROM {} AS rv
         LEFT JOIN {} AS rec ON rv.record_id = rec.id
         LEFT JOIN {} as coll ON rec.collection_id = coll.id
@@ -165,7 +165,7 @@ def collection_summary(project_id: int, instance_ids=None):
         res[line["cid"]] = {
             "edited": line["edited"],
             "record_count": line["rec_count"],
-            "to_sign": line["to_sign"]
+            "to_approve": line["to_approve"]
         }
 
     del_rec_query = """
@@ -223,7 +223,7 @@ class CollectionSerializer(ScreenXSerializer):
     is_leaf_node = serializers.BooleanField()
     parent_id = serializers.IntegerField()
     has_concept = serializers.SerializerMethodField()
-    to_sign = serializers.SerializerMethodField()
+    to_approve = serializers.SerializerMethodField()
 
     @property
     def single_instance(self) -> models.Collection | None:

@@ -119,7 +119,7 @@ class ELNFormatExport(NotebookExport):
 
 
 notebook_dates: BrowseTableFieldDict = {
-    "label": "ELN MODIFIED / SIGNED",
+    "label": "ELN MODIFIED / APPROVED",
     "name": "notebook_dates",
     "component": "NotebookDatesField",
 }
@@ -232,7 +232,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
             ret["project"] = ProjectSerializer(
                 proj, include=["roles", "children", "project_parent"]
             ).data
-            ret["project"]["signed"] = dbutils.project_signed(proj)
+            ret["project"]["approved"] = dbutils.project_approved(proj)
             ret["project"]["edited"] = dbutils.project_last_rec(proj)
 
             ret["form"] = ScreenxSerializer(RecordForm()).get_result()
@@ -720,8 +720,8 @@ class NotebookView(ScreenxView, MetadataEditBase):
             record_id=record, latest=False, concept=False
         ).values_list(
             "pk", "created", "user__first_name", "user__last_name", "user__username",
-            "signed_time", "signed_by__username", "signed_by__first_name",
-            "signed_by__last_name", "record__imported",
+            "approved_time", "approved_by__username", "approved_by__first_name",
+            "approved_by__last_name", "record__imported",
         ).order_by("created")
 
         def user_name(fn, ln, un):
@@ -729,7 +729,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
 
         ret = [{
             "id": pk, "created": c.isoformat(), "user": user_name(ufn, uln, uun),
-            "signed": sgt, "signed_by": user_name(sgu, sgf, sgl) if sgt else None,
+            "approved": sgt, "approved_by": user_name(sgu, sgf, sgl) if sgt else None,
             "imported": im if im and idx == 0 else None
         } for idx, (pk, c, ufn, uln, uun, sgt, sgu, sgf, sgl, im) in enumerate(res)]
 
@@ -910,7 +910,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
 
     @classmethod
     @transaction.atomic
-    def sign(cls, req):
+    def approve(cls, req):
         allowed_methods = ["GET", "POST"]
         if req.method not in allowed_methods:
             return HttpResponseNotAllowed(["POST", "GET"])
@@ -925,23 +925,23 @@ class NotebookView(ScreenxView, MetadataEditBase):
         if req.method == "GET":
             cls.perm_check(user, proj)
             return JsonResponse({
-                "count": dbutils.get_unsigned(proj, coll, current_coll).count(),
+                "count": dbutils.get_unapproved(proj, coll, current_coll).count(),
             })
         elif req.method == "POST":
             cls.perm_check(user, proj)
             try:
                 recid = int(req.POST.get("record"))
-                obj, count = dbutils.sign_records(proj, coll, req, recid, current_coll)
+                obj, count = dbutils.approve_records(proj, coll, req, recid, current_coll)
                 return JsonResponse({
                     "status": True,
-                    "signed": dbutils.project_signed(proj),
+                    "approved": dbutils.project_approved(proj),
                     "count": count,
                     "object": RecordVersionSerializer(
                         obj, include=RECORD_VERSION_FIELDS
                     ).data if obj else None
                 })
             except Exception:
-                logger.warning("sign failed", exc_info=True)
+                logger.warning("approve failed", exc_info=True)
                 return HttpResponseBadRequest()
         return HttpResponseBadRequest()
 

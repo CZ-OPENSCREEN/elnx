@@ -16,10 +16,10 @@
                     {{ new Date(project.edited).toLocaleString() }}
                 </q-chip>
 
-                <q-chip v-if="project.signed" size="sm" color="sx-blue" class="text-sx-white fs-06 q-ma-none">
-                    <q-tooltip>Signed</q-tooltip>
+                <q-chip v-if="project.approved" size="sm" color="sx-blue" class="text-sx-white fs-06 q-ma-none">
+                    <q-tooltip>Approved</q-tooltip>
                     <q-icon name="sym_o_draw" class="q-mr-xs" />
-                    {{ new Date(project.signed).toLocaleString() }}
+                    {{ new Date(project.approved).toLocaleString() }}
                 </q-chip>
             </div>
         </div>

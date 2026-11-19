@@ -219,7 +219,7 @@ def _search_records(qs: QuerySet[models.RecordVersion], query: str,
         "pk", "record_id", "latest", "label", "created",
         "record__created", "record__collection_id", "record__collection__name", "record__deleted",
         "record__project_id", "record__project__name",
-        "user_id", "record__user_id", "signed_time", "signed_by_id",
+        "user_id", "record__user_id", "approved_time", "approved_by_id",
         "tag_names",
         "ftsearch_rank", "ftsearch_hl_plaintext", "ftsearch_hl_label", "ftsearch_hl_tags"
     )
@@ -227,7 +227,7 @@ def _search_records(qs: QuerySet[models.RecordVersion], query: str,
     for row in qs:
         (
             pk, rec, latest, lbl, cr, rcr, col, col_name, dlt,
-            proj_id, proj_name, user_id, author_user_id, signed_time, signed_by,
+            proj_id, proj_name, user_id, author_user_id, approved_time, approved_by,
             tag_names, rank, hl_pt, _hl_lbl, hl_tags
         ) = row
         if pk in pk_set:
@@ -253,8 +253,8 @@ def _search_records(qs: QuerySet[models.RecordVersion], query: str,
             "project_name": proj_name,
             "user_id": user_id,
             "author_user_id": author_user_id,
-            "signed_time": signed_time.isoformat() if signed_time else None,
-            "signed_by": signed_by,
+            "approved_time": approved_time.isoformat() if approved_time else None,
+            "approved_by": approved_by,
             "tags": tag_names or [],
         })
 
@@ -304,12 +304,12 @@ def _search_stats(qs: QuerySet[models.RecordVersion], query: str):
     }
 
 
-def get_unsigned(project: Project, collection: models.Collection, current_coll: bool = False):
+def get_unapproved(project: Project, collection: models.Collection, current_coll: bool = False):
     qs = models.RecordVersion.objects.filter(
         latest=True,
         concept=False,
         record__project=project,
-        signed_time__isnull=True
+        approved_time__isnull=True
     )
     if collection:
         if current_coll:
@@ -325,23 +325,23 @@ def get_unsigned(project: Project, collection: models.Collection, current_coll: 
     return qs
 
 
-def sign_records(project: Project, collection: models.Collection, request: HttpRequest,
-                 recid: int, current_coll=False):
+def approve_records(project: Project, collection: models.Collection, request: HttpRequest,
+                    recid: int, current_coll=False):
     if recid < 0:
-        recs = get_unsigned(project, collection, current_coll)
+        recs = get_unapproved(project, collection, current_coll)
         count = recs.count()
         if count > 0:
-            recs.update(signed_time=timezone.now(), signed_by=request.user)
-            # success(request, f"Signed {count} record(s)")
+            recs.update(approved_time=timezone.now(), approved_by=request.user)
+            # success(request, f"Approved {count} record(s)")
         # else:
-            # warning(request, "Nothing to sign")
+            # warning(request, "Nothing to approve")
         # return JsonResponse({"status": True, "reload": True})
         return None, count
 
     else:
         rec = models.RecordVersion.objects.get(latest=True, record_id=recid)
-        rec.signed_time = timezone.now()
-        rec.signed_by = request.user
+        rec.approved_time = timezone.now()
+        rec.approved_by = request.user
         rec.save()
         return rec, 1
 
@@ -383,11 +383,11 @@ def get_collections(project: Project):
     return res
 
 
-def project_signed(project: Project | None):
-    signed = models.RecordVersion.objects.filter(
-        record__project=project, signed_time__isnull=False
-    ).order_by("-signed_time").values_list("signed_time", flat=True)[:1]
-    return signed[0] if len(signed) else None
+def project_approved(project: Project | None):
+    approved = models.RecordVersion.objects.filter(
+        record__project=project, approved_time__isnull=False
+    ).order_by("-approved_time").values_list("approved_time", flat=True)[:1]
+    return approved[0] if len(approved) else None
 
 
 def project_last_rec(project: Project | None):

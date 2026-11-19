@@ -69,15 +69,15 @@
                     <q-badge floating :color="rec.comments == 0 ? 'primary' : 'info'">{{rec.comments}}</q-badge>
                     <q-tooltip>Comments</q-tooltip>
                 </q-btn>
-                <q-btn dense flat v-if="rec.latest.signed_time" color="sx-blue" icon="sym_o_check_circle" class="q-px-xs">
-                    <q-tooltip>Signed by {{rec.latest.signed_by.fullname}} on {{new Date(rec.latest.signed_time).toLocaleString()}}</q-tooltip>
+                <q-btn dense flat v-if="rec.latest.approved_time" color="sx-blue" icon="sym_o_check_circle" class="q-px-xs">
+                    <q-tooltip>Approved by {{rec.latest.approved_by.fullname}} on {{new Date(rec.latest.approved_time).toLocaleString()}}</q-tooltip>
                 </q-btn>
                 <template v-if="!viewOnly">
                     <q-btn
-                        flat dense icon="sym_o_draw" color="sx-blue" @click="$emit('sign', rec)" class="q-px-sm"
-                        v-if="!rec.latest.signed_time && supervisor"
+                        flat dense icon="sym_o_draw" color="sx-blue" @click="$emit('approve', rec)" class="q-px-sm"
+                        v-if="!rec.latest.approved_time && supervisor"
                     >
-                        <q-tooltip>Sign record</q-tooltip>
+                        <q-tooltip>Approve record</q-tooltip>
                     </q-btn>
 
 
@@ -105,9 +105,9 @@
                                             </div>
                                         </q-item-label>
                                         <q-item-label caption class="fw-600 text-sx-black">
-                                            <span v-if="v.signed">
+                                            <span v-if="v.approved">
                                                 <q-icon name="sym_o_check_circle" color="info"></q-icon>
-                                                <q-tooltip>Signed by {{v.signed_by}} on {{new Date(v.signed).toLocaleString()}}</q-tooltip>
+                                                <q-tooltip>Approved by {{v.approved_by}} on {{new Date(v.approved).toLocaleString()}}</q-tooltip>
                                             </span>
                                             {{v.user}}
                                         </q-item-label>
@@ -340,7 +340,7 @@
                 default: false,
             }
         },
-        emits: ["update:collection", "reviseRecord", "sign", "deleteRecord", "dragend", "toggleTag", "refresh", "recordDetail"],
+        emits: ["update:collection", "reviseRecord", "approve", "deleteRecord", "dragend", "toggleTag", "refresh", "recordDetail"],
         components: {RecordInner, DialogHeader, RecordComments, ZenodoExport, MetadataBlock},
         setup(props, {emit}){
             const {rec, project} = toRefs(props);
