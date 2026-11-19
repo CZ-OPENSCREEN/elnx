@@ -348,6 +348,10 @@ class User(ScreenxModel, auth_models.AbstractUser):
 
     settings = models.JSONField(blank=True, default=dict)
 
+    totp_last_step = models.BigIntegerField(
+        default=0
+    )
+
     def get_settings(self, *stngs):
         res = []
         for s in stngs:

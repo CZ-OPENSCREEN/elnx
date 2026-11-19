@@ -1,12 +1,26 @@
 <template>
-    <form @submit.prevent="submit" ref="formEl">
+   <div v-if="resetKey && resetError">
+        <q-banner class="text-negative bg-red-1" rounded>
+            <template v-slot:avatar>
+                <q-icon name="sym_o_error" color="negative"/>
+            </template>
+            {{ resetError }}
+        </q-banner>
+        <div class="flex justify-end q-mt-xl q-pt-sm" style="border-top: dashed #d2d2d2 1px">
+            <q-btn :href="resetUrl" label="Request a new link" icon="sym_o_mail" color="sx-dark-green"></q-btn>
+        </div>
+    </div>
+    <form @submit.prevent="submit" ref="formEl" v-else>
         <template v-if="resetKey">
             <q-input
-                stack-label
-                type="password" label="New password" name="password" v-model="np"
-                :error="error !== null" :error-message="error"
+                type="username" label="Username" name="username" v-model="un"
+                autocomplete="username" disable readonly class="q-mb-lg"
             />
-            <q-input type="password" label="Repeat new password" name="password_again" v-model="npa"/>
+            <q-input
+                type="password" label="New password" name="password" v-model="np"
+                :error="error !== null" :error-message="error" autocomplete="new-password"
+            />
+            <q-input type="password" label="Repeat new password" name="password_again" autocomplete="new-password" v-model="npa"/>
         </template>
         <q-input
             stack-label
@@ -25,13 +39,13 @@
     import axios from "axios";
 
     export default {
-        props: ["resetKey"],
+        props: ["resetKey", "username", "resetError", "resetUrl"],
         setup(props){
-            const {resetKey} = toRefs(props);
+            const {resetKey, username} = toRefs(props);
             const formEl = ref(null);
 
             const error = ref(null);
-            const email = ref(""), np = ref(""), npa = ref("");
+            const email = ref(""), np = ref(""), npa = ref(""), un = ref(username);
             async function submit(){
                 const fd = new FormData(formEl.value);
                 fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
@@ -64,7 +78,7 @@
             }
 
             return {
-                formEl, submit, error, email, np, npa
+                formEl, submit, error, email, np, npa, un
             }
         }
     }

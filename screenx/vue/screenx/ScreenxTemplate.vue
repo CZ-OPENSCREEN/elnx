@@ -373,7 +373,7 @@
 <script>
 import axios from 'axios';
 import {ref, inject, computed, provide} from "vue";
-import {QBtn, QBtnDropdown, Screen} from "quasar";
+import {QBtn, QBtnDropdown, Screen, Cookies} from "quasar";
 
 import {hoverDropdown} from "./composables/dropdown.js";
 import {urls, processGlobImport} from "./utils.js";
@@ -545,7 +545,9 @@ export default {
     },
     methods: {
         async logout(){
-            await axios.get(await urls("logout"));
+            await axios.post(await urls("logout"), null, {
+                headers: {"X-CSRFToken": Cookies.get("csrftoken")},
+            });
             window.location.reload();
         },
         resizeLd(evt){
