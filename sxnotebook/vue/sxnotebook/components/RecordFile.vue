@@ -13,8 +13,14 @@
                     {{ name }}
                 </div>
             </template>
-            
-            <embed v-else-if="ftype=='pdf'" :src="`${tnUrl}/${encodeURIComponent(name)}#view=FitV`" type="application/pdf" class="pdf" :style="style" />
+
+            <template v-else-if="ftype=='pdf'">
+                <embed :src="`${tnUrl}/${encodeURIComponent(name)}#view=FitV`" type="application/pdf" class="pdf" :style="style" />
+                <div class="filename ellipsis q-px-sm">
+                    <q-tooltip>{{ name }}</q-tooltip>
+                    {{ name }}
+                </div>
+            </template>
             <a
                 :href="tnUrl" target="_blank"
                 class="position-relative flex items-center justify-center bg-sx-light-black full-width"
