@@ -10,6 +10,10 @@ from django.urls import path
 
 from screenx.views_users import RegistrationView
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 
 def re_invite_action(cls=RegistrationView):
 
@@ -22,6 +26,8 @@ def re_invite_action(cls=RegistrationView):
         rv = cls(request=request)
         for obj in queryset:
             obj.username = f"__TEMP_{obj.email}"
+            # activation is allowed only for accounts which have never logged in
+            obj.last_login = None
             if not obj.has_usable_password():
                 obj.password = ""
             obj.save()
@@ -32,6 +38,9 @@ def re_invite_action(cls=RegistrationView):
 
 
 def become_user(req, username):
+    logger.warning(
+        "User %s (id=%s) is switching identity to %s", req.user, req.user.pk, username
+    )
     ausr = authenticate(req, username=username, allow_password_bypass=True)
     if ausr:
         login(req, ausr)

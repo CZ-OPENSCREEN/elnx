@@ -502,9 +502,16 @@ class UserForm(forms.ModelForm):
             "twofa_method", "phone_numbers", "url", "orcid"
         ]
 
+    current_password = forms.CharField(
+        widget=forms.PasswordInput,
+        label="Current password",
+        help_text="Required to change password or two-factor authentication settings",
+        required=False,
+    )
+
     passwd = forms.CharField(
         widget=forms.PasswordInput,
-        label="Password",
+        label="New Password",
         required=False,
     )
 
@@ -550,10 +557,34 @@ class UserForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.initial.update(self.twofa_vals(self.instance))
+        self._orig_twofa = self.instance.twofa
+        self._orig_twofa_method = self.instance.twofa_method
+
+    def _security_change(self):
+        """True if the submitted data changes password or 2FA settings of the user"""
+        cd = self.cleaned_data
+        if cd.get("passwd") or cd.get("passwd_again"):
+            return True
+        # self.instance still holds the stored values here (it is updated in _post_clean)
+        had_twofa = bool(self._orig_twofa)
+        if bool(cd.get("twofa_enabled")) != had_twofa:
+            return True
+        return had_twofa and cd.get("twofa_method") != self._orig_twofa_method
+
 
     def clean(self):
         super().clean()
         is_demo = self.instance.username in settings.DEMO_USERS
+        if (
+            self._security_change()
+            and not self.instance.ldap
+            and self.instance.has_usable_password()
+            and not self.instance.check_password(self.cleaned_data.get("current_password") or "")
+        ):
+            self.add_error(
+                "current_password",
+                "Enter your current password to change password or two-factor authentication",
+            )
         p, pa = self.cleaned_data["passwd"], self.cleaned_data["passwd_again"]
         if p or pa:
             if p != pa:

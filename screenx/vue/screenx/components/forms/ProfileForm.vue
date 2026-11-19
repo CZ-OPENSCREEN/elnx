@@ -5,7 +5,7 @@
         </template>
         <div class="d-grid grid-gap-1 grid-md-col-2 q-pa-md">
             <q-input
-                v-for="f in ['username', 'email', 'first_name', 'last_name', 'passwd', 'passwd_again', 'orcid']"
+                v-for="f in ['username', 'email', 'first_name', 'last_name', 'current_password', 'passwd', 'passwd_again', 'orcid']"
                 :key="f" v-bind="fields[f]"
                 :mask="f === 'orcid' ? '####-####-####-###X' : ''"
             >
@@ -108,6 +108,10 @@
             function cfgExtend(fname, field, cfg){
                 if(passwords.has(fname)){
                     cfg["autocomplete"] = "new-password";
+                } else if(fname == "current_password"){
+                    cfg["autocomplete"] = "current-password";
+                } else if(fname == "username"){
+                    cfg["autocomplete"] = "username";
                 }
             }
             const {fieldsCfg, data, errors, getErrors, getData} = form(userForm, cfgExtend);

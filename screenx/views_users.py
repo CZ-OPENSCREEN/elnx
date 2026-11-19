@@ -2,6 +2,7 @@ import base64
 import logging
 import re
 import secrets
+import time
 
 from collections import defaultdict
 from typing import TypedDict, Annotated, NotRequired, Literal
@@ -36,6 +37,7 @@ from django.http import (
 )
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
+from django.utils.crypto import constant_time_compare, salted_hmac
 from django.utils.decorators import method_decorator
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from django.views.decorators.http import require_http_methods
@@ -62,6 +64,41 @@ from .utils_settings import GROUP_SETTINGS, CustomSettings, NotificationSettings
 
 logger = logging.getLogger(__name__)
 REGISTRATION_SALT = getattr(settings, "REGISTRATION_SALT", "registration")
+# must differ from REGISTRATION_SALT, otherwise a reset key works as an activation key
+PASSWORD_RESET_SALT = getattr(settings, "PASSWORD_RESET_SALT", "password-reset")
+PASSWORD_RESET_MAX_AGE = 15 * 60
+
+
+def password_reset_fingerprint(user) -> str:
+    """Changes whenever the password changes, which makes reset keys single-use."""
+    return salted_hmac(PASSWORD_RESET_SALT, user.password or "", algorithm="sha256").hexdigest()[:32]
+
+
+def never_activated(user) -> bool:
+    """
+    Only invited accounts which have never been used may be activated by an activation key.
+    Accounts deactivated later (is_active=False as well) must be re-invited by an admin.
+    """
+    return not user.is_active and user.last_login is None
+
+
+def verify_totp(user, otp: str) -> bool:
+    """
+    Verifies TOTP code and rejects reuse of an already accepted time step.
+    Must be called with the per-user login lock held.
+    Originaly, we had pyotp.TOTP(user.twofa).verify(otp, valid_window=1)
+    """
+    totp = pyotp.TOTP(user.twofa)
+    now = time.time()
+    last_step = user.totp_last_step
+    for offset in (-1, 0, 1):
+        for_time = now + offset * totp.interval
+        step = int(for_time // totp.interval)
+        if step > last_step and totp.verify(otp, for_time=for_time):
+            user.totp_last_step = step
+            user.save(update_fields=["totp_last_step"])
+            return True
+    return False
 
 user_settings = CustomSettings()
 user_settings.add_section("slack", "Slack notifications")
@@ -176,7 +213,12 @@ class Login(ScreenxView):
         user = authenticate(
             req, username=username, password=password, i_promise_i_will_verify_2FA=True
         )
-        user_id = User.objects.filter(username=username).values_list('pk', flat=True).first()
+        # attempts must be recorded for the authenticated account, the login name may differ
+        # from username (e-mail login, case-insensitive LDAP), which would bypass 2FA lockout
+        user_id = (
+            user.pk if user is not None
+            else User.objects.filter(username=username).values_list('pk', flat=True).first()
+        )
 
         def record_attempt(kind: screenx_models.LoginAttemptKind):
             attempt = screenx_models.LoginAttempt(
@@ -283,7 +325,7 @@ class Login(ScreenxView):
                     cur.execute("SELECT pg_advisory_xact_lock('screenx_user'::regclass::oid::int, %s)", [user.pk])
                 locked = is_user_2fa_locked(user)
                 if not locked and twofa_method is User.TwofaMethods.auth:
-                    if pyotp.TOTP(user.twofa).verify(otp, valid_window=1):
+                    if verify_totp(user, otp):
                         return successful_login()
                     record_attempt(screenx_models.LoginAttemptKind.failed_twofa_code)
                     return JsonResponse({
@@ -339,6 +381,8 @@ class Login(ScreenxView):
 
     @classmethod
     def logout(cls, req):
+        if req.method != "POST":
+            return HttpResponseNotAllowed(["POST"])
         logout(req)
         if getattr(settings, "LOGOUT_REDIRECT", False):
             return HttpResponseRedirect("/")
@@ -544,7 +588,10 @@ class ScreenxActivationView(ScreenxView):
                 raise ActivationError(
                     ActivationView.ALREADY_ACTIVATED_MESSAGE, code="already_activated"
                 )
-            email = User.objects.values_list("email", flat=True).get(username=username)
+            user = User.objects.get(username=username)
+            if not never_activated(user):
+                raise ActivationError(ActivationView.ALREADY_ACTIVATED_MESSAGE, code="already_activated")
+            email = user.email
             return {
                 **super().init_data(),
                 "form": forms.ScreenxSerializer(
@@ -572,12 +619,18 @@ class ScreenxActivationView(ScreenxView):
                 key_form = ActivationForm({"activation_key": activation_key})
                 if not key_form.is_valid():
                     raise ActivationError(str(key_form.errors["activation_key"][0]))
-                user = av.activate(key_form)
+                # all checks must pass before the account is activated
+                user = av.get_user(key_form.cleaned_data["activation_key"])
+                if not never_activated(user):
+                    raise ActivationError(
+                        ActivationView.ALREADY_ACTIVATED_MESSAGE, code="already_activated"
+                    )
                 if not user.has_usable_password() or user.ldap:
                     return JsonResponse({
                         "status": False,
                         "message": "This user cannot be activated",
                     })
+                user = av.activate(key_form)
                 user.username = form.cleaned_data["username"]
                 user.set_password(form.cleaned_data["password1"])
                 user.save()
@@ -688,6 +741,37 @@ class ScreenxInviteView(ScreenxView):
         #     })
 
 
+def load_password_reset_key(key):
+    """
+    Validate a password reset key.
+    Returns (user, error): exactly one of them is not None.
+    """
+    try:
+        payload = signing.loads(
+            key,
+            salt=PASSWORD_RESET_SALT,
+            max_age=PASSWORD_RESET_MAX_AGE,
+        )
+        if not isinstance(payload, dict):
+            raise signing.BadSignature()
+    except signing.SignatureExpired:
+        return None, "Password reset key is expired"
+    except signing.BadSignature:
+        return None, "Password reset key is not valid"
+    try:
+        user = User.objects.get(username=payload.get("u"))
+    except User.DoesNotExist:
+        return None, "This user no longer exist"
+    if not constant_time_compare(str(payload.get("p")), password_reset_fingerprint(user)):
+        # the password was changed since the key was issued (key already used)
+        return None, "Password reset key is not valid"
+    if not user.is_active:
+        return None, "This user account is disabled"
+    if not user.has_usable_password() or user.ldap:
+        return None, "Cannot change password for this user"
+    return user, None
+
+
 class ScreenxPasswordResetView(ScreenxView):
 
     app = "simpleForm"
@@ -695,6 +779,13 @@ class ScreenxPasswordResetView(ScreenxView):
     def init_data(self, *args, **kwargs):
         ret = super().init_data()
         ret["resetKey"] = self.key
+        if self.key:
+            user, error = load_password_reset_key(self.key)
+            if error:
+                ret["resetError"] = error
+                ret["resetUrl"] = reverse("reset-password")
+            else:
+                ret["username"] = user.get_username()
         ret["component"] = "passwordReset"
         ret["label"] = "Reset password"
         return ret
@@ -710,18 +801,26 @@ class ScreenxPasswordResetView(ScreenxView):
             email = req.POST["email"].strip()
             try:
                 user = User.objects.get(email=email)
+                if not user.is_active:
+                    return JsonResponse({
+                        "status": False,
+                        "error": "This user account is disabled",
+                    })
                 if not user.has_usable_password() or user.ldap:
                     return JsonResponse({
                         "status": False,
                         "error": "Cannot change password for this user",
                     })
-                key = signing.dumps(obj=user.get_username(), salt=REGISTRATION_SALT)
+                key = signing.dumps(
+                    obj={"u": user.get_username(), "p": password_reset_fingerprint(user)},
+                    salt=PASSWORD_RESET_SALT,
+                )
                 lnk = req.build_absolute_uri(reverse('reset-password-key', args=[key]))
                 send_mail(
                     f"{settings.SITE_TITLE} password reset",
                     f"You can reset your password to {settings.SITE_TITLE} by clicking this link: "
                     f"{lnk}\n\n"
-                    f"Link will be valid for 15 minutes",
+                    f"Link will be valid for {PASSWORD_RESET_MAX_AGE // 60} minutes",
                     settings.DEFAULT_FROM_EMAIL, [email]
                 )
                 return JsonResponse({"status": True})
@@ -732,36 +831,18 @@ class ScreenxPasswordResetView(ScreenxView):
                     "error": "User with this e-mail does not exist"
                 })
         else:
-            error = None
             password = req.POST.get("password")
             password_again = req.POST.get("password_again")
-            try:
-                username = signing.loads(
-                    key,
-                    salt=REGISTRATION_SALT,
-                    max_age=15 * 60,
-                )
+            user, error = load_password_reset_key(key)
+            if not error and password != password_again:
+                error = "Passwords must match"
+            if not error:
                 try:
-                    user = User.objects.get(username=username)
-                    if not user.is_active:
-                        error = "This user account is disabled"
-                    elif password != password_again:
-                        error = "Passwords must match"
-                    elif not user.has_usable_password() or user.ldap:
-                        error = "Cannot change password for this user"
-                    else:
-                        validate_password(password)
-                        user.set_password(password)
-                        user.save()
-
-                except User.DoesNotExist:
-                    error = "This user no longer exist"
+                    validate_password(password, user)
+                    user.set_password(password)
+                    user.save()
                 except ValidationError as ve:
                     error = "  ".join(ve.messages)
-            except signing.SignatureExpired:
-                error = "Reset key is expired"
-            except signing.BadSignature:
-                error = "Password reset key is not valid"
             if error:
                 return JsonResponse({
                     "status": False, "error": error
@@ -825,7 +906,6 @@ class UserBrowse(Browse):
     model = User
     serializer = UserSerializer
     idlist_fp = False
-    urls_secured = False
     app_namespace = "users"
 
     filters = {
@@ -849,8 +929,6 @@ class UserBrowse(Browse):
         "is_staff": None,
         "phone_numbers": None,
         "tags": None,
-
-
     }
 
     def __init__(self, *args, **kwargs):
