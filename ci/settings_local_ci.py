@@ -34,12 +34,6 @@ SECRET_KEY = secrets.token_urlsafe(30)
 PWNED_PASSWORDS_MOCK = True
 
 INSTALLED_APPS = [ *INSTALLED_APPS,
-                   'sxhelpdesk',
-                   'sxczos',
-                   'sximpulse',
-                   'sxinventory',
-                   'sxcellario',
-                   # 'sxwebauthn'
                   ]
 
 ALLOWED_HOSTS = ("localhost", "127.0.0.1", "::1")

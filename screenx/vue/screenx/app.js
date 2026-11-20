@@ -13,7 +13,6 @@ import {processGlobImport} from "./utils.js";
 import baseTemplate from "./ScreenxTemplate.vue";
 
 const apps = processGlobImport(/\/packages\/(\w+)\/config\/apps\.js/, import.meta.glob("/packages/*/config/apps.js"));
-// import sxcmapps from "@screenx/sxcm/config/apps.js";
 
 export default function({
     colors=null,

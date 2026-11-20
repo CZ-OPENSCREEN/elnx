@@ -58,13 +58,8 @@ INSTALLED_APPS = [
     # 'webpack_loader',
     'django_vite',
     'taggit',
-    'sxassay.apps.AssayConfig',
-    'sxcm.apps.CompoundManagementConfig',
-    'sxcurves.apps.SxcurvesConfig',
-    'sxqc.apps.QCManagementConfig',
     'sxbooking.apps.SxbookingConfig',
     'screenx.absence',
-    'sxassay.device_booking',
     'screenx.room_booking',
     'screenx.people_booking',
     'screenx.event_calendar',
@@ -73,12 +68,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'rest_framework.authtoken',
     'django_filters',
-    # 'ontodemo',
     'ModelTracker',
-    # 'sxczos',
-    # 'sxinventory'
-    'sxpromiscuity.apps.SxpromiscuityConfig',
-    'sxactivity',
 ]
 
 INSTALLED_APPS.extend([a for a in os.environ.get("EXTRA_APPS", "").split(" ") if a])
