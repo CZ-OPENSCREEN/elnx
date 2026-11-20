@@ -1,5 +1,6 @@
+# ruff: file-ignore[F403, F405]
+# pyrefly: ignore-errors[bad-assignment]
 import secrets
-import sys
 import os
 from screenx.settings import *
 from screenx.settings_ontology import *

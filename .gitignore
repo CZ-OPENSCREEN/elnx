@@ -39,11 +39,16 @@ VERSION
 celerybeat-schedule
 
 docker-compose-*.yml
-settings*.py
+!docker-compose-dont-ever-use-this-in-prod.yml
+settings_*.py
+!ci/settings*.py
+!docker-cfg/settings*.py
+!screenx/settings_ontology.py
 /.mail
 /*/static/frontend
 
 screenx/frontend/packages
 /assets
 /*/vue/*/node_modules
+/*/frontend/node_modules
 /frontend

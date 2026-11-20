@@ -230,7 +230,7 @@ allowed-unused-imports = ["typing"]  # just generates merge conflicts
 
 [tool.pyrefly]
 project-includes = [ "**/*.py*", "**/*.ipynb", ]
-project-excludes = [ "screenx_migrate/**/*.py" ]
+project-excludes = [ "screenx_migrate/**/*.py", "docker-cfg/settings_local.py" ]
 treat-all-caps-as-final = true
 min-severity = "warn"
 
