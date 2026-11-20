@@ -8,10 +8,10 @@ variables:
   CACHE: ".cache"
   PGUSER: postgres
   # CONTAINER_PG: docker.io/czmaddog/postgresrdkit:pg-15.10_rdkit-2024_09_3
-  # CONTAINER_REDIS: docker.io/redis:8.4.0
+  # CONTAINER_VALKEY: docker.io/valkey/valkey:9.2-alpine
   # use GitLab dependency proxy for caching (uncomment the above if it breaks):
   CONTAINER_PG: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/czmaddog/postgresrdkit:pg-15.17_rdkit-2025_09_6
-  CONTAINER_REDIS: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/redis:8.4.0
+  CONTAINER_VALKEY: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/valkey/valkey:9.2-alpine
   FF_TIMESTAMPS: true
   STORAGE_DRIVER: overlay
   UV_NO_MANAGED_PYTHON: true
@@ -105,7 +105,7 @@ ui-test:
       paths:
         - .cache
   script:
-    - nohup podman pull $CONTAINER_REDIS $CONTAINER_PG &> /dev/null &
+    - nohup podman pull $CONTAINER_VALKEY $CONTAINER_PG &> /dev/null &
     - ci/build_base_container.sh screenx_ci ci/Dockerfile-uitest "$DOCKER_CACHE/screenx_ci.tar.zst"
     - |
       POSTGRES_PASSWORD="$PGPASSWORD" podman run \
@@ -113,7 +113,7 @@ ui-test:
         --volume db_data:/var/lib/postgresql/data --name sx-postgres --detach \
         $CONTAINER_PG \
         -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c checkpoint_timeout=1h -c max_wal_size=10GB
-    - podman run --name sx-redis --network=host --detach $CONTAINER_REDIS
+    - podman run --name sx-valkey --network=host --detach $CONTAINER_VALKEY
     - mkdir -p $CACHE/pip $CACHE/npm
     - |
       podman run --rm \

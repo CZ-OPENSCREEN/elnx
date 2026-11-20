@@ -48,8 +48,8 @@ services:
       - DJANGO_BEHIND_PROXY=${DJANGO_BEHIND_PROXY}
       - SECRET_KEY=${SECRET_KEY:?Django secret key must be set}
       - EXTRA_APPS=${EXTRA_APPS}
-      - BROKER_URL=${BROKER_URL:-redis://redis:6379/0}
-      - RESULT_BACKEND=${RESULT_BACKEND:-redis://redis:6379/0}
+      - BROKER_URL=${BROKER_URL:-redis://valkey:6379/0}
+      - RESULT_BACKEND=${RESULT_BACKEND:-redis://valkey:6379/0}
       - UWSGI_PORT=${UWSGI_PORT:-9000}
     restart: unless-stopped
 
@@ -74,10 +74,10 @@ services:
       - ALLOWED_HOSTS=${ALLOWED_HOSTS}
       - DJANGO_DEBUG=${DJANGO_DEBUG:-0}
       - DJANGO_BEHIND_PROXY=${DJANGO_BEHIND_PROXY}
-      - BROKER_URL=${BROKER_URL:-redis://redis:6379/0}
-      - RESULT_BACKEND=${RESULT_BACKEND:-redis://redis:6379/0}
+      - BROKER_URL=${BROKER_URL:-redis://valkey:6379/0}
+      - RESULT_BACKEND=${RESULT_BACKEND:-redis://valkey:6379/0}
     depends_on:
-      - redis
+      - valkey
     restart: unless-stopped
 
   celery-beat:
@@ -99,13 +99,13 @@ services:
       - DJANGO_DEBUG=${DJANGO_DEBUG:-0}
       - DJANGO_BEHIND_PROXY=${DJANGO_BEHIND_PROXY}
       # beat publishes tasks to the broker, it needs it just like the worker
-      - BROKER_URL=${BROKER_URL:-redis://redis:6379/0}
+      - BROKER_URL=${BROKER_URL:-redis://valkey:6379/0}
     depends_on:
-      - redis
+      - valkey
     restart: unless-stopped
 
-  redis:
-    image: docker.io/redis:7.4.0-alpine3.20
+  valkey:
+    image: docker.io/valkey/valkey:alpine
     restart: unless-stopped
 
   nginx:

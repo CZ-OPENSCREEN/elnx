@@ -78,7 +78,7 @@ USER screenx
 ENV UWSGI_PORT=9000
 ENV UWSGI_WORKERS=2
 ENV UWSGI_THREADS=4
-ENV BROKER_URL="redis://redis:6379/0"
-ENV RESULT_BACKEND="redis://redis:6379/0"
+ENV BROKER_URL="redis://valkey:6379/0"
+ENV RESULT_BACKEND="redis://valkey:6379/0"
 ENTRYPOINT ["/opt/screenx/docker-entrypoint.sh"]
 CMD ["uwsgi", "--ini", "/opt/uwsgi.ini"]

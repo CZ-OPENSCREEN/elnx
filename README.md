@@ -6,7 +6,7 @@ For full-conteinerized run only a **Docker** and **Docker compose** is needed. A
 
 However you may wish to run some services outside Docker, that may include
 - PostgreSQL database (main database system)
-- Redis database (secondary non-persistent database for Celery task broker and results, in future may be used for user sessions)
+- Valkey or any Redis-compatible database (secondary non-persistent database for Celery task broker and results, in future may be used for user sessions)
 - uWsgi aplication server
 - Celery task server
 - Nginx HTTPS server and / or reverse proxy
