@@ -638,11 +638,13 @@ def sanitize_html(
         assert isinstance(img, bs4.Tag)
         # local_uri = req.build_absolue_uri("/")
         # if src.startswith(local_uri):
-        src = img.attrs["src"]
+        src = img.attrs.get("src", "")
         assert isinstance(src, str)
         # name = img.attrs.get("src")
         if "srcset" in img.attrs:
             del img.attrs["srcset"]
+        if not src:
+            continue
         if src.startswith("data:"):  # data src: decode
             match = re.match(r"^data:image/(.*?);base64,(.*)", src)
             if match:
