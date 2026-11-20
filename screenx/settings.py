@@ -331,6 +331,10 @@ IMPORT_ASYNC = True
 SUPPORT_URL = os.environ.get("SUPPORT_URL")
 
 
+# limits of screenx.protected_http_client
+PROTECTED_HTTP_TIMEOUT = 60  # seconds, whole request
+PROTECTED_HTTP_CONNECT_TIMEOUT = 10  # seconds
+PROTECTED_HTTP_MAX_SIZE = 200 * 1024**2  # bytes
 
 SSRF_SAFE_PROXY: str | None = None
 # (cidr, allowed ports)
