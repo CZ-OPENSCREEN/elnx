@@ -268,6 +268,3 @@ def get_navigation(req, navigation=None):
         except NoReverseMatch:
             pass
     return res
-    # return {
-    #     'navigation_json': json.dumps(res),
-    # }

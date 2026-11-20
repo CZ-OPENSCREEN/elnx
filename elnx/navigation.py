@@ -25,7 +25,6 @@ class Support(NavItem):
     label = "Support"
     target_blank = True
     href = getattr(settings, "SUPPORT_URL", None)
-    # href = "***REMOVED***"
     icon = "sym_o_support_agent"
     perm = True
 

@@ -8,7 +8,6 @@ from django.utils import timezone
 from screenx.middleware import set_current_user
 from celery.result import AsyncResult
 
-from . import views_cryo
 from .celery import app
 from .utils import ImportFiles
 from .models import User

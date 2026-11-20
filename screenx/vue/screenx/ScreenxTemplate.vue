@@ -133,9 +133,6 @@
             >
                 <q-tooltip>Import</q-tooltip>
             </q-btn>
-            <!-- <q-btn
-                flat icon="sym_o_support_agent" type="a" href="***REMOVED***" target="_blank"
-             -->
              <q-btn
                 v-if="supportUrl"
                 flat icon="sym_o_support_agent" type="a" :href="supportUrl" :target="supportUrl.startsWith('/') ? '' :  '_blank'"

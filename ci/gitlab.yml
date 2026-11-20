@@ -6,7 +6,6 @@ stages:
 variables:
   DOCKER_CACHE: ".docker-cache"
   CACHE: ".cache"
-  PGPASSWORD: "***REMOVED***"
   PGUSER: postgres
   # CONTAINER_PG: docker.io/czmaddog/postgresrdkit:pg-15.10_rdkit-2024_09_3
   # CONTAINER_REDIS: docker.io/redis:8.4.0
@@ -18,6 +17,7 @@ variables:
   UV_NO_MANAGED_PYTHON: true
 
 before_script:
+  - export PGPASSWORD="$(head -c 64 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 28)"
   - echo -e "\e[0Ksection_start:`date +%s`:section_env[collapsed=true]\r\e[0Kenv"
   - df -h /
   - ls -la $DOCKER_CACHE || echo
@@ -43,6 +43,7 @@ backend-test:
       paths:
         - .cache
   script:
+    # fresh ephemeral postgres password for this run, printed to the job log on purpose
     - nohup podman pull $CONTAINER_PG &> /dev/null &
     - ci/build_base_container.sh screenx_ci ci/Dockerfile "$DOCKER_CACHE/screenx_ci.tar.zst"
     - wait

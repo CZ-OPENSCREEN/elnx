@@ -49,10 +49,6 @@ class ScreenxConfig(AppConfig):
         autodiscover_modules("reformats")
         autodiscover_modules("navigation")
 
-        settings.CELERY_BEAT_SCHEDULE["events_check_reminders"] = {
-            "task": "screenx.tasks.refresh_cryobase_tokens",
-            "schedule": settings.CRYOBASE_REFRESH_PERIOD,
-        }
 
 
 class ScreenxURLsAutohook(AppConfig):
