@@ -12,9 +12,9 @@ name: elnx
 
 services:
   db:
-    image: "docker.io/postgres:15-alpine"
+    image: "docker.io/postgres:19-alpine"
     volumes:
-      - db_data:/var/lib/postgresql/data
+      - db_data:/var/lib/postgresql
     environment:
       POSTGRES_HOST_AUTH_METHOD: ${POSTGRES_HOST_AUTH_METHOD:-scram-sha-256}
       POSTGRES_PASSWORD: ${DATABASE_ROOT_PASSWORD}
@@ -84,9 +84,9 @@ services:
     image: ghcr.io/cz-openscreen/elnx:preview
     command: ["celery", "-A", "screenx", "beat", "-l", "info"]
     volumes:
-      - web_static:/opt/screenx/static:ro
-      - web_media:/opt/media:rw
-      - web_tmp:/opt/tmp:rw
+      - web_static:/opt/screenx/static
+      - web_media:/opt/media
+      - web_tmp:/opt/tmp
     environment:
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
       - DATABASE_HOST=${DATABASE_HOST:-db}
@@ -115,9 +115,9 @@ services:
       - ${NGINX_PORT:-8000}:80
     volumes:
       - ./screenx-nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
-      - web_static:/mnt/static:ro
-      - web_tmp:/mnt/tmp:ro
-      - web_media:/mnt/media:ro
+      - web_static:/mnt/static:ro,nocopy
+      - web_tmp:/mnt/tmp:ro,nocopy
+      - web_media:/mnt/media:ro,nocopy
     environment:
       - UWSGI_PORT=${UWSGI_PORT:-9000}
     depends_on:
