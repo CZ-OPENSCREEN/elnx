@@ -53,14 +53,8 @@ INSTALLED_APPS.extend([a for a in os.environ.get("EXTRA_APPS", "").split(" ") if
 # Database
 # https://docs.djangoproject.com/en/3.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'NAME': 'elnx',
-        'ENGINE': 'django.db.backends.postgresql_psycopg2',
-        'USER': 'elnx',
-        'PASSWORD': 'password',
-    },
-}
+DATABASES['default']['NAME'] = os.environ.get('DATABASE_NAME', 'elnx')
+DATABASES['default']['USER'] = os.environ.get('DATABASE_USER', 'elnx')
 
 # TODO: what is this
 DATA_ROOT = os.path.join(BASE_DIR, "elnx/data")
@@ -106,3 +100,5 @@ VUE_BUILD_DIR = "elnx/static/vue"
 LOGIN_LABEL = "ELNX login"
 LOGIN_SUBLABEL = None
 LOGIN_PASSWORD_RESET = True
+
+SPECTACULAR_SETTINGS["TITLE"] = "ELNX API"

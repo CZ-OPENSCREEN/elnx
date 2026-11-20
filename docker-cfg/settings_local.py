@@ -2,18 +2,6 @@ import os
 
 from .settings import *  # noqa
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': os.environ.get('DATABASE_NAME'),
-        'USER': os.environ.get('DATABASE_USER'),
-        'PASSWORD': os.environ.get('DATABASE_PASSWORD'),
-        'HOST': os.environ.get('DATABASE_HOST'),
-        'PORT': os.environ.get('DATABASE_PORT'),
-        # 'ATOMIC_REQUESTS': True,
-    },
-}
-
 MEDIA_ROOT = "/opt/media"
 
 DEBUG = bool(int(os.environ.get("DJANGO_DEBUG") or "0"))

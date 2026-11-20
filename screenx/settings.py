@@ -133,12 +133,17 @@ WSGI_APPLICATION = 'screenx.wsgi.application'
 
 DATABASES = {
     'default': {
-        'NAME': 'screenx',
-        'ENGINE': 'django.db.backends.postgresql_psycopg2',
-        'USER': '***REMOVED***',
-        'PASSWORD': '***REMOVED***',
+        'ENGINE': 'screenx.db.backends.postgresql',
+        'NAME': os.environ.get('DATABASE_NAME', 'screenx'),
+        'USER': os.environ.get('DATABASE_USER', 'screenx'),
+        'PASSWORD': os.environ.get('DATABASE_PASSWORD'),
+        'HOST': os.environ.get('DATABASE_HOST'),
+        'PORT': os.environ.get('DATABASE_PORT'),
         'TEST': {
-            'NAME': 'screenx_demo',
+            'CREATE_EXTENSIONS': [
+                'unaccent',
+            ],
+            'NAME': 'screenx_test',
         },
         'ATOMIC_REQUESTS': True,
     },
@@ -251,7 +256,6 @@ TAGGIT_CASE_INSENSITIVE = True
 TAGGIT_STRIP_UNICODE_WHEN_SLUGIFYING = True
 TAGGIT_TAGS_FROM_STRING = 'screenx.utils.comma_splitter'
 
-SXCM_SAMPLE_MODEL = "sxcm.Sample"
 
 # this dict will be filled in app configs
 # SCREENX_IMPORT = []
@@ -335,9 +339,6 @@ IMPORT_ASYNC = True
 
 SUPPORT_URL = None
 
-CRYOBASE_REFRESH_PERIOD = 60 * 60 * 3
-
-CRYOBASE_CONNECTION = False
 
 
 SSRF_SAFE_PROXY: str | None = None

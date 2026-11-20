@@ -115,16 +115,3 @@ def import_files(self, user_id, type, params):
         # "files": i.get_all(),
     }
 
-
-@app.task(ignore_results=True)
-def refresh_cryobase_tokens():
-    refresh_period = datetime.timedelta(seconds=settings.CRYOBASE_REFRESH_PERIOD - 600)
-    now = timezone.now()
-    for user in User.objects.filter(username="vorsilam"):
-        s = user.settings.get("settings", {})
-        c = s.get("cryobase", {})
-        if c:
-            valid = datetime.timedelta(seconds=int(c.get("expires_in")) - 600)
-            obtained = datetime.datetime.fromisoformat(c.get("token_obtained"))
-            if now + refresh_period < obtained + valid:
-                views_cryo.refresh_cryobase_tokens(user)

@@ -10,19 +10,12 @@ from screenx.settings_ontology import *
 
 DATABASES = {
     'default': {
+        **DATABASES['default'],
         'NAME': os.environ.get("PGDATABASE", 'screenx_ci'),
-        'ENGINE': 'screenx.db.backends.postgresql',
         'USER': os.environ.get("PGUSER", 'postgres'),
         'PASSWORD': os.environ["PGPASSWORD"],
         'HOST': os.environ.get("PGHOST", 'host.containers.internal'),
         'PORT': os.environ.get("PGPORT", '5432'),
-        'TEST': {
-            'CREATE_EXTENSIONS': [
-                'unaccent',
-            ],
-            'NAME': 'screenx_test',
-        },
-        'ATOMIC_REQUESTS': True,
     },
 }
 
