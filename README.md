@@ -100,13 +100,12 @@ LDAP authentication is implemented using [django-auth-ldap package](https://djan
 
 ## Build and run from source code
 
+Docker-compose can also be instructed to rebuild the container instead of pulling a pre-built version from the registry.
 
 ```
 git clone https://github.com/CZ-OPENSCREEN/elnx.git
-cd elnx
-TODO remove SSH agent
-podman build --ssh default=$SSH_AUTH_SOCK -t cerit.io/exyi/elnx:preview -f elnx/Dockerfile .
-cd elnx/docker-compose
+cd elxn/elnx/docker-compose
+ELNX_PULL_POLICY=build docker compose up --build
 ```
 
 Then follow guide on _Containerized setup_ above.

@@ -21,12 +21,11 @@ services:
     restart: unless-stopped
 
   web:
-    image: ghcr.io/cz-openscreen/elnx:preview
-    # build:
-      # ssh:
-      #   - default=$HOME/.ssh/id_rsa
-      # context: ../..
-      # dockerfile: elnx/Dockerfile
+    image: ${ELNX_IMAGE:-ghcr.io/cz-openscreen/elnx:preview}
+    build:
+      context: ../..
+      dockerfile: elnx/Dockerfile
+    pull_policy: ${ELNX_PULL_POLICY:-missing}
     volumes:
       - web_static:/opt/screenx/static
       - web_media:/opt/media
@@ -47,7 +46,7 @@ services:
       - DJANGO_DEBUG=${DJANGO_DEBUG:-0}
       - ALLOWED_HOSTS=${ALLOWED_HOSTS}
       - DJANGO_BEHIND_PROXY=${DJANGO_BEHIND_PROXY}
-      - SECRET_KEY=${SECRET_KEY}
+      - SECRET_KEY=${SECRET_KEY:?Django secret key must be set}
       - EXTRA_APPS=${EXTRA_APPS}
       - BROKER_URL=${BROKER_URL:-redis://redis:6379/0}
       - RESULT_BACKEND=${RESULT_BACKEND:-redis://redis:6379/0}
@@ -55,7 +54,8 @@ services:
     restart: unless-stopped
 
   celery:
-    image: ghcr.io/cz-openscreen/elnx:preview
+    image: ${ELNX_IMAGE:-ghcr.io/cz-openscreen/elnx:preview}
+    pull_policy: never
     command: ["celery", "-A", "screenx", "worker", "-l", "info"]
     volumes:
       - web_static:/opt/screenx/static
@@ -81,7 +81,8 @@ services:
     restart: unless-stopped
 
   celery-beat:
-    image: ghcr.io/cz-openscreen/elnx:preview
+    image: ${ELNX_IMAGE:-ghcr.io/cz-openscreen/elnx:preview}
+    pull_policy: never
     command: ["celery", "-A", "screenx", "beat", "-l", "info"]
     volumes:
       - web_static:/opt/screenx/static
