@@ -27,7 +27,6 @@ ENV DJANGO_SETTINGS_MODULE=${DIR}.settings_local
 
 # install frontend
 RUN cp ${SETTINGS_FILE} ./${DIR}/settings_local.py && \
-    python manage.py link_frontend -d ${DIR}/frontend && \
     npm --prefix ./${DIR}/frontend clean-install && \
     python manage.py link_static --no-links && \
     npm --prefix ./${DIR}/frontend run build && \
