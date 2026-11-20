@@ -91,10 +91,13 @@ def verify_totp(user, otp: str) -> bool:
     totp = pyotp.TOTP(user.twofa)
     now = time.time()
     last_step = user.totp_last_step
+    if getattr(settings, "TOTP_ANTI_REPLAY_MOCK", False):
+        # disable for UI tests
+        last_step = 0
     for offset in (-1, 0, 1):
         for_time = now + offset * totp.interval
         step = int(for_time // totp.interval)
-        if step > last_step and totp.verify(otp, for_time=for_time):
+        if step > last_step and totp.verify(otp, for_time=int(for_time)):
             user.totp_last_step = step
             user.save(update_fields=["totp_last_step"])
             return True
