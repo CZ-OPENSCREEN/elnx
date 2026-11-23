@@ -205,6 +205,7 @@ SPECTACULAR_SETTINGS = {
     'SWAGGER_UI_DIST': 'SIDECAR',
     'SWAGGER_UI_FAVICON_HREF': 'SIDECAR',
     'REDOC_DIST': 'SIDECAR',
+    'SERVE_PUBLIC': False,
     'COMPONENT_SPLIT_REQUEST': True,
     'REDOC_UI_SETTINGS': {
         # https://redocly.com/docs/redoc/config#functional-settings

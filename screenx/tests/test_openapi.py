@@ -1,8 +1,11 @@
 import json
 import pytest
+from django.test import Client
+from screenx.models import User
 
 @pytest.mark.django_db
-def test_returned_schema_yaml(client):
+def test_returned_schema_yaml(client: Client, admin_user: User):
+    client.force_login(admin_user)
     response = client.get("/api/schema/", headers={"Accept": "application/yaml"})
     assert response.status_code == 200
     import yaml
@@ -12,7 +15,8 @@ def test_returned_schema_yaml(client):
     assert data["openapi"].startswith("3.")
 
 @pytest.mark.django_db
-def test_returned_schema(client, subtests):
+def test_returned_schema(client: Client, subtests, admin_user):
+    client.force_login(admin_user)
     response = client.get("/api/schema/", headers={"Accept": "application/json"})
     assert response.status_code == 200
     data = json.loads(response.content)

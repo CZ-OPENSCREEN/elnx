@@ -38,11 +38,11 @@ urlpatterns = [
     ppath("usersettings", views.SettingsView.as_view(), name="settings"),
     path('api/', include('api.urls')),
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
-    path(
+    path_fc(
         'api/schema/swagger-ui/', SpectacularSwaggerView.as_view(url_name='schema'),
         name='swagger-ui'
     ),
-    path(
+    path_fc(
         'api/schema/redoc/', CustomizedSpectacularRedocView.as_view(url_name='schema'),
         name='redoc'
     ),
