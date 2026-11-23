@@ -31,4 +31,49 @@ class ImportPermissionsTest(TestCase):
             email='ImportPermissionsTest2@example.com',
         )
 
+    def test_import_permissions(self):
+        """Test import permissions for users without specific import permissions"""
+        test_cases = [
+            ('notebooks', 'import_notebook', 'sxnotebook'),
+            ('eln_notebooks', 'import_notebook', 'sxnotebook'),
+        ]
 
+        users = [self.super_user, self.no_perm_user]
+
+        for user in users:
+            self.client.force_login(user)
+            for import_type, perm_codename, perm_app_label in test_cases:
+                with self.subTest(import_type=import_type, user=user.username):
+                    if user == self.super_user:
+                        perm = Permission.objects.get(codename=perm_codename, content_type__app_label=perm_app_label)
+                        user.user_permissions.remove(perm)
+
+                    # Login as the current user
+
+                    # Try to import without the required permission
+                    response = self.client.post(
+                        reverse('import'),
+                        { 'importType': import_type, 'import': '1', 'params': json.dumps({}) }
+                    )
+
+                    self.assertEqual(response.status_code, 403, f"Response: {response.content}")
+
+                    if user == self.super_user:
+                        perm = Permission.objects.get(codename=perm_codename, content_type__app_label=perm_app_label)
+                        user.user_permissions.add(perm)
+
+            self.client.logout()
+
+    def test_import_anonymous(self):
+        self.client.logout()
+        for import_type in [
+            'notebooks', 'eln_notebooks',
+        ]:
+            with self.subTest(import_type=import_type):
+                response = self.client.post(
+                    reverse('import'),
+                    { 'importType': import_type, 'import': '1', 'params': json.dumps({}) }
+                )
+
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual("/login?next=/import", response["Location"])

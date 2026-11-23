@@ -28,6 +28,8 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django.contrib.postgres',
     'django_vite',
+    'drf_spectacular',
+    'drf_spectacular_sidecar',
     "sxbooking",
     # "sxnotebook",
     "elnx.notebook_app.NotebookApp",
