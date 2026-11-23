@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-For full-conteinerized run only **Docker** and **Docker compose** is needed.
+For full-containerized run only **Docker** and **Docker compose** is needed.
 Alternatively, (rootless) Podman (with Docker compose) is also supported.
 
 However you may wish to run some services outside Docker, that may include
@@ -17,7 +17,7 @@ However you may wish to run some services outside Docker, that may include
 1. Clone ELNX repo `git clone https://github.com/CZ-OPENSCREEN/elnx.git`
 1. Create the environment file and edit it according to your configuration:
    ```bash
-   cd elnx/docker-compose
+   cd elnx/elnx/docker-compose
    cp .env.sample  .env
    ```
 1. Change Django secret and database passwords:
@@ -29,9 +29,9 @@ However you may wish to run some services outside Docker, that may include
    * Set `NGINX_PORT` to a free port on your host
    * **(optional)** Configure outgoing mail server.
    * If using Podman, uncomment the `COMPOSE_FILE` line
-1. **(optional)** Create `settings_local.py` via `cp settings_local.py.sample settings_local.py`. Only required for configuring LDAP or changing more advanced settings.
+1. **(optional)** Create `settings_local.py` via `cp settings_local.py.sample settings_local.py` and mount it into the web and worker containers. Only required for configuring LDAP or changing more advanced settings.
 1. Run `docker compose up`
-1. Login credentials of the first administrator account is printed in the `elnx` container logs.
+1. Login credentials of the first administrator account are printed in the `elnx` container logs.
     - Log in at `http://localhost:8000`
 
 Call management commands with:
@@ -49,7 +49,7 @@ Here are some settings option you might want to use in your local `setting_local
 
 ```python
 # Puts whole app in Debug mode: instead of alerting admins for some errors like HTTP 500 or 404 you'll see a debug page with all available information.
-# Never use this in production environment, even though the most sensitive paramteres are hidden, it is wildly insecure
+# Never use this in production environment, even though the most sensitive parameters are hidden, it is wildly insecure
 # (i.e. anyone can reset any user's password if the mailserver fails: the message containing the reset token is not censored)
 DEBUG = False
 
@@ -110,12 +110,14 @@ Docker-compose can also be instructed to rebuild the container instead of pullin
 
 ```
 git clone https://github.com/CZ-OPENSCREEN/elnx.git
-cd elxn/elnx/docker-compose
+cd elnx/elnx/docker-compose
 ELNX_PULL_POLICY=build docker compose up --build
 ```
 
 Then follow guide on _Containerized setup_ above.
 
+For development and debugging, we recommend running ELNX outside the container (as container build is slow).
+See the [./CONTRIBUTING.md] guide on how to run ELNX locally.
 
 ## Nginx reverse proxy
 
