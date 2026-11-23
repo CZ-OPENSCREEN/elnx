@@ -11,7 +11,7 @@
                         <q-icon :name="cfg.icon || 'mdi-circle'" class="q-mr-sm" color="accent"/>
                         {{ cfg.viewTitle }}
                     </div>
-                    <q-btn icon="mdi-plus-thick" size="md" color="accent" unelevated v-bind="addItemCfg()" v-if="cfg.addObject && cfg.permissions.add">
+                    <q-btn icon="mdi-plus-thick" size="md" color="accent" unelevated v-bind="addItemCfg()" v-if="cfg.addObject && cfg.permissions.add" aria-label="Add new">
                         <q-tooltip>Add new</q-tooltip>
                     </q-btn>
 

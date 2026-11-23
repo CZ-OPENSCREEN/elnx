@@ -128,8 +128,10 @@
                                 <q-btn-dropdown
                                     @click="checkConcept()" split
                                     color="sx-dark-green" class="fw-600" v-if="contributor"
+                                    toggle-aria-haspopup="menu"
+                                    toggle-aria-label="Open new record menu"
                                 >
-                                    <q-list class="fw-600 fs-08">
+                                    <q-list class="fw-600 fs-08" role="menu">
                                         <q-item class="flex items-center grid-gap-05" clickable @click="collections.addCollection()" v-close-popup>
                                             <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="sym_o_content_copy"></q-icon>
                                             Add collection
@@ -193,7 +195,7 @@
                                     <template #label>
                                         <q-badge color="red" rounded floating v-if="newRecConcept"></q-badge>
                                         <q-icon name="sym_o_note_add" class="fs-15" />
-                                        <!-- <span class="q-pl-sm fs-08">Record</span> -->
+                                        <span class="sr-only">Add record</span>
                                         <q-tooltip>Add record<template v-if="newRecConcept"> (has concept)</template></q-tooltip>
                                     </template>
 

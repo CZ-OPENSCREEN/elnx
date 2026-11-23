@@ -1090,3 +1090,18 @@ a:hover .sx-title{
     font-weight: 700 !important;
     font-variation-settings: 'FILL' 1, 'wght' 700, 'GRAD' 200, 'opsz' 48;
 }
+
+/* Screen-reader (or playwright) only text
+ * it's a classic hack: https://tailscan.com/tailwind/accessibility/sr-only,
+ *  https://www.accede-web.com/en/guidelines/html-css/images-and-icons/managing-alternative-text-on-icon-fonts/ */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+}

@@ -238,6 +238,7 @@
             direction="right"
             :color="ldOpen ? 'sx-black' : 'sx-dark-green'"
             :icon="'sym_o_tune'"
+            :aria-label="ldOpen ? 'Hide filters' : 'Show filters'"
             @click="ldOpen = !ldOpen"
         >
             <q-tooltip v-if="ldOpen">
