@@ -28,7 +28,7 @@ class EmailBackend(BaseEmailBackend):
         if file_path is not None:
             self.file_path = file_path
         else:
-            self.file_path = getattr(settings, "EMAIL_FILE_PATH", ".mail")
+            self.file_path = settings.EMAIL_FILE_PATH or ".mail"
         self.file_path = os.path.abspath(self.file_path)
         os.makedirs(self.file_path, exist_ok=True)
         if not os.access(self.file_path, os.W_OK):

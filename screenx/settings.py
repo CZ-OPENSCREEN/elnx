@@ -328,7 +328,7 @@ CELERY_BEAT_SCHEDULE = {}
 
 IMPORT_ASYNC = True
 
-SUPPORT_URL = None
+SUPPORT_URL = os.environ.get("SUPPORT_URL")
 
 
 
@@ -377,6 +377,30 @@ LOGGING = {
         'handlers': ['console'],
     },
 }
+
+
+EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
+EMAIL_FILE_PATH = os.environ.get("EMAIL_FILE_PATH")
+EMAIL_HOST = os.environ.get("EMAIL_HOST")
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT") or 25)
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+match os.environ.get("EMAIL_TLS", "").lower():
+    case "none" | "25" | "":
+        EMAIL_USE_TLS = False
+        EMAIL_USE_SSL = False
+    case "starttls" | "587":
+        EMAIL_USE_SSL = False
+        EMAIL_USE_TLS = True
+    case "ssl" | "tls" | "465":
+        EMAIL_USE_SSL = True
+        EMAIL_USE_TLS = False
+    case invalid_value:
+        raise ValueError(f"Invalid EMAIL_TLS value: {invalid_value!r}")
+EMAIL_SSL_CERTFILE = os.environ.get("EMAIL_SSL_CERTFILE")
+EMAIL_SSL_KEYFILE = os.environ.get("EMAIL_SSL_KEYFILE")
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER or "system@elnx.example")
+
 
 # userers with some restricted rights like changing password
 DEMO_USERS = set()

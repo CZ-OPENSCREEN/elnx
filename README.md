@@ -2,7 +2,8 @@
 
 ## Prerequisites
 
-For full-conteinerized run only a **Docker** and **Docker compose** is needed. Alternatively, (rootless) Podman is also supported.
+For full-conteinerized run only **Docker** and **Docker compose** is needed.
+Alternatively, (rootless) Podman (with Docker compose) is also supported.
 
 However you may wish to run some services outside Docker, that may include
 - PostgreSQL database (main database system)
@@ -23,6 +24,11 @@ However you may wish to run some services outside Docker, that may include
    ```bash
    perl -pi -e 's/TODOrandom/do { chomp(my $x = qx(openssl rand -base64 39)); $x }/ge' .env
    ```
+1. Edit `.env` to configure your instance:
+   * Include your domain name in `ALLOWED_HOSTS`
+   * Set `NGINX_PORT` to a free port on your host
+   * **(optional)** Configure outgoing mail server.
+   * If using Podman, uncomment the `COMPOSE_FILE` line
 1. **(optional)** Create `settings_local.py` via `cp settings_local.py.sample settings_local.py`. Only required for configuring LDAP or changing more advanced settings.
 1. Run `docker compose up`
 1. Login credentials of the first administrator account is printed in the `elnx` container logs.

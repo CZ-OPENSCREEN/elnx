@@ -3,15 +3,15 @@ from .settings import *
 DATABASES = {
     'default': {
         'ENGINE': 'screenx.db.backends.postgresql',
-        'NAME': os.environ.get('DATABASE_NAME'),
-        'USER': os.environ.get('DATABASE_USER'),
-        'PASSWORD': os.environ.get('DATABASE_PASSWORD'),
-        'HOST': os.environ.get('DATABASE_HOST'),
-        'PORT': os.environ.get('DATABASE_PORT'),
+        'NAME': os.environ['DATABASE_NAME'],
+        'USER': os.environ['DATABASE_USER'],
+        'PASSWORD': os.environ['DATABASE_PASSWORD'],
+        'HOST': os.environ['DATABASE_HOST'],
+        'PORT': os.environ['DATABASE_PORT'],
     },
 }
 
-SECRET_KEY = os.environ.get('SECRET_KEY')
+SECRET_KEY = os.environ['SECRET_KEY']
 
 DEBUG = False
 
@@ -22,7 +22,10 @@ ADMINS = (
 X_FRAME_OPTIONS = 'SAMEORIGIN'
 ALLOWED_HOSTS = ["elnx.yourdomain.example"]
 
-MEDIA_ROOT = os.environ.get('MEDIA_ROOT', "")
+MEDIA_ROOT = "/opt/media"
+CELERY_BEAT_SCHEDULE_FILENAME = os.environ.get("TMPDIR", "/tmp") + "celerybeat-schedule"
+
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 DEFAULT_FROM_EMAIL = 'ELNX Support <elnx-support@yourdomain.example>'
