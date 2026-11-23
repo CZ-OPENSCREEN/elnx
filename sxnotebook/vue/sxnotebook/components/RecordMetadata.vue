@@ -28,7 +28,8 @@
             <q-card-section>
                 <metadata-edit-block
                     v-for="me in metadataEditArray"
-                    v-model="me.data"
+                    :model-value="me.data"
+                    @update:model-value="(data) => metadataEdit.set(me.templateId, deepFreeze({...me, data}))"
                     :name="me.name"
                     :mandatory="me.mandatory"
                     @update:removeBlock="removeBlock(me.templateId)"
@@ -70,7 +71,7 @@
 </style>
 
 <script>
-    import {ref, toRefs, computed, nextTick, watch, useTemplateRef, toRaw} from "vue";
+    import {ref, toRefs, computed, nextTick, watch, useTemplateRef} from "vue";
     import {Dialog, Notify, extend} from "quasar";
     import axios from "axios";
 
@@ -80,7 +81,7 @@
     import MetadataBlock from "@screenx/sxmetadata/components/MetadataBlock.vue";
     import MetadataEditBlock from "@screenx/sxmetadata/components/MetadataEditBlock.vue";
     import {templateMetadataCombine, exportMetadata} from "@screenx/sxmetadata/components/utils.js";
-    import {urls, keySort} from "@screenx/core/utils.js";
+    import {urls, keySort, deepFreeze} from "@screenx/core/utils.js";
 
 
     export default {
@@ -115,7 +116,7 @@
 
             const templates = ref(new Map());
 
-            const generalTemplate = {
+            const generalTemplate = deepFreeze({
                 "id": 0,
                 "pk": 0,
                 "_label": "General metadata",
@@ -123,7 +124,7 @@
                 "public": false,
                 "mandatory": true,
                 "data": [],
-            };
+            });
             templates.value.set(0, generalTemplate);
 
             function addGeneral(openDialog=true){
@@ -140,23 +141,23 @@
                 if(ids.length){
                     const resp = (await axios.get(await urls("api:MetadataTemplate-list"), {params: {ids}})).data;
                     for(const res of resp.results){
-                        templates.value.set(res["id"], res);
+                        templates.value.set(res["id"], deepFreeze(res));
                     }
                 }
 
                 if(Object.keys(modelValue.value || {}).length > 0) {
-                    for (const tid of Object.keys(modelValue.value)) {
-                        const mval = modelValue.value[tid];
-                        if (templates.value.has(Number(tid))) {
-                            const template = templates.value.get(Number(tid));
+                    for (const [tidStr, mval] of Object.entries(modelValue.value)) {
+                        const tid = Number(tidStr)
+                        if (templates.value.has(tid)) {
+                            const template = templates.value.get(tid);
                             metadataEdit.value.set(
                                 tid,
-                                {
+                                deepFreeze({
                                     name: template.name,
                                     mandatory: template.mandatory,
                                     data: [template, mval],
                                     templateId: tid
-                                }
+                                })
                             );
                             // [tid] =
                         }
@@ -164,44 +165,53 @@
                             if(!metadataEdit.value.has(0)){
                                 addGeneral(false);
                             }
-                            metadataEdit.value.get(0).data.push(...mval);
+                            const general = metadataEdit.value.get(0)
+                            metadataEdit.value.set(0, deepFreeze({
+                                ...general,
+                                data: [...general.data, ...mval]
+                            }))
                             // metadataEdit.value[0].data[1] = [...metadataEdit.value[0].data[1], ...mval];
                         }
                     }
                 } else {
                     addGeneral(false);
                     const rv = {name: generalTemplate.name, data: [generalTemplate, []], templateId: 0};
-                    metadataEdit.value.set(0, rv);
+                    metadataEdit.value.set(0, deepFreeze(rv));
                 }
-                for(const me of metadataEdit.value.values()){
+                for(const [id, me] of metadataEdit.value.entries()){
                     const mdr = [];
                     for(const d of me.data){
-                        mdr.push(toRaw(d));
+                        mdr.push(d);
                     }
-                    me.data = templateMetadataCombine(...mdr);
+                    // TODO: whaaat?? function is not variadic
+                    metadataEdit.value.set(id, deepFreeze({
+                        ...me,
+                        data: templateMetadataCombine(...mdr)
+                    }))
                 }
             }
 
             getTemplates();
 
             async function loadTemplate(data, opendDialog=true){
-                const newTemplate = {name: data.name, data: templateMetadataCombine(toRaw(data)), templateId: data.id};
+                console.assert(typeof data.id == "number")
+                const newTemplate = {name: data.name, data: templateMetadataCombine(data), templateId: data.id};
 
                 // Check if template already exists to avoid duplicates
                 if(!metadataEdit.value.has(data.id)){
-                    metadataEdit.value.set(data.id, newTemplate);
+                    metadataEdit.value.set(data.id, deepFreeze(newTemplate));
                 }
 
                 if(opendDialog){
                     dialog.value = true;
                     metaDialog.value = false;
                 }
-                templates.value.set(data.pk, data);
+                templates.value.set(data.pk, deepFreeze(data));
             }
 
             const metadataRefs = useTemplateRef("metadataRefs");
 
-            async function submit() {
+            function submit() {
                 let allOk = true;
                 const res = {};
                 for(let idx = 0; idx<metadataEditArray.value.length; idx++){
@@ -221,7 +231,7 @@
                     }
                 }
                 if(allOk){
-                    emit("update:modelValue", res);
+                    emit("update:modelValue", deepFreeze(res));
                     dialog.value = false;
                 }
 
@@ -243,7 +253,10 @@
                         if (!e.mandatory) {
                             id2remove.push(id);
                         } else {
-                            e.data = e.data.filter(d => d._meta.inTemplate);
+                            metadataEdit.value.set(id, deepFreeze({
+                                ...e,
+                                data: e.data.filter(d => d._meta.inTemplate)
+                            }))
                         }
                     }
                     for (const id of id2remove) {
@@ -269,7 +282,8 @@
             return {
                 dialog, metaDialog, loadTemplate, submit, clear,
                 metaValue, metadataEdit, templates,
-                removeBlock, addGeneral, metadataEditArray //, refFc
+                removeBlock, addGeneral, metadataEditArray, //, refFc
+                deepFreeze
             }
         }
     }

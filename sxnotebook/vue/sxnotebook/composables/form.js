@@ -158,11 +158,12 @@ export default function(
             }
         }
     }
+    console.assert(Object.isFrozen(data.value.metadata))
     if(initObj.value?.files){
-        recFiles.value = [...initObj.value?.files];
+        recFiles.value = structuredClone(initObj.value.files);
     }
     else if(defaults.value?.files){
-        recFiles.value = [...defaults.value?.files];
+        recFiles.value = structuredClone(defaults.value.files);
     }
     const formEl = ref(null);
     const uploadUrl = ref("");
