@@ -143,7 +143,7 @@
                 const response = await axios.get(purls.value.template_api, {
                     params
                 });
-                _templates.value = response.data.results;
+                _templates.value = deepFreeze(response.data.results);
             }
 
             const prm = urls(
@@ -201,7 +201,7 @@
                 if(sortDesc.value){
                     res.reverse()
                 }
-                return res;                
+                return deepFreeze(res);
             });
 
             function updateFilter(val){

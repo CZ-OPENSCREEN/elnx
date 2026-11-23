@@ -145,7 +145,7 @@
                     r.icon = icon;
                     r.color = color;
                 }
-                _templates.value = res;
+                _templates.value = deepFreeze(res);
 
             }
             const _templates = ref([])
