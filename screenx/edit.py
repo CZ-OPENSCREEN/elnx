@@ -93,6 +93,9 @@ class ProjectEdit(EditViewBase, MetadataEditBase):
                             ret[k] = v
                     except KeyError as e:
                         logger.info("Project default error: %s", e)
+        if not self.object and "user_groups" not in ret:
+            # prefill the creating user's usergroups
+            ret["user_groups"] = self.request.user.user_groups.all()
         if self.parent_project:
             pp = self.parent_project
             ret.update({
