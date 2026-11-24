@@ -5,112 +5,13 @@
     </q-header>
     <q-header elevated :class="{'bg-dark': !instanceLabel, 'dev': instanceLabel.toUpperCase() == 'DEV'}" v-else-if="!embedded">
       <q-toolbar id="menu" class="justify-between">
-        <div v-if="$q.screen.gt.md" class="flex text-weight-bold">
+        <div class="flex text-weight-bold full-width">
             <q-btn flat type="a" href="/" id="home-button" :class="{'active': nav=='home'}">
                 <img height="40" src="./assets/img/screenx-logo-light-2.svg" id="screenx-logo"/>
-                <!-- <div v-if="nav=='home'" class="absolute-bottom active-indicator"></div> -->
-            </q-btn>
-
-            <q-btn-group flat class="nav-buttons">
-                <template
-                    :key="n.name" v-for="n in navs"
-                >
-                    <q-btn-dropdown
-                        v-if="!n.omit && n.children?.length && n.childrenSplit"
-                        class="nav-button"
-                        split
-                        :class="{'active': nav==n.name}"
-                        flat type="a" :href="n.href"
-                        :style="n.style"
-                        style="font-size: 0.8rem;"
-                    >
-                        <template #label>
-                            <q-icon class="q-mr-sm" :name="n.icon"></q-icon>
-                            <span class="nav-label">
-                                {{n.icon_only ? '' : n.label}}
-                            </span>
-                        </template>
-                        <template #default>
-                            <q-list>
-                                <q-item tag="a" :href="ch.href" v-for="ch in n.children" :key="ch.href" class="bg-dark text-white">
-                                    <q-item-section avatar>
-                                        <q-icon :style="ch.style" :name="ch.icon"></q-icon>
-                                    </q-item-section>
-                                    <q-item-section>
-                                        {{ch.label}}
-                                    </q-item-section>
-                                </q-item>
-                            </q-list>
-                        </template>
-                    </q-btn-dropdown>
-
-                    <q-btn
-                        v-else-if="!n.omit"
-                        class="nav-button q-px-md"
-                        :class="{'active': nav==n.name}"
-                        flat type="a" :href="n.href"
-                        :style="n.style"
-                        style="font-size: 0.8rem;"
-                        v-bind="n.events"
-                        @mouseenter="closeMenu(n)"
-                    >
-                        <q-icon class="q-mr-sm" :name="n.icon"></q-icon>
-                        <span class="nav-label">
-                            {{n.icon_only ? '' : n.label}}
-                        </span>
-                        <q-icon
-                            class="submenu"
-                            :class="{'submenu-opened': n.menu}"
-                            v-if="n.children?.length"
-                            name="sym_o_arrow_drop_down"
-                            right
-                        ></q-icon>
-                        <q-menu
-                            no-parent-event v-model="n.menu" v-if="n.children" v-bind="n.events"
-                            :class="{'active': nav==n.name}" :transition-duration="200"
-                        >
-                            <q-list>
-                                <q-item tag="a" :href="ch.href" v-for="ch in n.children" :key="ch.href" class="bg-dark text-white">
-                                    <q-item-section avatar>
-                                        <q-icon :style="ch.style" :name="ch.icon"></q-icon>
-                                    </q-item-section>
-                                    <q-item-section>
-                                        {{ch.label}}
-                                    </q-item-section>
-                                </q-item>
-                            </q-list>
-                        </q-menu>
-                        <!-- <div v-if="nav==n.name" class="absolute-bottom active-indicator"></div> -->
-                    </q-btn>
-                </template>
-            </q-btn-group>
-        </div>
-
-        <div class="flex justify-between full-width" v-else>
-            <q-btn flat type="a" href="/">
-                <img height="40" src="./assets/img/screenx-logo-light-2.svg" id="screenx-logo" />
                 <div v-if="nav=='home'" class="absolute-bottom active-indicator"></div>
             </q-btn>
-            <q-btn flat icon="sym_o_menu">
-                <q-menu class="full-width bg-dark" self="top middle" style="color: white; border-radius: 0px;">
-                    <q-list class="menu_collapsed">
-                        <q-item
-                            :key="n.name" v-for="n in flatNav"
-                            clickable tag="a" :href="n.href"
-                            style="border-bottom: solid #d2d2d2 1px;"
-                            class="text-uppercase fs-08 fw-500"
-                            :active="nav==n.name"
-                            active-class="nav-menu-active"
-                            :style="n.style"
-                        >
-                            <q-item-section avatar>
-                                <q-icon :name="n.icon"></q-icon>
-                            </q-item-section>
-                            <q-item-section>{{n.label}}</q-item-section>
-                        </q-item>
-                    </q-list>
-                </q-menu>
-            </q-btn>
+
+            <nav-menu :navs="navs" :desktop-mode="$q.screen.gt.md" />
         </div>
 
         <div class="flex no-wrap items-center gap-05">
@@ -150,7 +51,7 @@
                         <q-item-label header class="text-no-wrap" title="Your username">
                             {{userName}}
                         </q-item-label>
-                        <q-item @click="logout()" clickable>
+                        <q-item @click="screenxLogout()" clickable>
                             <q-item-section avatar>
                                 <q-icon name="sym_o_logout"></q-icon>
                             </q-item-section>
@@ -183,40 +84,21 @@
     </q-header>
 
 
-    <q-drawer
-      v-model="ldOpen"
-      bordered
-      class="bg-grey-2 relative-position"
-      :width="ldWidth"
-      :overlay="letfDrawerOverlay"
-      behavior="desktop"
-      style="padding-bottom: 5rem;"
-      side="left"
-    >
-        <div id="leftDrawerResize"
-            v-touch-pan.horizontal.prevent.mouse="resizeLd"
-        ></div>
-        <slot name="left">
-        </slot>
-    </q-drawer>
+    <resizable-drawer v-model="ldOpen"
+                      side="left"
+                      :start-width="ldStartWidth"
+                      :overlay="letfDrawerOverlay"
+                      :fab="!!$slots.left" >
+        <slot name="left" />
+    </resizable-drawer>
 
-    <q-drawer
-      v-if="$slots.right"
-      v-model="rdOpen"
-      bordered
-      class="bg-grey-2 relative-position"
-      :width="rdWidth"
-      :overlay="rightDrawerOverlay"
-      behavior="desktop"
-      style="padding-bottom: 5rem;"
-      side="right"
-    >
-        <div id="rightDrawerResize"
-            v-touch-pan.horizontal.prevent.mouse="resizeRd"
-        ></div>
-        <slot name="right">
-        </slot>
-    </q-drawer>
+    <resizable-drawer v-if="$slots.right"
+                      v-model="rdOpen"
+                      side="right"
+                      :start-width="rdStartWidth"
+                      :overlay="rightDrawerOverlay" >
+        <slot name="right" />
+    </resizable-drawer>
 
 
     <q-page-container style="padding-top: 48px">
@@ -228,101 +110,20 @@
 
         <fab-manager />
 
-        <q-btn
-            v-if="$slots.left"
-            class="ld-fab"
-            :class="{'opacity-05': ldOpen}"
-            direction="right"
-            :color="ldOpen ? 'sx-black' : 'sx-dark-green'"
-            :icon="'sym_o_tune'"
-            :aria-label="ldOpen ? 'Hide filters' : 'Show filters'"
-            @click="ldOpen = !ldOpen"
-        >
-            <q-tooltip v-if="ldOpen">
-                Hide filters
-            </q-tooltip>
-            <q-tooltip v-else>
-                Show filters
-            </q-tooltip>
-        </q-btn>
-
-       <!--  <q-btn
-            v-if="$slots.right"
-            class="rd-fab"
-            :class="{'opacity-05': rdOpen}"
-            direction="right"
-            :color="rdOpen ? 'sx-black' : 'sx-dark-green'"
-            :icon="'sym_o_tune'"
-            @click="rdOpen = !rdOpen"
-        >
-            <q-tooltip v-if="ldOpen">
-                Hide filters
-            </q-tooltip>
-            <q-tooltip v-else>
-                Show filters
-            </q-tooltip>
-        </q-btn> -->
     </q-page-container>
   </q-layout>
 </template>
 
-<style>
-    /*
-    #at-fab{
-        position: fixed;
-        right: 1.5rem;
-        bottom: 1.5rem;
-        opacity: .5;
-        z-index: 3001;
-        transition: opacity .5s;
-    }
-
-    #at-fab:hover{
-        opacity: 1;
-    }*/
-
-    /*#floating-action-buttons{
-        position: fixed;
-        bottom: 0px;
-        right: 0px;
-        padding-bottom: 1.5em;
-        padding-right: 1.5em;
-    }*/
-</style>
-
 <style scoped>
-    .ld-fab{
-        font-size: 1.5rem;
-        position: fixed;
-        left: 1.5rem;
-        bottom: 1.5rem;
-        z-index: 3001;
-        transition: opacity .5s;
-    }
-
-
     .login-form{
         pointer-events: all;
-    }
-
-    .nav-button .nav-label{
-        font-weight: 500;
-    }
-
-    .nav-button{
-        font-size: 0.8rem;
-        border-left: 1px solid white;
-    }
-
-    .nav-button .nav-label{
-        font-size: 0.8rem !important;
     }
 
     header.dev{
         background-color: #0d47a1;
     }
 
-    .dev .nav-buttons .q-btn.active, .dev #home-button.active{
+    .dev #home-button.active{
         background-color: #1976d2 !important;
     }
 
@@ -332,33 +133,6 @@
 
     .nav-menu-active{
         color: var(--q-accent);
-    }
-
-    #leftDrawerResize{
-        right: -4px;
-        position: fixed;
-        width: 8px;
-        height: 100%;
-        z-index: 1000;
-        cursor: ew-resize;
-    }
-
-    #rightDrawerResize{
-        left: -4px;
-        position: fixed;
-        width: 8px;
-        height: 100%;
-        z-index: 1000;
-        cursor: ew-resize;
-    }
-
-    .submenu{
-        transition-duration: 0.2s;
-        transition-property: transform;
-    }
-
-    .submenu-opened{
-        transform:  rotate(180deg);
     }
 
     .instance-label{
@@ -371,23 +145,19 @@
 <script>
 import axios from 'axios';
 import {ref, inject, computed, provide} from "vue";
-import {QBtn, QBtnDropdown, Screen, Cookies} from "quasar";
+import {Screen} from "quasar";
 
-import {hoverDropdown} from "./composables/dropdown.js";
-import {urls, processGlobImport} from "./utils.js";
+import {urls} from "./utils.js";
 
 import './assets/css/screenx.css';
 
 import logoutNotify from "./composables/logoutNotify.js";
+import {useNavigation} from "./composables/navigation.js";
+import {useWindowMessages} from "./composables/windowMessages.js";
+import {screenxLogout} from "./composables/logout.js";
 import FabManager from "./components/FabManager.vue";
-
-const icons = processGlobImport(
-    /packages\/(\w+)\/assets\/img\/icons\/([a-zA-Z0-9_-]+)\.svg/,
-    import.meta.glob(
-        "/packages/*/assets/img/icons/*.svg",
-        {eager: true, query: "?no-inline", import: "default"}
-    ),
-);
+import ResizableDrawer from "./components/ResizableDrawer.vue";
+import NavMenu from "./components/NavMenu.vue";
 
 export default {
     name: 'LayoutDefault',
@@ -424,8 +194,7 @@ export default {
         },
     },
     components: {
-        /*LoginForm,*/ FabManager,
-        // QBtn, QBtnDropdown
+        FabManager, ResizableDrawer, NavMenu,
     },
     setup(props, {slots}){
         const profileUrl = ref("");
@@ -446,49 +215,8 @@ export default {
         }
         logoutNotify(getExpiration);
 
-        const nav = ref("home");
-
-        function processNav(navigation){
-            // let active = false;
-            for(const n of navigation){
-                if(n.active){
-                    nav.value = n.name;
-                    // active = true;
-                }
-                for(const c of n.children || []){
-                    if(c.active){
-                        nav.value = n.name;
-                        // break
-                    }
-                }
-                if(Array.isArray(n.icon)){
-                    const [imodule, iname] = n.icon;
-                    if (icons[imodule][iname] == null){
-                        throw new Error(`Icon ${imodule}.${iname} doesn't exist`)
-                    }
-                    n.icon = `img:${icons[imodule][iname]}`;
-                }
-                n.style = "";
-                if(n.children && n.children.length){
-                    n.menu = false;
-                    n.events = hoverDropdown(null, (val)=>{
-                        for(const nav of navs.value){
-                            if(nav.name == n.name){
-                                nav.menu = val;
-                            }
-                        }
-                    }, 100);
-                    processNav(n.children);
-                }
-                else{
-                    n.events = {};
-                }
-            }
-            return navigation;
-        }
-
         const navigation = inject("navigation");
-        const navs = ref(processNav(navigation));
+        const {nav, navs} = useNavigation(navigation)
 
         const navImport = computed(()=>{
             for(const n of navigation){
@@ -520,12 +248,14 @@ export default {
         const ldOpen = ref(Boolean(slots.left && Screen.gt.sm));
         const rdOpen = ref(true);
 
+        useWindowMessages();
+
         provide("leftDrawerOpen", ldOpen);
         provide("rigthDrawerOpen", rdOpen);
 
         return {
             profileUrl, nav, navs, user: inject("user"), navImport, navBooking, navNotebook, supportUrl: inject("support_url"),
-            ldOpen, rdOpen,
+            ldOpen, rdOpen, screenxLogout,
         };
     },
     data(){
@@ -534,36 +264,9 @@ export default {
         //const loginOpened = window.location.search.startsWith("?next=") || (window.USER == null && window.location.pathname == "/");
 
         return {
-            ldWidth: this.ldStartWidth,
-            rdWidth: this.rdStartWidth,
             //loginOpened,
             instanceLabel: window.INSTANCE_LABEL,
             loginPersistent: false,
-        }
-    },
-    methods: {
-        async logout(){
-            await axios.post(await urls("logout"), null, {
-                headers: {"X-CSRFToken": Cookies.get("csrftoken")},
-            });
-            window.location.reload();
-        },
-        resizeLd(evt){
-            let nv = evt.position.left;
-            nv = Math.max(Math.min(nv, 800), 200)
-            this.ldWidth = nv;
-        },
-        resizeRd(evt){
-            let nv = window.innerWidth - evt.position.left;
-            nv = Math.max(Math.min(nv, 800), 200)
-            this.rdWidth = nv;
-        },
-        closeMenu(n){
-            for(const nav of this.navs){
-                if(nav.name != n.name){
-                    nav.menu = false;
-                }
-            }
         }
     },
     computed: {
@@ -582,47 +285,6 @@ export default {
                 return this.user.username;
             }
         },
-        /*ldfabStyle(){
-            if(this.ldOpen){
-                return `left: ${this.ldWidth - 35}px;bottom: 5px;`;
-            }
-            else{
-                return "left: 0px;bottom: 5px;"
-            }
-        },*/
-
-        flatNav(){
-            const res = [];
-            for(const n of this.navs){
-                res.push(n);
-                for(const ch of n.children || []){
-                    res.push(ch);
-                }
-            }
-            return res;
-        }
     },
-    mounted(){
-        const msgs = window.MESSAGES;
-        const typeMap = {
-            success: "positive",
-            error: "negative",
-            warning: "warning",
-            info: "info",
-        }
-
-        for(const mt of ["error", "warning", "success", "info"]){
-            if(msgs[mt] && msgs[mt].length){
-                for(const m of msgs[mt]){
-                    this.$q.notify({
-                        message: m,
-                        type: typeMap[mt],
-                    });
-                }
-            }
-        }
-        window.MESSAGES = {};
-
-    }
 }
 </script>

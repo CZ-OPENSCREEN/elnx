@@ -8,6 +8,8 @@ class New(NavItem):
     label = "NEW"
     icon = "sym_o_add_box"
     name = "projects:add"
+    primary = True
+    tooltip = "Add new notebook project"
 
 
 class Doc(NavItem):
@@ -32,6 +34,7 @@ class Support(NavItem):
 class NotebookProj(Notebook):
 
     icon = "sym_o_book_2"
+    omit = False
 
     @property
     def active(self):
@@ -45,9 +48,14 @@ class NotebookProj(Notebook):
 class BookingElnx(Booking):
 
     icon = "sym_o_calendar_month"
+    omit = False
 
 
-NAVIGATION = [New, NotebookProj, BookingElnx, Import]
+class ImportElnx(Import):
+    omit = False
+
+
+NAVIGATION = [New, NotebookProj, BookingElnx, ImportElnx]
 
 for nav in [("DOCS_URL", Doc), ("SUPPORT_URL", Support)]:
     if getattr(settings, nav[0], False):

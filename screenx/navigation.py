@@ -20,7 +20,9 @@ class NavItem(abc.ABC):
 
     label: str = ""
     icon: str | tuple[Annotated[str, "module name"], Annotated[str, "icon name"]] = ""
+    tooltip: str = ""
     omit: bool = False
+    primary: bool = False
     other: bool = False
     tile: bool = True
     target_blank: bool = False
@@ -97,9 +99,11 @@ class NavItem(abc.ABC):
             'target_blank': self.target_blank,
             'label': self.label,
             'name': self.name.replace(":", "_"),
+            'tooltip': self.tooltip,
             'active': self.active,
             'icon': self.icon,
             'omit': self.omit,
+            'primary': self.primary,
             'other': self.other,
             'tile': self.tile,
             'children': chs,
