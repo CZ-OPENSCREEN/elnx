@@ -876,7 +876,7 @@ class BookingSecurityBase(abc.ABC):
     def check_delete(self, req, booking, data):
         perms = self.get_permissions(req.user, booking)
         if data.get("soft", False):
-            if req.user == booking.user:
+            if req.user == booking.user or req.user.is_superuser:
                 return True
                 # if timezone.now() > (booking.booked_from or booking.dbooked_from):
                 # raise ValidationError("Cannot cancel booking after it has started")
