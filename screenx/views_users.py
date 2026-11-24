@@ -82,10 +82,9 @@ def never_activated(user) -> bool:
     return not user.is_active and user.last_login is None
 
 
-def verify_totp(user, otp: str) -> bool:
+def verify_totp(user: User, otp: str) -> bool:
     """
     Verifies TOTP code and rejects reuse of an already accepted time step.
-    Must be called with the per-user login lock held.
     Originaly, we had pyotp.TOTP(user.twofa).verify(otp, valid_window=1)
     """
     totp = pyotp.TOTP(user.twofa)
@@ -98,9 +97,8 @@ def verify_totp(user, otp: str) -> bool:
         for_time = now + offset * totp.interval
         step = int(for_time // totp.interval)
         if step > last_step and totp.verify(otp, for_time=int(for_time)):
-            user.totp_last_step = step
-            user.save(update_fields=["totp_last_step"])
-            return True
+            updated = User.objects.filter(pk=user.pk, totp_last_step__lt=step).update(totp_last_step=step)
+            return updated > 0
     return False
 
 user_settings = CustomSettings()
