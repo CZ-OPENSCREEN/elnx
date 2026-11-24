@@ -963,7 +963,7 @@ class UserBrowse(Browse):
         groups = set(self.get_groups_head(self.request.user))
         ret = super().get_object(pk)
         if ret and not (
-            set(ret.first().user_groups.all().values_list("pk", flat=True)) and groups
+            set(ret.first().user_groups.all().values_list("pk", flat=True)) & groups
         ):
             raise PermissionDenied()
         return ret
@@ -982,7 +982,7 @@ class UserBrowse(Browse):
         groups = set(cls.get_groups_head(user))
         td = User.objects.filter(pk__in=req.POST.getlist("id"))
         for u in td:
-            if not (set(u.user_groups.all().values_list("pk")) and groups):
+            if not (set(u.user_groups.all().values_list("pk", flat=True)) & groups):
                 raise PermissionDenied()
             u.is_active = not u.is_active
         for u in td:

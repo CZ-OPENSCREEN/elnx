@@ -123,6 +123,28 @@ class AccountSecurityTests(TestCase):
         assert fresh.post(reverse("login"), credentials).json()["status"] is False
         assert SESSION_KEY not in fresh.session
 
+    def test_group_head_can_only_manage_members_of_their_group(self):
+        lab = UserGroup.objects.create(name="Lab A")
+        self.user.user_groups.add(lab, through_defaults={"head": True})
+        member = User.objects.create_user(username="lab-a-member")
+        member.user_groups.add(lab)
+        other = User.objects.create_user(username="lab-b-member")
+        other.user_groups.add(UserGroup.objects.create(name="Lab B"))
+
+        request = RequestFactory().get("/")
+        request.user = self.user
+
+        self.client.force_login(self.user)
+        assert self.client.post(reverse("users:deactivate"), {"id": member.pk}).json()["status"]
+        member = User.objects.get(pk=member.pk)
+        assert member.is_active is False
+        for ids in ([other.pk], [member.pk, other.pk]):
+            with self.subTest(ids=ids):
+                User.objects.filter(pk__in=ids).update(is_active=True)
+                response = self.client.post(reverse("users:deactivate"), {"id": ids})
+                states = list(User.objects.filter(pk__in=ids).values_list("is_active", flat=True))
+                assert (response.status_code, states) == (403, [True] * len(ids))
+
     def test_reset_tokens_are_scoped_to_purpose_and_password_version(self):
         link = self.reset_link()
         activation_key = RegistrationView().get_activation_key(self.user)
