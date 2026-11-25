@@ -152,6 +152,9 @@ ui-test:
 
 public-projection:
   stage: build
+  needs:  # only run if both test jobs passed
+    - backend-test
+    - ui-test
   image: docker.io/library/python:3.14-alpine
   tags:
     - engineer
