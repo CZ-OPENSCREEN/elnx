@@ -1,0 +1,23 @@
+{% if html %}
+    <p>
+        Your booking request for {{booking.resource}} on {% if date.from == date.to %}{{date.from}}{% else %}{{date.from}} - {{date.to}}{% endif %} was <strong>{% if type %}Approved{% else %}Rejected{% endif %}</strong>
+    </p>
+    {% if reason %}
+        <p>Reason: {{reason}}</p>
+    {% endif %}
+    {% if type %}
+    <p>
+        You can pick up the tap at building V at office no. 3 on reservation day or the day before. Maintenance fee is 300 CZK. You can send it to bank account 1118053022/3030 with message 'pípa' or pay in cash at the office.
+    </p>
+    {% endif %}
+
+{% else %}
+Your booking request for {{booking.resource}} on {% if date.from == date.to %}{{date.from}}{% else %}{{date.from}} - {{date.to}}{% endif %} was {% if type %}Approved{% else %}Rejected{% endif %}
+
+{% if reason %}Reason: {{reason}}{% endif %}
+
+{% if type %}
+You can pick up the tap at building V at office no. 3 on reservation day or the day before. Maintenance fee is 300 CZK. You can send it to bank account 1118053022/3030 with message 'pípa' or pay in cash at the office.
+{% endif %}
+
+{% endif %}

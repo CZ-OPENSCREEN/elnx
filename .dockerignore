@@ -2,10 +2,11 @@ Dockerfile
 docker-compose*
 docker-compose/*
 .env
+/.venv
 /media*
 /ontologies
 /sxcm/static/sxcm/structures
-/frontend/node_modules
+node_modules
 /static/*
 /static_external
 /screenx/static/vue
@@ -13,7 +14,6 @@ docker-compose/*
 /VERSION
 /vue
 webpack-stats.json
-/elnx
 docker-entrypoint-dev.sh
 .dockerignore
 local-override.yml
@@ -22,4 +22,4 @@ settings*
 /assets
 /*/frontend/node_modules
 /*/frontend/packages
-/assets
+__pycache__

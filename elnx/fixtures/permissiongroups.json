@@ -1,0 +1,90 @@
+[
+{
+  "model": "auth.group",
+  "fields": {
+    "name": "elnx",
+    "permissions": [
+      [
+        "add_absence",
+        "absence",
+        "absence"
+      ],
+      [
+        "view_absence",
+        "absence",
+        "absence"
+      ],
+      [
+        "add_devicebooking",
+        "elnx",
+        "devicebooking"
+      ],
+      [
+        "view_devicebooking",
+        "elnx",
+        "devicebooking"
+      ],
+      [
+        "add_event",
+        "event_calendar",
+        "event"
+      ],
+      [
+        "view_event",
+        "event_calendar",
+        "event"
+      ],
+      [
+        "add_peoplebooking",
+        "people_booking",
+        "peoplebooking"
+      ],
+      [
+        "view_peoplebooking",
+        "people_booking",
+        "peoplebooking"
+      ],
+      [
+        "add_project",
+        "screenx",
+        "project"
+      ],
+      [
+        "change_project",
+        "screenx",
+        "project"
+      ],
+      [
+        "delete_project",
+        "screenx",
+        "project"
+      ],
+      [
+        "view_project",
+        "screenx",
+        "project"
+      ],
+      [
+        "view_user",
+        "screenx",
+        "user"
+      ],
+      [
+        "view_metadatatemplate",
+        "sxmetadata",
+        "metadatatemplate"
+      ],
+      [
+        "add_metadatatemplate",
+        "sxmetadata",
+        "metadatatemplate"
+      ],
+      [
+        "change_metadatatemplate",
+        "sxmetadata",
+        "metadatatemplate"
+      ]
+    ]
+  }
+}
+]

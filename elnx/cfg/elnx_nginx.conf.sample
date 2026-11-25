@@ -1,0 +1,24 @@
+server {
+    listen 80;
+    server_name elnx.yourdomain.com;
+
+    access_log /var/log/nginx/elnx-access.log;
+    error_log /var/log/nginx/elnx-error.log;
+    client_max_body_size 200M;
+    uwsgi_read_timeout 1000s;
+    uwsgi_send_timeout 1000s;
+
+    gzip on;
+    gzip_static on;
+
+    location /static/ {
+        alias /home/elnx/elnx/static/;
+        expires 30d;
+    }
+
+    location / {
+        uwsgi_pass unix:/run/uwsgi/elnx.sock;
+        include uwsgi_params;
+        uwsgi_param HTTPS on;
+    }
+}

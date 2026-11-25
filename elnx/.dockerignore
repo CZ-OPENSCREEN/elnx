@@ -1,0 +1,15 @@
+Dockerfile
+.dockerignore
+.env
+/media
+/ontologies
+/sxcm/static/sxcm/structures
+/frontend/node_modules
+/frontend/elnx/node_modules
+/static/*
+/screenx/static/vue
+docker-compose.yml
+/docker-compose/*
+/nginx/*
+/VERSION
+*.sample

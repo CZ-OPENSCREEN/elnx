@@ -1,0 +1,13 @@
+{% if html %}
+<p>
+{{user_name}} contacted you concerning his / hers <a href="{{link_event}}">booking</a>
+</p>
+
+<p>
+{{message}}
+</p>
+{% else %}
+{{user_name}} contacted you concerning his / hers booking {{link_event}}
+
+{{message}}
+{% endif %}

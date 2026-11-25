@@ -1,0 +1,32 @@
+{% if html %}
+
+<p>
+    New booking request for {{booking.resource}} on {% if date.from == date.to %} {{date.from}} {% else %} {{date.from}} - {{date.to}} {% endif %} from {{user_name}}
+</p>
+{% if booking.note %}
+<p>
+Note: {{booking.note}}
+</p>
+{% endif %}
+
+<ul>
+    <li>
+        <a href="{{link_event}}">Go to booking</a>
+    </li>
+    <li>
+        <a href="{{link_approve}}">Approve</a>
+    </li>
+    <li>
+        <a href="{{link_reject}}">Reject</a>
+    </li>
+
+</ul>
+{% else %}
+New booking request for {{booking.resource}} on {% if date.from == date.to %} {{date.from}} {% else %} {{date.from}} - {{date.to}} {% endif %} from {{user_name}}
+
+{% if booking.note %}Note: {{booking.note}}{% endif %}
+
+    - Go to booking: {{link_event}}
+    - Approve: {{link_approve}}
+    - Reject: {{link_reject}}
+{% endif %}

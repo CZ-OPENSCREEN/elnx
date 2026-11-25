@@ -1,0 +1,7 @@
+{% if html %}
+<p>
+    Booking of {{booking.resource}} on {% if date.from == date.to %} {{date.from}} {% else %} {{date.from}} - {{date.to}} {% endif %} was created by {{creator}};
+</p>
+{% else %}
+Booking of {{booking.resource}} on {% if date.from == date.to %} {{date.from}} {% else %} {{date.from}} - {{date.to}} {% endif %} was created by {{creator}};
+{% endif %}
