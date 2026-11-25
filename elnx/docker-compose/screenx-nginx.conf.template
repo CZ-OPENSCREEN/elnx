@@ -4,6 +4,8 @@ upstream django {
 
 server {
     listen 80 default_server;
+    server_tokens off;
+
     client_max_body_size 200M;
     uwsgi_read_timeout 1000s;
     uwsgi_send_timeout 1000s;
@@ -11,18 +13,30 @@ server {
     gzip on;
     gzip_static on;
 
+    # avoid serving .files except for .well-known
+    location ~ /\.(?!well-known(?:/|$)) {
+        return 404;
+    }
+
     location /static/ {
         alias /mnt/static/;
         expires 30d;
+        add_header X-Content-Type-Options nosniff always;
     }
 
     location /task-download/{
         alias /mnt/tmp/task-download/;
         expires 30d;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Content-Disposition attachment;
     }
 
     location /media-secure/{
         internal;
+        add_header X-Content-Type-Options nosniff always;
+        # copy headers from Django
+        add_header X-Frame-Options $upstream_http_x_frame_options;
+        add_header Content-Security-Policy $upstream_http_content_security_policy;
         alias /mnt/media/;
     }
 

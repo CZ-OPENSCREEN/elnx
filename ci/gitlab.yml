@@ -6,18 +6,18 @@ stages:
 variables:
   DOCKER_CACHE: ".docker-cache"
   CACHE: ".cache"
-  PGPASSWORD: "***REMOVED***"
   PGUSER: postgres
   # CONTAINER_PG: docker.io/czmaddog/postgresrdkit:pg-15.10_rdkit-2024_09_3
-  # CONTAINER_REDIS: docker.io/redis:8.4.0
+  # CONTAINER_VALKEY: docker.io/valkey/valkey:9.2-alpine
   # use GitLab dependency proxy for caching (uncomment the above if it breaks):
   CONTAINER_PG: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/czmaddog/postgresrdkit:pg-15.17_rdkit-2025_09_6
-  CONTAINER_REDIS: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/redis:8.4.0
+  CONTAINER_VALKEY: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/valkey/valkey:9.2-alpine
   FF_TIMESTAMPS: true
   STORAGE_DRIVER: overlay
   UV_NO_MANAGED_PYTHON: true
 
 before_script:
+  - export PGPASSWORD="$(head -c 64 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 28)"
   - echo -e "\e[0Ksection_start:`date +%s`:section_env[collapsed=true]\r\e[0Kenv"
   - df -h /
   - ls -la $DOCKER_CACHE || echo
@@ -43,6 +43,7 @@ backend-test:
       paths:
         - .cache
   script:
+    # fresh ephemeral postgres password for this run, printed to the job log on purpose
     - nohup podman pull $CONTAINER_PG &> /dev/null &
     - ci/build_base_container.sh screenx_ci ci/Dockerfile "$DOCKER_CACHE/screenx_ci.tar.zst"
     - wait
@@ -104,7 +105,7 @@ ui-test:
       paths:
         - .cache
   script:
-    - nohup podman pull $CONTAINER_REDIS $CONTAINER_PG &> /dev/null &
+    - nohup podman pull $CONTAINER_VALKEY $CONTAINER_PG &> /dev/null &
     - ci/build_base_container.sh screenx_ci ci/Dockerfile-uitest "$DOCKER_CACHE/screenx_ci.tar.zst"
     - |
       POSTGRES_PASSWORD="$PGPASSWORD" podman run \
@@ -112,7 +113,7 @@ ui-test:
         --volume db_data:/var/lib/postgresql/data --name sx-postgres --detach \
         $CONTAINER_PG \
         -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c checkpoint_timeout=1h -c max_wal_size=10GB
-    - podman run --name sx-redis --network=host --detach $CONTAINER_REDIS
+    - podman run --name sx-valkey --network=host --detach $CONTAINER_VALKEY
     - mkdir -p $CACHE/pip $CACHE/npm
     - |
       podman run --rm \
@@ -148,3 +149,45 @@ ui-test:
         coverage_format: cobertura
         path: coverage-report.xml
 
+
+public-projection:
+  stage: build
+  needs:  # only run if both test jobs passed
+    - backend-test
+    - ui-test
+  image: docker.io/library/python:3.14-alpine
+  tags:
+    - engineer
+  variables:
+    GIT_DEPTH: "0"  # git-filter-repo needs the full history
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master"'
+      # delay job by 2 hours. If you want to run it immediately, click Unchedule and then Run
+      when: delayed
+      start_in: 120 minutes
+    # also publish elnx-* branches for easier testing
+    - if: '$CI_COMMIT_BRANCH =~ /^elnx-/'
+      when: delayed
+      start_in: 15 minutes
+  before_script: []  # skip global before_script
+  script:
+    - env
+    - apk add --no-check-certificate --no-cache git bash git-filter-repo glab openssh-client
+    - glab config set check_update false
+    # load SSH key from GitLab secure file
+    - glab auth login --hostname "$CI_SERVER_FQDN" --job-token "$CI_JOB_TOKEN" --api-protocol "$CI_SERVER_PROTOCOL"
+    - (cd ~/
+        && mkdir -p .ssh
+        && chmod 700 .ssh
+        && glab securefile download -R "$CI_PROJECT_URL" --name ssh_id_github_public_projection --path .ssh/id_github_public_projection
+        && chmod 600 ~/.ssh/id_github_public_projection )
+    - echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > ~/.ssh/known_hosts
+    - export GIT_SSH_COMMAND="ssh -i ~/.ssh/id_github_public_projection -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+    # CI checks out a detached HEAD, but the projection script needs a named branch
+    - git checkout -B "$CI_COMMIT_BRANCH" "origin/$CI_COMMIT_BRANCH"
+    - mkdir -p /tmp/screenx-public
+    - bash ci/public-projection.sh /tmp/screenx-public
+    - cd /tmp/screenx-public/screenx
+    # plain push on master: if you need to force-push master, do it manually
+    # i.e. use this to force-push a branch, copy it to master, merge it (merge commit should push cleanly)
+    - git push $(test "$CI_COMMIT_BRANCH" = "master" || printf --force) "git@github.com:CZ-OPENSCREEN/elnx.git" "HEAD:refs/heads/$CI_COMMIT_BRANCH"

@@ -34,18 +34,9 @@ class ImportPermissionsTest(TestCase):
     def test_import_permissions(self):
         """Test import permissions for users without specific import permissions"""
         test_cases = [
-            ('endpoints', 'import_readouts', 'sxassay'),
-            ('echo', 'change_experiment', 'sxassay'),
-            ('activity', 'import_activity', 'sxactivity'),
-            ('samplesolids', 'import_samples', 'sxcm'),
-            ('samples', 'import_samples', 'sxcm'),
-            ('racks', 'import_racks', 'sxcm'),
-            ('notebooks', 'import_qc', 'sxqc'), # TODO: the import_notebook permission does not exist, so this will start failing when someone adds it
-            ('tickets', 'import_tickets', 'sxhelpdesk'),
-            ('qcs', 'import_qc', 'sxqc'),
+            ('notebooks', 'import_notebook', 'sxnotebook'),
+            ('eln_notebooks', 'import_notebook', 'sxnotebook'),
         ]
-        if 'sxcellario' in settings.INSTALLED_APPS:
-            test_cases.append(('cellario', 'import_run', 'sxcellario'))
 
         users = [self.super_user, self.no_perm_user]
 
@@ -75,7 +66,9 @@ class ImportPermissionsTest(TestCase):
 
     def test_import_anonymous(self):
         self.client.logout()
-        for import_type in ['echo', 'endpoints']:
+        for import_type in [
+            'notebooks', 'eln_notebooks',
+        ]:
             with self.subTest(import_type=import_type):
                 response = self.client.post(
                     reverse('import'),
@@ -84,4 +77,3 @@ class ImportPermissionsTest(TestCase):
 
                 self.assertEqual(response.status_code, 302)
                 self.assertEqual("/login?next=/import", response["Location"])
-

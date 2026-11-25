@@ -54,7 +54,7 @@ from screenx.password_validation import password_leak_count
 from screenx.utils.db import get_cursor
 
 # from screenx.api.serializers import ScreenXSerializer
-from . import forms  # , views_cryo
+from . import forms
 from . import models as screenx_models
 from .models import User
 from .api.serializers import UserSerializer
@@ -458,11 +458,6 @@ class ProfileUpdate(ScreenxView):
             **super().init_data(),
             "form": forms.ScreenxSerializer(form, True).get_result(),
             "twofa": not getattr(us, "TWOFA_DISABLED", False),
-            # "deviceBooking": (
-            #     # getattr(settings, "DEVICE_BOOKING", False)
-            #     apps.is_installed("sxassay.device_booking")
-            #     and user_view_permission(user, name="device-calendar")
-            # ),
             "notifications": user_notifications.get_settings(user),
             "settings": usettings,
             "hooks": self._hooks,

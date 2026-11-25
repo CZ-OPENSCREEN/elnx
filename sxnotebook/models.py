@@ -114,6 +114,11 @@ class Record(ScreenxModel):
         null=True, blank=True, help_text="When was this record locked for editing, or null if not locked."
     )
 
+    class Meta(ScreenxModel.Meta):
+        permissions = [
+            ("import_notebook", "Can import notebooks"),
+        ]
+
     recordversion_set: models.Manager['RecordVersion']
 
 

@@ -17,7 +17,6 @@ export default class Browse extends BrowseBase{
         select: ()=>import("../components/browse/filters/FilterSelect.vue"),
         ontologyselect: ()=>import("../components/browse/filters/FilterOntologySelect.vue"),
         str: ()=>import("../components/browse/filters/FilterStr.vue"),
-        // structure: ()=>import("@screenx/sxcm/browse/filters/FilterStructure.vue"),
         tags: ()=>import("../components/browse/filters/FilterTags.vue"),
         prop: ()=>import("../components/browse/filters/FilterProp.vue"),
     }

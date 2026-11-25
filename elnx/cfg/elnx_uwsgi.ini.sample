@@ -1,6 +1,6 @@
 [uwsgi]
 projectname = elnx
-projectdomain = elnx.yourdomain.com
+projectdomain = elnx.yourdomain.example
 base = /home/elnx/elnx
 
 pidfile = /run/uwsgi/%(projectname).pid

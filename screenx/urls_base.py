@@ -17,6 +17,7 @@ from screenx.utils.urls import path as ppath
 
 from . import views
 from .views_autocomplete import model_autocomplete
+from . import admin
 from . import views_users as vu
 from .views_usergroups import UserGroups
 
@@ -37,11 +38,11 @@ urlpatterns = [
     ppath("usersettings", views.SettingsView.as_view(), name="settings"),
     path('api/', include('api.urls')),
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
-    path(
+    path_fc(
         'api/schema/swagger-ui/', SpectacularSwaggerView.as_view(url_name='schema'),
         name='swagger-ui'
     ),
-    path(
+    path_fc(
         'api/schema/redoc/', CustomizedSpectacularRedocView.as_view(url_name='schema'),
         name='redoc'
     ),
@@ -61,6 +62,7 @@ urlpatterns = [
     ppath("users/", include(
         (UserBrowse.urls(), UserBrowse.app_namespace)
     )),
+    path("admin/", admin.admin_site.urls),
 ]
 
 

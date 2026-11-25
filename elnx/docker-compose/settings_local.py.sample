@@ -1,0 +1,52 @@
+from .settings import *
+
+DATABASES = {
+    'default': {
+        'ENGINE': 'screenx.db.backends.postgresql',
+        'NAME': os.environ['DATABASE_NAME'],
+        'USER': os.environ['DATABASE_USER'],
+        'PASSWORD': os.environ['DATABASE_PASSWORD'],
+        'HOST': os.environ['DATABASE_HOST'],
+        'PORT': os.environ['DATABASE_PORT'],
+    },
+}
+
+SECRET_KEY = os.environ['SECRET_KEY']
+
+DEBUG = False
+
+ADMINS = (
+    ('Admin Name', 'admin@elnx.yourdomain.example'),
+)
+
+X_FRAME_OPTIONS = 'SAMEORIGIN'
+ALLOWED_HOSTS = ["elnx.yourdomain.example"]
+
+MEDIA_ROOT = "/opt/media"
+CELERY_BEAT_SCHEDULE_FILENAME = os.path.join(os.environ.get("TMPDIR", "/tmp"), "celerybeat-schedule")
+
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+DEFAULT_FROM_EMAIL = 'ELNX Support <elnx-support@yourdomain.example>'
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+EMAIL_HOST = 'mail.yourdomain.example'
+EMAIL_PORT = 25
+EMAIL_HOST_USER = DEFAULT_FROM_EMAIL
+EMAIL_HOST_PASSWORD = None
+EMAIL_USE_TLS = True
+EMAIL_USE_SSL = False
+
+CELERY_BROKER_URL = os.environ.get('BROKER_URL')
+CELERY_RESULT_BACKEND = os.environ.get('RESULT_BACKEND')
+
+DOCS_URL = "https://elnx-docs.yourdomain.example/"
+SUPPORT_URL = "https://elnx-support.yourdomain.example/"
+
+HTTP_PROXY = "http/proxy/url"
+HTTPS_PROXY = "https/proxy/url"
+SSRF_SAFE_PROXY="http://proxy.yourdomain.example:8080"
+
+
+# for LDAP config include or import settings from settings_ldap.py
+# from settings_ldap import *

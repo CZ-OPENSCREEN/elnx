@@ -13,7 +13,7 @@ from django.urls import reverse
 from django.conf import settings
 
 from .utils_user_data import validate_orcid
-from .models import User
+from .models import User, Manufacturer
 
 
 # class UserGroupForm(forms.ModelForm):
@@ -651,3 +651,10 @@ class UserChangeForm(auth_forms.UserChangeForm):
         model = User
         fields = '__all__'
         field_classes = {'username': auth_forms.UsernameField}
+
+
+class ManufacturerForm(forms.ModelForm):
+    class Meta:
+        model = Manufacturer
+        exclude = ("tags", )
+

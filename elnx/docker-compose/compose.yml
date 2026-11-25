@@ -1,0 +1,132 @@
+# ELNX docker compose deployment
+#
+# All compose commands are meant to be run from this directory, e.g.
+#   cp .env.sample .env   # and edit it
+#   docker compose up -d --build
+#
+# For local customizations create a docker-compose.override.yml here —
+# it is merged automatically (use it e.g. to mount your own
+# settings_local.py into web, celery and celery-beat, or to expose other ports).
+
+name: elnx
+
+services:
+  db:
+    image: "docker.io/postgres:19-alpine"
+    volumes:
+      - db_data:/var/lib/postgresql
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: ${POSTGRES_HOST_AUTH_METHOD:-scram-sha-256}
+      POSTGRES_PASSWORD: ${DATABASE_ROOT_PASSWORD}
+    restart: unless-stopped
+
+  web:
+    image: ${ELNX_IMAGE:-ghcr.io/cz-openscreen/elnx:preview}
+    build:
+      context: ../..
+      dockerfile: elnx/Dockerfile
+    pull_policy: ${ELNX_PULL_POLICY:-missing}
+    volumes:
+      - web_static:/opt/screenx/static
+      - web_media:/opt/media
+      - web_tmp:/opt/tmp
+    # Comment out if using Podman
+    security_opt:
+      - seccomp:podman-seccomp-profile.json # stolen seccomp.json from Podman, makes bubblewrap work
+    environment:
+      - INIT_DB=1
+      - DJANGO_MIGRATE=1
+      - COLLECT_STATIC=1
+      - DATABASE_ROOT_PASSWORD=${DATABASE_ROOT_PASSWORD}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - DATABASE_HOST=${DATABASE_HOST:-db}
+      - DATABASE_NAME=${DATABASE_NAME:-elnx}
+      - DATABASE_USER=${DATABASE_USER:-elnx}
+      - DATABASE_PORT=${DATABASE_PORT:-5432}
+      - DJANGO_DEBUG=${DJANGO_DEBUG:-0}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS}
+      - DJANGO_BEHIND_PROXY=${DJANGO_BEHIND_PROXY}
+      - SECRET_KEY=${SECRET_KEY:?Django secret key must be set}
+      - EXTRA_APPS=${EXTRA_APPS}
+      - BROKER_URL=${BROKER_URL:-redis://valkey:6379/0}
+      - RESULT_BACKEND=${RESULT_BACKEND:-redis://valkey:6379/0}
+      - UWSGI_PORT=${UWSGI_PORT:-9000}
+    restart: unless-stopped
+
+  celery:
+    image: ${ELNX_IMAGE:-ghcr.io/cz-openscreen/elnx:preview}
+    pull_policy: never
+    command: ["celery", "-A", "screenx", "worker", "-l", "info"]
+    volumes:
+      - web_static:/opt/screenx/static
+      - web_media:/opt/media
+      - web_tmp:/opt/tmp
+    # Comment out if using Podman
+    security_opt:
+      - seccomp:podman-seccomp-profile.json # stolen seccomp.json from Podman, makes bubblewrap work
+    environment:
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - DATABASE_HOST=${DATABASE_HOST:-db}
+      - DATABASE_NAME=${DATABASE_NAME:-elnx}
+      - DATABASE_USER=${DATABASE_USER:-elnx}
+      - DATABASE_PORT=${DATABASE_PORT:-5432}
+      - SECRET_KEY=${SECRET_KEY}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS}
+      - DJANGO_DEBUG=${DJANGO_DEBUG:-0}
+      - DJANGO_BEHIND_PROXY=${DJANGO_BEHIND_PROXY}
+      - BROKER_URL=${BROKER_URL:-redis://valkey:6379/0}
+      - RESULT_BACKEND=${RESULT_BACKEND:-redis://valkey:6379/0}
+    depends_on:
+      - valkey
+    restart: unless-stopped
+
+  celery-beat:
+    image: ${ELNX_IMAGE:-ghcr.io/cz-openscreen/elnx:preview}
+    pull_policy: never
+    command: ["celery", "-A", "screenx", "beat", "-l", "info"]
+    volumes:
+      - web_static:/opt/screenx/static
+      - web_media:/opt/media
+      - web_tmp:/opt/tmp
+    environment:
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - DATABASE_HOST=${DATABASE_HOST:-db}
+      - DATABASE_NAME=${DATABASE_NAME:-elnx}
+      - DATABASE_USER=${DATABASE_USER:-elnx}
+      - DATABASE_PORT=${DATABASE_PORT:-5432}
+      - SECRET_KEY=${SECRET_KEY}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS}
+      - DJANGO_DEBUG=${DJANGO_DEBUG:-0}
+      - DJANGO_BEHIND_PROXY=${DJANGO_BEHIND_PROXY}
+      # beat publishes tasks to the broker, it needs it just like the worker
+      - BROKER_URL=${BROKER_URL:-redis://valkey:6379/0}
+    depends_on:
+      - valkey
+    restart: unless-stopped
+
+  valkey:
+    image: docker.io/valkey/valkey:alpine
+    restart: unless-stopped
+
+  nginx:
+    # stock nginx image: /etc/nginx/templates/*.template is rendered into
+    # /etc/nginx/conf.d/ with envsubst on startup: https://hub.docker.com/_/nginx#using-environment-variables-in-nginx-configuration-new-in-119
+    image: docker.io/nginx:stable-alpine
+    ports:
+      - ${NGINX_PORT:-8000}:80
+    volumes:
+      - ./screenx-nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - web_static:/mnt/static:ro,nocopy
+      - web_tmp:/mnt/tmp:ro,nocopy
+      - web_media:/mnt/media:ro,nocopy
+    environment:
+      - UWSGI_PORT=${UWSGI_PORT:-9000}
+    depends_on:
+      - web
+    restart: unless-stopped
+
+volumes:
+  db_data:
+  web_static:
+  web_media:
+  web_tmp:

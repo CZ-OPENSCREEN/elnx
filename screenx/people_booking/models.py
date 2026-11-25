@@ -1,7 +1,6 @@
 from django.db import models
 from sxbooking.models import BookingBase, set_type_choices, BOOKING_TYPES, BookingChoice
 from screenx.models import User, Project, ScreenxModel
-# from sxassay.models import Location
 
 
 class PeopleBookingChoice(BookingChoice):

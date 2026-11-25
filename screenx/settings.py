@@ -9,6 +9,7 @@ https://docs.djangoproject.com/en/3.1/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/3.1/ref/settings/
 """
+# ruff: file-ignore[F403, F405]
 
 from pathlib import Path
 import os
@@ -57,13 +58,8 @@ INSTALLED_APPS = [
     # 'webpack_loader',
     'django_vite',
     'taggit',
-    'sxassay.apps.AssayConfig',
-    'sxcm.apps.CompoundManagementConfig',
-    'sxcurves.apps.SxcurvesConfig',
-    'sxqc.apps.QCManagementConfig',
     'sxbooking.apps.SxbookingConfig',
     'screenx.absence',
-    'sxassay.device_booking',
     'screenx.room_booking',
     'screenx.people_booking',
     'screenx.event_calendar',
@@ -72,12 +68,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'rest_framework.authtoken',
     'django_filters',
-    # 'ontodemo',
     'ModelTracker',
-    # 'sxczos',
-    # 'sxinventory'
-    'sxpromiscuity.apps.SxpromiscuityConfig',
-    'sxactivity',
 ]
 
 INSTALLED_APPS.extend([a for a in os.environ.get("EXTRA_APPS", "").split(" ") if a])
@@ -132,12 +123,17 @@ WSGI_APPLICATION = 'screenx.wsgi.application'
 
 DATABASES = {
     'default': {
-        'NAME': 'screenx',
-        'ENGINE': 'django.db.backends.postgresql_psycopg2',
-        'USER': '***REMOVED***',
-        'PASSWORD': '***REMOVED***',
+        'ENGINE': 'screenx.db.backends.postgresql',
+        'NAME': os.environ.get('DATABASE_NAME', 'screenx'),
+        'USER': os.environ.get('DATABASE_USER', 'screenx'),
+        'PASSWORD': os.environ.get('DATABASE_PASSWORD'),
+        'HOST': os.environ.get('DATABASE_HOST'),
+        'PORT': os.environ.get('DATABASE_PORT'),
         'TEST': {
-            'NAME': 'screenx_demo',
+            'CREATE_EXTENSIONS': [
+                'unaccent',
+            ],
+            'NAME': 'screenx_test',
         },
         'ATOMIC_REQUESTS': True,
     },
@@ -209,18 +205,13 @@ SPECTACULAR_SETTINGS = {
     'SWAGGER_UI_DIST': 'SIDECAR',
     'SWAGGER_UI_FAVICON_HREF': 'SIDECAR',
     'REDOC_DIST': 'SIDECAR',
+    'SERVE_PUBLIC': False,
     'COMPONENT_SPLIT_REQUEST': True,
     'REDOC_UI_SETTINGS': {
         # https://redocly.com/docs/redoc/config#functional-settings
         "showExtensions": True,
         "sortRequiredPropsFirst": True,
     },
-    # avoid naming conflicts
-    'ENUM_NAME_OVERRIDES': {
-        'PlateType': 'sxcm.models.Plate.Types',
-        'PlateProductType': 'sxcm.models.PlateProduct.Types',
-        'AccessType': 'sxcm.models.Source.Types'
-    }
 }
 
 MEDIA_ROOT = os.path.join(BASE_DIR, "media/")
@@ -256,7 +247,6 @@ TAGGIT_CASE_INSENSITIVE = True
 TAGGIT_STRIP_UNICODE_WHEN_SLUGIFYING = True
 TAGGIT_TAGS_FROM_STRING = 'screenx.utils.comma_splitter'
 
-SXCM_SAMPLE_MODEL = "sxcm.Sample"
 
 # this dict will be filled in app configs
 # SCREENX_IMPORT = []
@@ -338,11 +328,8 @@ CELERY_BEAT_SCHEDULE = {}
 
 IMPORT_ASYNC = True
 
-SUPPORT_URL = None
+SUPPORT_URL = os.environ.get("SUPPORT_URL")
 
-CRYOBASE_REFRESH_PERIOD = 60 * 60 * 3
-
-CRYOBASE_CONNECTION = False
 
 
 SSRF_SAFE_PROXY: str | None = None
@@ -391,16 +378,30 @@ LOGGING = {
     },
 }
 
+
+EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
+EMAIL_FILE_PATH = os.environ.get("EMAIL_FILE_PATH")
+EMAIL_HOST = os.environ.get("EMAIL_HOST")
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT") or 25)
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+match os.environ.get("EMAIL_TLS", "").lower():
+    case "none" | "25" | "":
+        EMAIL_USE_TLS = False
+        EMAIL_USE_SSL = False
+    case "starttls" | "587":
+        EMAIL_USE_SSL = False
+        EMAIL_USE_TLS = True
+    case "ssl" | "tls" | "465":
+        EMAIL_USE_SSL = True
+        EMAIL_USE_TLS = False
+    case invalid_value:
+        raise ValueError(f"Invalid EMAIL_TLS value: {invalid_value!r}")
+EMAIL_SSL_CERTFILE = os.environ.get("EMAIL_SSL_CERTFILE")
+EMAIL_SSL_KEYFILE = os.environ.get("EMAIL_SSL_KEYFILE")
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER or "system@elnx.example")
+
+
 # userers with some restricted rights like changing password
 DEMO_USERS = set()
 
-STRUCTURE_IMG_FONT=os.path.join(
-    os.path.dirname(os.path.realpath(__file__)).split(os.sep)[-1],
-    "/vue/screenx/assets/fonts/Rubik/Rubik-Bold.ttf"
-)
-
-ECHO_FORMATTER_CLASS = "sxczos.echo.CZOSEchoFormatter"
-
-# Echo droplet sizes configurable per deployment
-ECHO_DROPLET_SIZES = [2.5]
-ECHO_DEFAULT_DROPLET_SIZE = 2.5

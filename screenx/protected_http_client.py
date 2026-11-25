@@ -161,6 +161,7 @@ def _prepare(
     c.setopt(pycurl.FOLLOWLOCATION, True)
     c.setopt(pycurl.VERBOSE, settings.DEBUG)
     c.setopt(pycurl.FAILONERROR, True)
+    c.setopt(pycurl.USERAGENT, "ELNX")
     c.setopt(pycurl.PROTOCOLS, pycurl.PROTO_HTTPS | (0 if force_tls else pycurl.PROTO_HTTP))
 
     if (ca_file := environb.get(b"SSL_CERT_FILE")):

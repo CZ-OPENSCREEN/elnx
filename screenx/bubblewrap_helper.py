@@ -63,6 +63,30 @@ def can_use_pid_namespace() -> bool:
             _can_use_pid_namespace = True
     return _can_use_pid_namespace
 
+
+# cached result of check_sandbox()
+_sandbox_ok: bool | None = None
+
+def check_sandbox():
+    global _sandbox_ok  # noqa: PLW0603
+    if _sandbox_ok:
+        return _sandbox_ok
+    if bwrap_binary is None:
+        raise Exception("bubblewrap not found")
+    proc = subprocess.run(
+        ["bwrap", "--unshare-user", "--unshare-ipc", "--unshare-uts", "--unshare-net", "--ro-bind", "/", "/", "--tmpfs", "/tmp", "--proc", "/proc", "--dev", "/dev", "echo", "1"],
+        check=False, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True
+    )
+    if proc.returncode == 0:
+        _sandbox_ok = True
+        return True
+
+    _sandbox_ok = False
+    raise Exception(
+        f"""bwrap exited with status {proc.returncode}: {proc.stderr.strip()!r}.
+        If running in Docker, make sure to apply the seccomp:.../podman-seccomp-profile.json security option."""
+    )
+
 def replace_arg_files(files: Iterable[str], args: Iterable[str]) -> tuple[dict[str, str], list[str]]:
     """
     Replaces specified files with /tmp/something_{ix}
@@ -108,9 +132,10 @@ def bubblewrap(cmd_args: list[str], *,
             return cmd_args
         else:
             raise Exception(f"Bubblewrap binary (bwrap) not found. Please install bubblewrap or the set the DEBUG_ALLOW_WITHOUT_SANDBOX=True setting to disable sandboxing for debugging purposes")
+    check_sandbox()
 
     bw_args = [
-        "--unshare-user-try", "--unshare-ipc", "--unshare-cgroup-try",
+        "--unshare-user", "--unshare-ipc", "--unshare-cgroup-try",
         "--unshare-uts",
         # does not work when nested in docker: "--hostname", "BWRAP",
         "--die-with-parent", # kill all subprocesses when main exits
@@ -177,4 +202,3 @@ def bubblewrap(cmd_args: list[str], *,
     logger.debug("Running '%s' bubblewrap: %s", binary_path, bw_args)
 
     return [bwrap_binary, *bw_args, binary_path, *args]
-

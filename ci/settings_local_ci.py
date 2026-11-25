@@ -1,5 +1,6 @@
+# ruff: file-ignore[F403, F405]
+# pyrefly: ignore-errors[bad-assignment]
 import secrets
-import sys
 import os
 from screenx.settings import *
 from screenx.settings_ontology import *
@@ -9,21 +10,12 @@ from screenx.settings_ontology import *
 
 DATABASES = {
     'default': {
+        **DATABASES['default'],
         'NAME': os.environ.get("PGDATABASE", 'screenx_ci'),
-        'ENGINE': 'screenx.db.backends.postgresql',
         'USER': os.environ.get("PGUSER", 'postgres'),
         'PASSWORD': os.environ["PGPASSWORD"],
         'HOST': os.environ.get("PGHOST", 'host.containers.internal'),
         'PORT': os.environ.get("PGPORT", '5432'),
-        'CREATE_EXTENSIONS': [
-            'rdkit',
-            'unaccent',
-        ],
-        'TEST': {
-            'CREATE_EXTENSIONS': [ 'unaccent', 'rdkit' ],
-            'NAME': 'screenx_test',
-        },
-        'ATOMIC_REQUESTS': True,
     },
 }
 
@@ -42,12 +34,6 @@ SECRET_KEY = secrets.token_urlsafe(30)
 PWNED_PASSWORDS_MOCK = True
 
 INSTALLED_APPS = [ *INSTALLED_APPS,
-                   'sxhelpdesk',
-                   'sxczos',
-                   'sximpulse',
-                   'sxinventory',
-                   'sxcellario',
-                   # 'sxwebauthn'
                   ]
 
 ALLOWED_HOSTS = ("localhost", "127.0.0.1", "::1")

@@ -3,7 +3,6 @@ from django.db import models
 from sxbooking.models import BookingBase, set_type_choices, BOOKING_TYPES, BookingChoice
 from screenx.models import ScreenxModel, UserGroup, User
 from screenx.html_sanitization import SANITIZER
-# from sxassay.models import Location
 
 
 class EventChoices(BookingChoice, models.Choices):

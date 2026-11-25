@@ -1,0 +1,6 @@
+# Use Podman's default seccomp profile for bubblewrap.
+services:
+  web:
+    security_opt: !reset []
+  celery:
+    security_opt: !reset []

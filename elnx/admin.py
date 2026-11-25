@@ -2,39 +2,35 @@ from collections import defaultdict
 
 from django.contrib import admin
 # from django.contrib.auth.admin import UserAdmin
-from django.utils.safestring import mark_safe
+from django.utils.html import format_html, format_html_join
 
 
-from screenx.models import UserGroup, UserToGroup, Manufacturer, Location, User
+from screenx.models import UserGroup, UserToGroup, User, Fund, ExternalID
 from screenx.admin_utils import ScreenxUserActions, re_invite_action
+from screenx.admin import admin_site, UserGroupInline
 
 from .models import Device
-from .forms import DeviceForm, ManufacturerForm
+from .forms import DeviceForm
 
-from taggit.models import Tag
+admin_site.site_title = "ELNX admin"
+admin_site.site_header = "ELNX administration"
 
-admin.site.unregister(Tag)
-admin.site.register(Location)
+# probably unusable in ELNX
+admin_site.unregister(Fund)
+# admin_site.unregister(FinancingModel)
+admin_site.unregister(ExternalID)
 
-
-@admin.register(Manufacturer)
-class ManufacturerAdmin(admin.ModelAdmin):
-    form = ManufacturerForm
-
-
-@admin.register(UserGroup)
+admin_site.unregister(UserGroup)
+@admin.register(UserGroup, site=admin_site)
 class UserGroupAdmin(admin.ModelAdmin):
     list_display = ("name", "short_name", "description")
     search_fields = ["name"]
     ordering = ('name',)
-    exclude = ("settings", )
+    exclude = ("tags", "settings", )
 
 
-class UserGroupInline(admin.TabularInline):
-    model = UserToGroup
-
-
-@admin.register(User)
+admin_site.unregister(User)
+@admin.register(User, site=admin_site)
 class UserAdmin(ScreenxUserActions):
     list_display = (
         "username", "email", "first_name", "last_name", "ldap", "my_is_staff", "is_active",
@@ -52,9 +48,9 @@ class UserAdmin(ScreenxUserActions):
         for sn, pk, head in self._usergroups[obj.pk]:
             val = sn or f"ID:{pk}"
             if head:
-                val = f"<b>{val}*</b>"
+                val = format_html("<b>{}*</b>", val)
             vals.append(val)
-        return mark_safe(", ".join(vals) or "None")
+        return format_html_join(", ", "{}", vals) or "None"
 
     @admin.display(description="Staff", boolean=True)
     def my_is_staff(self, obj):

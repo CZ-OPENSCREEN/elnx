@@ -6,5 +6,4 @@ export default {
     import: ()=>import("../apps/Import.vue"),
     profile: ()=>import("../apps/ProfileApp.vue"),
     simpleForm: ()=>import("../apps/SimpleForm.vue"),
-    // spreadsheetTest: import("../apps/SpreadSheet.vue"),
 }

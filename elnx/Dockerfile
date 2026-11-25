@@ -1,72 +1,52 @@
-# syntax=docker/dockerfile:1
-FROM python:3.12.4-slim-bullseye AS frontend
-SHELL ["/bin/bash", "-c"]
-RUN apt update && apt install -y curl
-ENV NVM_NODEJS_ORG_MIRROR=http://nodejs.org/dist
-RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash && \
-    source ~/.bashrc && nvm install 16 && \
-    mkdir /root/frontend
-WORKDIR /root/frontend
-COPY ./frontend/package*.json ./
-RUN source ~/.bashrc && npm i
+FROM docker.io/python:3.14-slim-trixie AS build
 
-FROM python:3.12.4-slim-bullseye AS build
+# build dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git gcc g++ \
+    imagemagick libmagic1 netcat-openbsd libldap2-dev libssl-dev libsasl2-dev \
+    npm nodejs curl
 
-SHELL ["/bin/bash", "-c"]
+RUN npm install -g npm@11
 
-# prerequisites
-RUN apt update && apt install -y git openssh-client gcc g++ \
-    imagemagick libmagic1 netcat libldap2-dev libssl-dev libsasl2-dev
+COPY --from=ghcr.io/astral-sh/uv:0.13.5@sha256:a12ede1e6dc90d3b3e600d0901731e71f0ab0f4d72683ea097b76c19c43cc8df /uv /uvx /bin/
 
-WORKDIR /opt
-COPY ./requirements*.txt ./
-RUN mkdir -p -m 0700 ~/.ssh && ***REMOVED*** >> ~/.ssh/known_hosts
+COPY pyproject.toml uv.lock /opt/screenx
 
-
-RUN --mount=type=ssh pip install --no-cache-dir uwsgi && \
-    find . -name "requirements*.txt" -exec pip install --no-cache-dir -r {} \;
-RUN rm requirements*.txt
-
-ARG VERSION_CHECK
-RUN --mount=type=ssh git clone git@github.com:CZ-OPENSCREEN/elnx.git
-ARG SCREENX_BRANCH=master
-ARG SCREENX_TAG
 WORKDIR /opt/screenx
-RUN --mount=type=ssh if [[ -n $SCREENX_TAG ]]; then git fetch origin --tags --prune && git checkout tags/$SCREENX_TAG; else if [[ $SCREENX_BRANCH != "master" ]]; then git checkout $SCREENX_BRANCH; fi; fi;
+
+ENV UV_PROJECT_ENVIRONMENT=/usr/local
+RUN uv sync --no-dev --extra ldap --locked
 
 ARG DIR=elnx
 
-COPY . ${DIR}
+COPY . /opt/screenx
 
 # set configs
 ARG SETTINGS_FILE=docker-cfg/settings_local.py
 ENV DJANGO_SETTINGS_MODULE=${DIR}.settings_local
 
 # install frontend
-COPY --from=frontend /root/.bashrc /root/.bashrc
-COPY --from=frontend /root/.npm /root/.npm
-COPY --from=frontend /root/.nvm /root/.nvm
-COPY --from=frontend /root/frontend/node_modules ${DIR}/frontend/node_modules
-RUN --mount=type=ssh cp ${SETTINGS_FILE} ./${DIR}/settings_local.py && \
-    source ~/.bashrc && \
-    python manage.py link_frontend -d ${DIR}/frontend && \
-    npm --prefix ./${DIR}/frontend i && \
+RUN cp ${SETTINGS_FILE} ./${DIR}/settings_local.py && \
+    npm --prefix ./${DIR}/frontend clean-install && \
     python manage.py link_static --no-links && \
     npm --prefix ./${DIR}/frontend run build && \
-    rm -rf frontend ${DIR}/frontend && \
     git log -1 --format=%h > VERSION && \
-    git -C ${DIR} log -1 --format=%h > ${DIR}/VERSION && \
-    rm -rf ./git ${DIR}/.git
+    rm -rf ./.git ./.gitignore ./pytest.ini ./*/frontend ./*/vue ./screenx/*/vue ./*/tests ./*/fixtures
 
 
-FROM python:3.12.4-slim-bullseye AS elnx
+FROM docker.io/python:3.14-slim-trixie AS elnx
 
-RUN apt update && apt install -y \
+# runtime dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
     libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-core ffmpeg \
-    imagemagick libmagic1 bubblewrap netcat && apt-get clean -y
+    imagemagick libmagic1 bubblewrap netcat-openbsd \
+    fonts-liberation fonts-crosextra-caladea fonts-crosextra-carlito fonts-opensymbol fonts-noto-core \
+    # headless LibreOffice never uses the GL stack; this drops Mesa's software renderer (libgl1-mesa-dri) and its ~124 MiB libLLVM.so.19.1
+    && apt-get purge -y --auto-remove libgl1-mesa-dri libllvm19 \
+    && apt-get clean -y && rm -rf /var/lib/apt/lists/*
 
 COPY --from=build /opt/screenx /opt/screenx
-COPY --from=build /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
+COPY --from=build /usr/local/lib/python3.14/site-packages /usr/local/lib/python3.14/site-packages
 COPY --from=build /usr/local/bin /usr/local/bin
 
 RUN ln -s /opt/screenx/docker-cfg/uwsgi.ini /opt/uwsgi.ini
@@ -83,7 +63,7 @@ RUN mkdir /opt/run && \
     mkdir -p /opt/tmp && \
     mkdir -p /opt/media && \
     mkdir -p ontologies && \
-    chown -R screenx.screenx /opt  && \
+    chown -R screenx:screenx /opt  && \
     chmod 700 /opt/screenx/docker-entrypoint.sh
 
 VOLUME /opt/media
@@ -98,7 +78,7 @@ USER screenx
 ENV UWSGI_PORT=9000
 ENV UWSGI_WORKERS=2
 ENV UWSGI_THREADS=4
-ENV BROKER_URL="redis://redis:6379/0"
-ENV RESULT_BACKEND="redis://redis:6379/0"
+ENV BROKER_URL="redis://valkey:6379/0"
+ENV RESULT_BACKEND="redis://valkey:6379/0"
 ENTRYPOINT ["/opt/screenx/docker-entrypoint.sh"]
 CMD ["uwsgi", "--ini", "/opt/uwsgi.ini"]
