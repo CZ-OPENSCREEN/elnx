@@ -1,0 +1,12 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "generic-password false positives"
+regexTarget = "secret"
+regexes = [
+    '''(?i)^(test|failed_|db_|root_|my)?password$''',
+    '''(?i)^(n0t-So-s3cret-pass(-test)?|TODOrandom|change-?me)$''',
+    '''(?i)^!disabled$''',
+    '''(?i)^[*]*REMOVED[*]*$''',
+]
