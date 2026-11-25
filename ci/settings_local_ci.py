@@ -58,3 +58,4 @@ PASSWORD_HASHERS = [
     "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
 ]
 
+TOTP_ANTI_REPLAY_MOCK = True
