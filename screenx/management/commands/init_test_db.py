@@ -24,7 +24,6 @@ class Command(BaseCommand):
             if clear:
                 c.execute("drop schema public cascade")
                 c.execute("create schema public")
-            c.execute("create extension if not exists rdkit")
             c.execute("create extension if not exists unaccent")
         if not no_migrate:
             self.stdout.write("Running migrations...")
