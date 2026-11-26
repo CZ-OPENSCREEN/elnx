@@ -52,7 +52,7 @@ echo -e "\e[0Ksection_end:$(date +%s):section_uitest_db_init\r\e[0K"
 EXIT_CODE=0
 
 # Run JS playwright tests
-pushd playwright_tests
+pushd uitests
     echo -e "\e[0Ksection_start:$(date +%s):section_uitest_js_install[collapsed=true]\r\e[0KJavaScript UI tests: install deps"
     npm ci
     NODE_TLS_REJECT_UNAUTHORIZED=0 npm run install-browsers
@@ -69,7 +69,7 @@ kill $DJANGO_PID || true
 
 echo -e "\e[0Ksection_start:$(date +%s):section_uitest_py[collapsed=false]\r\e[0KRun Django LiveServerTestCase UI tests"
 # Run Python playwright tests (uses Django LiveServerTestCase)
-uv --directory playwright_pytests run \
+uv --directory uitests run \
     coverage run --branch --source=. \
     -m pytest --junitxml=../playwright-report.xml || EXIT_CODE=3
 
