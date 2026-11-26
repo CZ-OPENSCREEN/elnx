@@ -1,3 +1,5 @@
+@import "@fontsource-variable/rubik";
+
 :root{
     --sx-green: #9AD51B;
     --sx-light-green: #C7F170;
@@ -242,14 +244,8 @@ h6 {
     background-color: var(--sx-dark-red);
 }
 
-@font-face {
-    font-family: "Rubik";
-    src: url("../fonts/Rubik/Rubik-VariableFont_wght.ttf");
-    font-weight: 300 900;
-}
-
 body{
-    font-family:  "Rubik", sans-serif !important;
+    font-family:  "Rubik Variable", sans-serif !important;
     font-weight: 400;
     color: var(--sx-black);
 }
