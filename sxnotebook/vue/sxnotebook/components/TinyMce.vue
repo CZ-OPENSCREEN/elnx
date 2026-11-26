@@ -15,10 +15,10 @@
     import 'tinymce/themes/silver';
     import 'tinymce/icons/default';
     import 'tinymce/models/dom';
-    // import 'tinymce/skins/ui/oxide/skin.min.css';
-    // import 'tinymce/skins/ui/oxide/skin.js';
-    // import 'tinymce/skins/ui/oxide/skin.shadowdom.js';
-    // import 'tinymce/skins/ui/oxide/content.js';
+    import 'tinymce/skins/ui/oxide/skin.js';
+    import 'tinymce/skins/ui/oxide/skin.shadowdom.js';
+    import 'tinymce/skins/ui/oxide/content.js';
+    import 'tinymce/skins/content/default/content.js';
 
     import 'tinymce/plugins/table';
     import 'tinymce/plugins/code';
@@ -94,7 +94,6 @@
                     ],
                     toolbar: 'undo redo | blocks | fontsizeinput bold italic strikethrough forecolor backcolor alignment | ' +
                         'bullist numlist | link emoticons charmap tex | removeformat fullscreen' + (templates.value ? ' drawMol insertImage template' : ''),
-                    base_url: "/static/screenx/tinymce/css",
                     height: "100%",
                     resize: false,
                     removed_menuitems: 'image',

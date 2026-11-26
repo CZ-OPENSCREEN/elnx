@@ -17,6 +17,10 @@
     import 'tinymce/themes/silver';
     import 'tinymce/icons/default';
     import 'tinymce/models/dom';
+    import 'tinymce/skins/ui/oxide/skin.js';
+    import 'tinymce/skins/ui/oxide/skin.shadowdom.js';
+    import 'tinymce/skins/ui/oxide/content.js';
+    import 'tinymce/skins/content/default/content.js';
 
     import 'tinymce/plugins/lists';
     import 'tinymce/plugins/emoticons';
@@ -38,7 +42,6 @@
                         license_key: 'gpl',
                         target: val,
                         plugins: ["lists", "emoticons", "charmap", "link", "autolink"],
-                        base_url: "/static/screenx/tinymce/css",
                         promotion: false,
                         entity_encoding: 'raw',
                         paste_data_images: false,
