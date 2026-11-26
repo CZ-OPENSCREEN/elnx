@@ -23,7 +23,6 @@ ELNX source code is available for each release in this repository.
 - **Antu TeX logo** by Fabián Alexis. Used unchanged under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). [Original artwork](https://commons.wikimedia.org/wiki/File:Antu_TeX_logo.svg).
 - **Georama**. Copyright © 2020 The Georama Project Authors. [SIL Open Font License 1.1](https://github.com/google/fonts/blob/main/ofl/georama/OFL.txt).
 - **Rubik**. Copyright © 2015 The Rubik Project Authors. [SIL Open Font License 1.1](https://github.com/googlefonts/rubik/blob/main/OFL.txt).
-- **PrismJS 1.29.0**. Copyright © 2012 Lea Verou. [MIT License](https://github.com/PrismJS/prism/blob/v1.29.0/LICENSE).
 - **RGB color parser** by Stoyan Stefanov. The [vendored source](screenx/vue/screenx/utils_colors.js) retains the author's notice. [Original source](https://www.phpied.com/rgb-color-parser-in-javascript/).
 
 </details>

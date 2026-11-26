@@ -619,8 +619,8 @@
     import {archiveNotebooks} from "../utils.js";
     import ImportNotebooks from "./ImportNotebooks.vue";
 
-    import "@screenx/core/prism/prism.css";
-    import "@screenx/core/prism/prism.js";
+    import "prismjs/themes/prism.css";
+    import Prism from "@screenx/core/prism/prism.js";
     // import AddRecordFab from "./AddRecordFab.vue";
 
     export default {
