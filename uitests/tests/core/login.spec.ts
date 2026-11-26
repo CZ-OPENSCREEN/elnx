@@ -5,26 +5,26 @@ import { ensureLoggedIn, screenxLogin } from './utils'
 
 test.describe('Authentication', () => {
   test('login with username + password', async ({ page }) => {
-    await page.goto('/samples')
-    await expect(page).toHaveURL(/login\?next=\/samples/)
+    await page.goto('/notebooks')
+    await expect(page).toHaveURL(/login\?next=\/notebooks/)
 
     await page.fill('input[name="username"]', 'uitest')
     await page.fill('input[name="password"]', 'sx-uitest')
     await page.click('button[type="submit"]')
 
-    await expect(page).toHaveURL(/samples/)
+    await expect(page).toHaveURL(/notebooks/)
     await ensureLoggedIn(page, 'uitest')
   })
 
   test('login with email + password', async ({ page }) => {
-    await page.goto('/samples')
-    await expect(page).toHaveURL(/login\?next=\/samples/)
+    await page.goto('/notebooks')
+    await expect(page).toHaveURL(/login\?next=\/notebooks/)
 
     await page.fill('input[name="username"]', 'uitest@example.com')
     await page.fill('input[name="password"]', 'sx-uitest')
     await page.click('button[type="submit"]')
 
-    await expect(page).toHaveURL(/samples/)
+    await expect(page).toHaveURL(/notebooks/)
     await ensureLoggedIn(page, 'uitest')
   })
 
@@ -51,7 +51,7 @@ test.describe('Authentication 2FA Mail', () => {
   const username = 'uitest-2FA-mail'
 
   test('login successfully', async ({ page }) => {
-    await screenxLogin(page, {next: "/samples", username})
+    await screenxLogin(page, {next: "/notebooks", username})
     await expect(page.getByText("Enter one-time password from email")).toBeVisible()
 
     const code = await getMailCode(address)
@@ -59,12 +59,12 @@ test.describe('Authentication 2FA Mail', () => {
     await page.getByLabel("One time password").fill(code!)
     await page.click('button[type="submit"]')
 
-    await expect(page).toHaveURL(/samples/)
+    await expect(page).toHaveURL(/notebooks/)
     await ensureLoggedIn(page, username)
   })
 
   test('login fail 2FA', async ({ page }) => {
-    await screenxLogin(page, {next: "/samples", username})
+    await screenxLogin(page, {next: "/notebooks", username})
     await expect(page.getByText("Enter one-time password from email")).toBeVisible()
 
     await page.getByLabel("One time password").fill('000000')
@@ -83,7 +83,7 @@ test.describe('Authentication 2FA TOTP', () => {
   const key = '6FO32RHU6EKTH2DGTRGJQ6FBVVSB7ORT'
 
   test('login successfully', async ({ page }) => {
-    await screenxLogin(page, {next: "/samples", username})
+    await screenxLogin(page, {next: "/notebooks", username})
     await expect(page.getByText("Enter one-time password from your authenticator")).toBeVisible()
 
     const otp = await totp(key)
@@ -91,12 +91,12 @@ test.describe('Authentication 2FA TOTP', () => {
     await page.getByLabel("One time password").fill(otp)
     //await page.click('button[type="submit"]')
 
-    await expect(page).toHaveURL(/samples/)
+    await expect(page).toHaveURL(/notebooks/)
     await ensureLoggedIn(page, username)
   })
 
   test('login fail 2FA', async ({ page }) => {
-    await screenxLogin(page, {next: "/samples", username})
+    await screenxLogin(page, {next: "/notebooks", username})
     await expect(page.getByText("Enter one-time password from your authenticator")).toBeVisible()
 
     await page.getByLabel("One time password").fill('000000')
@@ -140,7 +140,7 @@ test.describe('Authentication 2FA rate limit Mail', () => {
   const username = 'uitest-2FA-mail2'
 
   test('login lockout 2FA', async ({ page }) => {
-    await screenxLogin(page, {next: "/samples", username})
+    await screenxLogin(page, {next: "/notebooks", username})
     await expect(page.getByText("Enter one-time password from email")).toBeVisible()
 
     await lock2FA(page)
@@ -154,7 +154,7 @@ test.describe('Authentication 2FA rate limit Mail', () => {
   })
 
   test("login unlock 2FA", async ({ page }) => {
-    await screenxLogin(page, {next: "/samples", username})
+    await screenxLogin(page, {next: "/notebooks", username})
     await expect(page.locator(".q-notification[role=alert]")).toContainText("You have entered an invalid one-time password too many times")
 
     await page.waitForTimeout(100)
@@ -177,7 +177,7 @@ test.describe('Authentication 2FA rate limit TOTP', () => {
   const key = '6FO32RHU6EKTH2DGTRGJQ6FBVVSB7ORT'
 
   test('login lockout 2FA', async ({ page }) => {
-    await screenxLogin(page, {next: "/samples", username})
+    await screenxLogin(page, {next: "/notebooks", username})
     await expect(
       page.getByText("Enter one-time password from your authenticator")
           .or(page.getByText("You have entered an invalid one-time password too many times"))
@@ -194,7 +194,7 @@ test.describe('Authentication 2FA rate limit TOTP', () => {
   })
 
   test("login unlock 2FA", async ({ page }) => {
-    await screenxLogin(page, {next: "/samples", username})
+    await screenxLogin(page, {next: "/notebooks", username})
     await expect(page.getByRole("alert").filter({hasText: "You have entered an invalid one-time password too many time"})).toBeVisible()
     await page.waitForTimeout(100)
 
@@ -209,9 +209,9 @@ test.describe('Authentication 2FA rate limit TOTP', () => {
     await page.getByLabel("One time password").clear()
     await page.getByLabel("One time password").fill(await totp(key))
 
-    await expect.poll(() => page.url()).toContain("/samples/")
+    await expect.poll(() => page.url()).toContain("/notebooks/")
     // await page.click('button[type="submit"]')
     await ensureLoggedIn(page, username)
-    await expect(page).toHaveURL(/samples/)
+    await expect(page).toHaveURL(/notebooks/)
   })
 })
