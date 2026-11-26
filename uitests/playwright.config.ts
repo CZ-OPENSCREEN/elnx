@@ -25,7 +25,7 @@ export default defineConfig({
     baseURL: 'http://localhost:8000',
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
-    video: 'on-first-retry',
+    video: process.env.CI ? 'on-first-retry' : 'off',
     // video: 'retain-on-failure', // or 'on'
     // trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
