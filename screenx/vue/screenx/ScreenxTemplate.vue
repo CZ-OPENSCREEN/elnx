@@ -43,7 +43,7 @@
 
 
             <q-btn flat icon="sym_o_account_circle" class="icon-fill" dense
-                   aria-label="Account info" data-testid="account-info">
+                   aria-label="Account info" data-testid="account-info" :data-username="user?.username">
                 <q-popup-proxy>
                     <!-- v-model:model-value="loginOpened"
                     :persistent="loginPersistent" -->

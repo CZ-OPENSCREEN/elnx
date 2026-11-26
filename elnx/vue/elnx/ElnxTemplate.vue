@@ -22,7 +22,8 @@
                     <q-tooltip>Admin</q-tooltip>
                 </q-btn>
 
-                <q-btn color="sx-dark-green" type="a" :href="urls.profile || ''" class="q-py-none q-px-sm">
+                <q-btn color="sx-dark-green" type="a" :href="urls.profile || ''" class="q-py-none q-px-sm"
+                       data-testid="account-info" :data-username="user.username">
                     <div class="flex items-center no-wrap">
                         <q-icon name="sym_o_person" class="fs-15" />
                         <div class="fs-15 fw-400 lh-1 text-left flex no-wrap" v-show="$q.screen.gt.sm">

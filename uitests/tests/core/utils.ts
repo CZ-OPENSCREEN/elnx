@@ -3,14 +3,9 @@ import { expect, Locator, Page } from "@playwright/test";
 export async function ensureLoggedIn(page: Page, username: string) {
   await expect(page).toHaveURL(url => !url.pathname.startsWith("/login"), { timeout: 10_000 })
 
-  const accountInfo = 'button[aria-label="Account info"]'
-
   // try to reopen menu - we can try it earlier than JS loads
-  await expect(async () => {
-    await page.click(accountInfo)
-    await expect(page.getByTitle("Your username")).toContainText(`[${username}]`, { timeout: 500 })
-    await page.click(accountInfo) // close
-  }).toPass({ timeout: 20_000 })
+  await expect(page.getByTestId("account-info"))
+    .toHaveAttribute("data-username", username)
 }
 
 export async function screenxLogin(
