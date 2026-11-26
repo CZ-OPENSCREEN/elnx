@@ -1,10 +1,7 @@
-import datetime
 import os
 import shutil
 
-from django.conf import settings
 from django.db import transaction
-from django.utils import timezone
 from screenx.middleware import set_current_user
 from celery.result import AsyncResult
 

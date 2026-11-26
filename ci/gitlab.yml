@@ -73,6 +73,7 @@ backend-test:
           bash ci/run_python_lint.sh
           bash ci/check_no_heavy_imports.sh
           bash ci/run_shellcheck.sh
+          bash ci/run_projection_checks.sh
         "
   artifacts:
     when: always
@@ -80,9 +81,11 @@ backend-test:
       - pytest-report.xml
       - merged-code-quality-report.json
       - coverage-report.xml
+      - elnx-pytest-report.xml
     reports:
       junit:
         - pytest-report.xml
+        - elnx-pytest-report.xml
       codequality: merged-code-quality-report.json
       coverage_report:
         coverage_format: cobertura
@@ -184,7 +187,6 @@ public-projection:
     - export GIT_SSH_COMMAND="ssh -i ~/.ssh/id_github_public_projection -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
     # CI checks out a detached HEAD, but the projection script needs a named branch
     - git checkout -B "$CI_COMMIT_BRANCH" "origin/$CI_COMMIT_BRANCH"
-    - mkdir -p /tmp/screenx-public
     - bash ci/public-projection.sh /tmp/screenx-public
     - cd /tmp/screenx-public/screenx
     # plain push on master: if you need to force-push master, do it manually
