@@ -162,9 +162,8 @@ def _prepare(
     c.setopt(pycurl.VERBOSE, settings.DEBUG)
     c.setopt(pycurl.FAILONERROR, True)
     c.setopt(pycurl.USERAGENT, "ELNX")
-    c.setopt(pycurl.TIMEOUT, getattr(settings, "PROTECTED_HTTP_TIMEOUT", 60))
-    c.setopt(pycurl.CONNECTTIMEOUT, getattr(settings, "PROTECTED_HTTP_CONNECT_TIMEOUT", 10))
-    c.setopt(pycurl.MAXFILESIZE, getattr(settings, "PROTECTED_HTTP_MAX_SIZE", 200 * 1024**2))
+    c.setopt(pycurl.TIMEOUT, settings.PROTECTED_HTTP_TIMEOUT)
+    c.setopt(pycurl.MAXFILESIZE, settings.PROTECTED_HTTP_MAX_SIZE)
     c.setopt(pycurl.MAXREDIRS, 5)
     c.setopt(pycurl.PROTOCOLS, pycurl.PROTO_HTTPS | (0 if force_tls else pycurl.PROTO_HTTP))
 
