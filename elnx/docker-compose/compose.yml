@@ -2,7 +2,7 @@
 #
 # All compose commands are meant to be run from this directory, e.g.
 #   cp .env.sample .env   # and edit it
-#   docker compose up -d --build
+#   docker compose up -d
 #
 # For local customizations create a docker-compose.override.yml here —
 # it is merged automatically (use it e.g. to mount your own
@@ -21,7 +21,7 @@ services:
     restart: unless-stopped
 
   web:
-    image: ${ELNX_IMAGE:-ghcr.io/cz-openscreen/elnx:preview}
+    image: ${ELNX_IMAGE:-ghcr.io/cz-openscreen/elnx:latest}
     build:
       context: ../..
       dockerfile: elnx/Dockerfile
@@ -54,7 +54,7 @@ services:
     restart: unless-stopped
 
   celery:
-    image: ${ELNX_IMAGE:-ghcr.io/cz-openscreen/elnx:preview}
+    image: ${ELNX_IMAGE:-ghcr.io/cz-openscreen/elnx:latest}
     pull_policy: never
     command: ["celery", "-A", "screenx", "worker", "-l", "info"]
     volumes:
@@ -81,7 +81,7 @@ services:
     restart: unless-stopped
 
   celery-beat:
-    image: ${ELNX_IMAGE:-ghcr.io/cz-openscreen/elnx:preview}
+    image: ${ELNX_IMAGE:-ghcr.io/cz-openscreen/elnx:latest}
     pull_policy: never
     command: ["celery", "-A", "screenx", "beat", "-l", "info"]
     volumes:
