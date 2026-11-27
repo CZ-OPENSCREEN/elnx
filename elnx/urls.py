@@ -11,7 +11,7 @@ from screenx import urls_base, views as sx_views, views_errors
 from screenx.imports import Import
 
 from .views import (
-    ElnxLogin, ElnxProfile, logout_view, ElnxProjectBrowse, DeviceBookingView,
+    ElnxLogin, ElnxProfile, ElnxProjectBrowse, DeviceBookingView,
     DeviceBrowse, ManufacturerBrowse
 )
 from sxnotebook import urls
@@ -36,7 +36,7 @@ urlpatterns = [
     *urls_base.reset_password(),
     path("tags", sx_views.TagsView.as_view(), name="tags"),
     path("login", ElnxLogin.as_view(), name="login"),
-    ppath("logout", logout_view, name="logout"),
+    ppath("logout", ElnxLogin.logout, name="logout"),
     ppath("profile", ElnxProfile.as_view(), name="profile"),
     path("booking/device/", include(DeviceBookingView.get_urls())),
     ppath("import", Import.as_view(), name="import"),

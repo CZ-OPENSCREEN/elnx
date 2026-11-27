@@ -1,6 +1,5 @@
 import logging
-from django.contrib.auth import logout  # , models as auth_models
-from django.http import HttpResponseRedirect, JsonResponse, HttpResponseForbidden
+from django.http import JsonResponse, HttpResponseForbidden
 from django.conf import settings
 # from django.db.models import Q
 from django.urls import reverse
@@ -44,11 +43,6 @@ class ElnxLogin(Login):
         ret["reset"] = settings.LOGIN_PASSWORD_RESET
         ret["module"] = "core"
         return ret
-
-
-def logout_view(req):
-    logout(req)
-    return HttpResponseRedirect("/")
 
 
 class ElnxProfile(ProfileUpdate):
