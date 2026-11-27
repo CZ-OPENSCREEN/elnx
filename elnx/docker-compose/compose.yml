@@ -44,10 +44,19 @@ services:
       - DATABASE_USER=${DATABASE_USER:-elnx}
       - DATABASE_PORT=${DATABASE_PORT:-5432}
       - DJANGO_DEBUG=${DJANGO_DEBUG:-0}
-      - ALLOWED_HOSTS=${ALLOWED_HOSTS}
-      - DJANGO_BEHIND_PROXY=${DJANGO_BEHIND_PROXY}
+      - ALLOWED_HOSTS
+      - DJANGO_BEHIND_PROXY
       - SECRET_KEY=${SECRET_KEY:?Django secret key must be set}
-      - EXTRA_APPS=${EXTRA_APPS}
+      - EXTRA_APPS
+      - EMAIL_BACKEND
+      - EMAIL_HOST
+      - EMAIL_PORT
+      - EMAIL_HOST_USER
+      - DEFAULT_FROM_EMAIL
+      - EMAIL_HOST_PASSWORD
+      - EMAIL_TLS
+      - EMAIL_SSL_CERTFILE
+      - EMAIL_SSL_KEYFILE
       - BROKER_URL=${BROKER_URL:-redis://valkey:6379/0}
       - RESULT_BACKEND=${RESULT_BACKEND:-redis://valkey:6379/0}
       - UWSGI_PORT=${UWSGI_PORT:-9000}
@@ -71,9 +80,19 @@ services:
       - DATABASE_USER=${DATABASE_USER:-elnx}
       - DATABASE_PORT=${DATABASE_PORT:-5432}
       - SECRET_KEY=${SECRET_KEY}
+      - EXTRA_APPS
+      - EMAIL_BACKEND
+      - EMAIL_HOST
+      - EMAIL_PORT
+      - EMAIL_HOST_USER
+      - DEFAULT_FROM_EMAIL
+      - EMAIL_HOST_PASSWORD
+      - EMAIL_TLS
+      - EMAIL_SSL_CERTFILE
+      - EMAIL_SSL_KEYFILE
       - ALLOWED_HOSTS=${ALLOWED_HOSTS}
       - DJANGO_DEBUG=${DJANGO_DEBUG:-0}
-      - DJANGO_BEHIND_PROXY=${DJANGO_BEHIND_PROXY}
+      - DJANGO_BEHIND_PROXY
       - BROKER_URL=${BROKER_URL:-redis://valkey:6379/0}
       - RESULT_BACKEND=${RESULT_BACKEND:-redis://valkey:6379/0}
     depends_on:
@@ -95,9 +114,10 @@ services:
       - DATABASE_USER=${DATABASE_USER:-elnx}
       - DATABASE_PORT=${DATABASE_PORT:-5432}
       - SECRET_KEY=${SECRET_KEY}
+      - EXTRA_APPS
       - ALLOWED_HOSTS=${ALLOWED_HOSTS}
       - DJANGO_DEBUG=${DJANGO_DEBUG:-0}
-      - DJANGO_BEHIND_PROXY=${DJANGO_BEHIND_PROXY}
+      - DJANGO_BEHIND_PROXY
       # beat publishes tasks to the broker, it needs it just like the worker
       - BROKER_URL=${BROKER_URL:-redis://valkey:6379/0}
     depends_on:

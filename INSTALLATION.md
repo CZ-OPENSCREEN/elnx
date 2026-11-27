@@ -30,6 +30,7 @@ However you may wish to run some services outside Docker, that may include
    * **(optional)** Configure outgoing mail server.
    * If using Podman, uncomment the `COMPOSE_FILE` line
 1. **(optional)** Create `settings_local.py` via `cp settings_local.py.sample settings_local.py` and mount it into the web and worker containers. Only required for configuring LDAP or changing more advanced settings.
+1. **(optional)** If you are running multiple instances on one machine, change the `name: elnx` in the compose or compose.override.yml file.
 1. Run `docker compose up`
 1. Login credentials of the first administrator account are printed in the `elnx` container logs.
     - Log in at `http://localhost:8000`
