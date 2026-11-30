@@ -1,13 +1,12 @@
 from collections import defaultdict
 
 from django.contrib import admin
-# from django.contrib.auth.admin import UserAdmin
 from django.utils.html import format_html, format_html_join
 
 
-from screenx.models import UserGroup, UserToGroup, User, Fund, ExternalID
+from screenx.models import ExternalID, Fund, User, UserToGroup
 from screenx.admin_utils import ScreenxUserActions, re_invite_action
-from screenx.admin import admin_site, UserGroupInline
+from screenx.admin import UserGroupInline, admin_site
 
 from .models import Device
 from .forms import DeviceForm
@@ -19,15 +18,6 @@ admin_site.site_header = "ELNX administration"
 admin_site.unregister(Fund)
 # admin_site.unregister(FinancingModel)
 admin_site.unregister(ExternalID)
-
-admin_site.unregister(UserGroup)
-@admin.register(UserGroup, site=admin_site)
-class UserGroupAdmin(admin.ModelAdmin):
-    list_display = ("name", "short_name", "description")
-    search_fields = ["name"]
-    ordering = ('name',)
-    exclude = ("tags", "settings", )
-
 
 admin_site.unregister(User)
 @admin.register(User, site=admin_site)
@@ -50,7 +40,7 @@ class UserAdmin(ScreenxUserActions):
             if head:
                 val = format_html("<b>{}*</b>", val)
             vals.append(val)
-        return format_html_join(", ", "{}", vals) or "None"
+        return format_html_join(", ", "{}", ((v, ) for v in vals)) or "None"
 
     @admin.display(description="Staff", boolean=True)
     def my_is_staff(self, obj):
