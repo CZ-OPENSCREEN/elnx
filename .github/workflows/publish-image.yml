@@ -1,0 +1,47 @@
+name: Publish Docker image
+
+on:
+  push:
+    branches: [master]
+
+jobs:
+  publish:
+    runs-on: ubuntu-26.04-arm
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install QEMU
+        run: |
+          sudo apt-get install -y --no-install-recommends qemu-user-binfmt
+          sudo systemctl restart systemd-binfmt
+
+      - name: Log in to GitHub Container Registry
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GITHUB_TOKEN" | podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Build and publish image
+        run: |
+          image="ghcr.io/cz-openscreen/elnx"
+          image_ver="${image}:git_${GITHUB_SHA}"
+          repo_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+          podman manifest create "$image_ver"
+          podman build --file elnx/Dockerfile \
+                       --annotation "org.opencontainers.image.title=ELNX" \
+                       --annotation "org.opencontainers.image.description=ELNX: User-friendly electronic laboratory notebook" \
+                       --annotation "org.opencontainers.image.url=${repo_url}" \
+                       --annotation "org.opencontainers.image.source=${repo_url}/archive/${GITHUB_SHA}.tar.gz" \
+                       --annotation "org.opencontainers.image.revision=${GITHUB_SHA}" \
+                       --platform linux/amd64,linux/arm64 \
+                       --format oci \
+                       --manifest "$image_ver" .
+          podman manifest push "$image_ver"
+          date_tag="v$(date -u +%Y.%m.%d)"
+          podman manifest push "$image_ver" "docker://${image}:${date_tag}"
+          podman manifest push "$image_ver" "docker://${image}:latest"
