@@ -172,7 +172,7 @@ public-projection:
   before_script: []  # skip global before_script
   script:
     - env
-    - apk add --no-check-certificate --no-cache git bash git-filter-repo glab openssh-client
+    - apk add --no-cache git bash git-filter-repo glab openssh-client
     - glab config set check_update false
     # load SSH key from GitLab secure file
     - glab auth login --hostname "$CI_SERVER_FQDN" --job-token "$CI_JOB_TOKEN" --api-protocol "$CI_SERVER_PROTOCOL"

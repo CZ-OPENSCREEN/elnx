@@ -55,7 +55,7 @@ EXIT_CODE=0
 pushd playwright_tests
     echo -e "\e[0Ksection_start:$(date +%s):section_uitest_js_install[collapsed=true]\r\e[0KJavaScript UI tests: install deps"
     npm ci
-    NODE_TLS_REJECT_UNAUTHORIZED=0 npm run install-browsers
+    npm run install-browsers
     echo -e "\e[0Ksection_end:$(date +%s):section_uitest_js_install\r\e[0K"
 
     echo -e "\e[0Ksection_start:$(date +%s):section_uitest_js[collapsed=false]\r\e[0KJavaScript UI tests: run"
