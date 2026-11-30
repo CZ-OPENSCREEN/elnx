@@ -12,6 +12,7 @@ from pytest_django.live_server_helper import LiveServer
 
 from screenx.models import User
 from screenx.tests.test_activation import make_activation_key
+from screenx.utils import fail_if_none
 
 # passes all AUTH_PASSWORD_VALIDATORS (and the mocked breach check)
 NEW_PASSWORD = "n0t-So-s3cret-pass-test"  # noqa: S105
@@ -35,7 +36,7 @@ def test_activation_page_with_valid_key(page: Page, live_server: LiveServer):
     # the activation form is shown, pre-filled with the invited user's e-mail
     email_input = page.locator('input[name="email"]')
     expect(email_input).to_be_visible()
-    expect(email_input).to_have_value(user.email)
+    expect(email_input).to_have_value(fail_if_none(user.email))
     # e-mail is read-only, the user cannot change it
     expect(email_input).not_to_be_editable()
 
@@ -106,7 +107,7 @@ def test_activation_form_submit_activates_user(
     # the user was logged in by the activation view: the profile form
     # is pre-filled with the new account data
     expect(page.locator('input[name="username"]')).to_have_value("activated-user")
-    expect(page.locator('input[name="email"]')).to_have_value(user.email)
+    expect(page.locator('input[name="email"]')).to_have_value(fail_if_none(user.email))
 
 
 @pytest.mark.django_db
