@@ -9,7 +9,6 @@ echo "Results: $test_results_url"
 
 EXIT_CODE=0
 
-# TODO: wait for startup?
 connection_attempt=0
 while ! psql -h host.containers.internal -p 5432 -U postgres -c "select 1" &> /dev/null; do
     sleep 0.1

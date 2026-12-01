@@ -5,20 +5,13 @@ set -euo pipefail
 export DJANGO_SETTINGS_MODULE=ci.settings_local_ci
 uv run ./manage.py link_frontend
 
-pushd screenx/frontend
-    echo -e "\e[0Ksection_start:$(date +%s):section_npm_install[collapsed=true]\r\e[0KNPM install"
-    if ! npm ci; then
-        npm ci --verbose || true
-        npm install
-        git diff
-        exit 1
-    fi
-    echo -e "\e[0Ksection_end:$(date +%s):section_npm_install\r\e[0K"
+echo -e "\e[0Ksection_start:$(date +%s):section_npm_install[collapsed=true]\r\e[0KNPM install"
+ci/run_npm_install.sh elnx/frontend
+echo -e "\e[0Ksection_end:$(date +%s):section_npm_install\r\e[0K"
 
-    echo -e "\e[0Ksection_start:$(date +%s):section_npm_build[collapsed=true]\r\e[0KNPM build"
-    npm run build
-    echo -e "\e[0Ksection_end:$(date +%s):section_npm_build\r\e[0K"
-popd
+echo -e "\e[0Ksection_start:$(date +%s):section_npm_build[collapsed=true]\r\e[0KNPM build"
+(cd elnx/frontend && npm run build)
+echo -e "\e[0Ksection_end:$(date +%s):section_npm_build\r\e[0K"
 
 
 export BASE_URL=http://localhost:8000

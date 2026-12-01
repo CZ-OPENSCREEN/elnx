@@ -2,7 +2,7 @@
 # pyrefly: ignore-errors[bad-assignment]
 import secrets
 import os
-from screenx.settings import *
+from elnx.settings import *
 from screenx.settings_ontology import *
 
 
@@ -33,8 +33,6 @@ SECRET_KEY = secrets.token_urlsafe(30)
 # IT blocks requests to api.haveibeenpwned.com ...
 PWNED_PASSWORDS_MOCK = True
 
-INSTALLED_APPS = [ *INSTALLED_APPS,
-                  ]
 
 ALLOWED_HOSTS = ("localhost", "127.0.0.1", "::1")
 

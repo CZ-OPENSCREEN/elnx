@@ -12,6 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     shellcheck \
     git \
     libsasl2-dev \
+    git-filter-repo \
     && apt clean -y \
     && rm -rf /var/lib/apt/lists/* \
     && npm install -g npm@11.18.0 \

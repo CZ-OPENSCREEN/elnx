@@ -385,8 +385,6 @@ class Login(ScreenxView):
         if req.method != "POST":
             return HttpResponseNotAllowed(["POST"])
         logout(req)
-        if getattr(settings, "LOGOUT_REDIRECT", False):
-            return HttpResponseRedirect("/")
         return JsonResponse({
             "status": True,
         })
