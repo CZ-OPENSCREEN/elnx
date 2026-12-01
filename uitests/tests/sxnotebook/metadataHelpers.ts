@@ -8,8 +8,6 @@ export function tplName(title: string) {
 
 export async function openAddDialog(page: Page) {
   await screenxLogin(page, { next: '/metadata/', check: true })
-  // hide the left filter drawer, it overlaps the top navigation
-  await page.getByRole('button', { name: 'Hide filters' }).click()
   await page.getByRole('button', { name: 'Add new', exact: true }).click()
   const form = page.locator('#template-edit-form')
   await expect(form).toBeVisible({ timeout: 10_000 })

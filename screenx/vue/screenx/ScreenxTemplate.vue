@@ -241,7 +241,7 @@ export default {
             return null;
         });
 
-        const ldOpen = ref(Boolean(slots.left && Screen.gt.sm));
+        const ldOpen = ref(Boolean(slots.left && !Screen.lt.lg));
         const rdOpen = ref(true);
 
         useWindowMessages();
