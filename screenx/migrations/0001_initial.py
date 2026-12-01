@@ -323,6 +323,8 @@ class Migration(migrations.Migration):
             ],
             options={
                 'abstract': False,
+                'verbose_name': 'Location / Room',
+                'verbose_name_plural': 'Locations / Rooms',
             },
         ),
         migrations.CreateModel(

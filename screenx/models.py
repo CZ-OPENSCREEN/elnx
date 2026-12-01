@@ -870,6 +870,9 @@ class AddAttributes(abc.ABC):
 
 
 class Location(ScreenxModel):
+    class Meta:
+        verbose_name = "Location / Room"
+        verbose_name_plural = "Locations / Rooms"
 
     autocomplete_config = AutocompleteConfig(
         ["name"],
