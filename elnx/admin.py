@@ -75,7 +75,7 @@ class UserAdmin(ScreenxUserActions):
     )
 
 
-@admin.register(Device)
+@admin.register(Device, site=admin_site)
 class DeviceAdmin(admin.ModelAdmin):
     form = DeviceForm
     filter_horizontal = ("groups", )
