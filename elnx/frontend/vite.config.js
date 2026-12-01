@@ -15,6 +15,8 @@ export default defineConfig({
     build: {
         outDir: path.resolve("../../assets"),
         manifest: "manifest.json",
+        // Generate license file which will be included in the Docker image
+        license: { fileName: 'THIRD_PARTY.json' },
         emptyOutDir: true,
         target: 'baseline-widely-available',
         rolldownOptions: {

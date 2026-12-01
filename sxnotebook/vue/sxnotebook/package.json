@@ -1,3 +1,6 @@
 {
-    "name": "@screenx/sxnotebook"
+    "name": "@screenx/sxnotebook",
+    "dependencies": {
+        "prismjs": "^1.30.0"
+    }
 }
