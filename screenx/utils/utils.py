@@ -145,6 +145,10 @@ def parse_request_data(request: HttpRequest) -> tuple[QueryDict, MultiValueDict[
 
 class ImportFiles:
 
+    # name of a finished import directory: TIMESTAMP_USERNAME_TYPE
+    FINISHED_DIR_RE = re.compile(r"^(\d{8}-\d{6})_(.+)_(\w+)$")
+    FINISHED_TS_FMT = "%Y%m%d-%H%M%S"
+
     def __init__(self, user, *, root_dir: str | None = None):
         self.user = user
         self.root_dir = root_dir or settings.MEDIA_ROOT
@@ -153,13 +157,51 @@ class ImportFiles:
     def user_dir(self):
         return join_path(self.root_dir, "import", "stage", self.user.username)
 
-    def finished_dir(self, itype):
-        now = datetime.datetime.now()
-        now_str = now.strftime("%Y%m%d-%H%M%S")
+    @property
+    def finished_root(self):
+        return join_path(self.root_dir, "import", "finished")
+
+    def finished_dir(self, itype, when: datetime.datetime | None = None):
+        """
+        Directory to move successfully imported files to.
+
+        There are thousands of these directories, they are sorted into
+        import/finished/YEAR/MONTH/ subfolders. The YEAR/MONTH is always
+        derived from the timestamp in the directory name, so the two can
+        never get out of sync (see reorganize_finished_imports).
+        """
+        now = when or datetime.datetime.now()
+        now_str = now.strftime(self.FINISHED_TS_FMT)
         return join_path(
-            self.root_dir, "import", "finished",
+            self.finished_root, now_str[:4], now_str[4:6],
             f"{now_str}_{self.user.username}_{itype}"
         )
+
+    @classmethod
+    def iter_finished_dirs(cls, root_dir: str | None = None) -> Iterator[str]:
+        """
+        Yields paths of all finished import directories, in both the current
+        import/finished/YEAR/MONTH/NAME layout and the old flat
+        import/finished/NAME one (until it is migrated).
+
+        Sorted by (year, month, name) which is chronological, because the
+        directory name starts with a timestamp.
+        """
+        def scan(d: str, depth: int) -> Iterator[str]:
+            for name in sorted(os.listdir(d)):
+                path = join_path(d, name)
+                if not os.path.isdir(path):
+                    continue
+                if cls.FINISHED_DIR_RE.match(name):
+                    yield path
+                elif depth > 0 and name.isdigit():
+                    # YEAR or MONTH directory
+                    yield from scan(path, depth - 1)
+
+        base = join_path(root_dir or settings.MEDIA_ROOT, "import", "finished")
+        if os.path.isdir(base):
+            # at most YEAR/MONTH levels above the import directory
+            yield from scan(base, 2)
 
     def type_dir(self, itype):
         if not os.path.exists(self.user_dir):

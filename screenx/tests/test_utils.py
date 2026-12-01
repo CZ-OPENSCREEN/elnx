@@ -13,6 +13,7 @@ import screenx.utils_user_data as user_data
 from django.http import HttpRequest
 from django.contrib.contenttypes.models import ContentType
 from taggit.models import Tag, TaggedItem
+import datetime
 import json
 import os
 import tempfile
@@ -360,3 +361,103 @@ class RenameDictTest(TestCase):
         result = utils.rename_dict({"a": 1, "other": 2}, a2="a", b="a")
         self.assertEqual({"a2": 1, "b": 1, "other": 2}, result)
 
+
+
+class ImportFilesFinishedDirTest(TestCase):
+    """Finished import directories are sorted into import/finished/YEAR/MONTH/"""
+
+    def setUp(self):
+        self.user = User.objects.create_user(username="importer")
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        self.import_files = utils.ImportFiles(self.user, root_dir=self.root)
+
+    def finished(self, *fragments):
+        return join_path(self.root, "import", "finished", *fragments)
+
+    def mkdir(self, *fragments):
+        path = self.finished(*fragments)
+        os.makedirs(path, exist_ok=True)
+        return path
+
+    def test_finished_dir_layout(self):
+        when = datetime.datetime(2024, 3, 5, 12, 34, 56)
+        self.assertEqual(
+            self.import_files.finished_dir("samples", when=when),
+            self.finished("2024", "03", "20240305-123456_importer_samples"),
+        )
+
+    def test_complete_moves_files_to_year_month(self):
+        type_dir = self.import_files.type_dir("samples")
+        os.makedirs(type_dir, exist_ok=True)
+        with open(join_path(type_dir, "foo.csv"), "w") as o:
+            o.write("a,b\n")
+        self.import_files.complete("samples", [("foo.csv", {"messages": ["ok"]})])
+
+        dirs = list(utils.ImportFiles.iter_finished_dirs(self.root))
+        self.assertEqual(len(dirs), 1)
+        res_dir = dirs[0]
+        now = datetime.datetime.now()
+        # YEAR/MONTH of today, directory name starts with the timestamp
+        self.assertEqual(
+            os.path.relpath(res_dir, self.finished()).split(os.sep)[:2],
+            [f"{now.year:04d}", f"{now.month:02d}"],
+        )
+        self.assertTrue(os.path.basename(res_dir).endswith("_importer_samples"))
+        self.assertTrue(os.path.isfile(join_path(res_dir, "foo.csv")))
+        self.assertTrue(os.path.isfile(join_path(res_dir, "foo.csv.json")))
+        self.assertFalse(os.path.exists(join_path(type_dir, "foo.csv")))
+
+    def test_iter_finished_dirs(self):
+        nested = self.mkdir("2024", "03", "20240301-100000_importer_echo")
+        flat = self.mkdir("20230101-000000_importer_samples")
+        self.mkdir("2024", "03")  # empty month
+        self.mkdir("random")       # not an import directory
+        os.makedirs(join_path(nested, "subdir"))  # must not be descended into
+
+        self.assertEqual(
+            set(utils.ImportFiles.iter_finished_dirs(self.root)),
+            {nested, flat},
+        )
+        self.assertEqual(list(utils.ImportFiles.iter_finished_dirs(
+            join_path(self.root, "does-not-exist"))), [])
+
+    def test_reorganize_finished_imports(self):
+        from django.core.management import call_command
+
+        flat = self.mkdir("20230101-000000_importer_samples")
+        with open(join_path(flat, "foo.csv"), "w") as o:
+            o.write("a,b\n")
+        nested = self.mkdir("2024", "03", "20240301-100000_importer_echo")
+
+        call_command("reorganize_finished_imports", root=self.root, dry_run=True)
+        # dry run doesn't move anything
+        self.assertTrue(os.path.isdir(flat))
+
+        call_command("reorganize_finished_imports", root=self.root)
+        self.assertEqual(
+            set(utils.ImportFiles.iter_finished_dirs(self.root)),
+            {self.finished("2023", "01", "20230101-000000_importer_samples"), nested},
+        )
+        # the files are moved along
+        self.assertTrue(os.path.isfile(
+            self.finished("2023", "01", "20230101-000000_importer_samples", "foo.csv")))
+        # nothing is left in the flat layout
+        self.assertFalse(os.path.exists(flat))
+
+        # re-running is a no-op
+        call_command("reorganize_finished_imports", root=self.root)
+        self.assertEqual(
+            set(utils.ImportFiles.iter_finished_dirs(self.root)),
+            {self.finished("2023", "01", "20230101-000000_importer_samples"), nested},
+        )
+
+        # ... and can be undone (everything goes back to the flat layout,
+        # the emptied YEAR/MONTH directories are removed)
+        call_command("reorganize_finished_imports", root=self.root, reverse=True)
+        self.assertEqual(
+            set(utils.ImportFiles.iter_finished_dirs(self.root)),
+            {flat, self.finished("20240301-100000_importer_echo")},
+        )
+        self.assertFalse(os.path.exists(self.finished("2023")))
+        self.assertFalse(os.path.exists(self.finished("2024")))
