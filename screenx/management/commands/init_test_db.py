@@ -24,7 +24,6 @@ class Command(BaseCommand):
             if clear:
                 c.execute("drop schema public cascade")
                 c.execute("create schema public")
-            c.execute("create extension if not exists rdkit")
             c.execute("create extension if not exists unaccent")
         if not no_migrate:
             self.stdout.write("Running migrations...")
@@ -55,7 +54,7 @@ class Command(BaseCommand):
             init_fixtures_dir = join_path(app_config.path, "fixtures", "init")
             if os.path.isdir(init_fixtures_dir):
                 self._load_fixtures(init_fixtures_dir)
-        self._load_fixtures("playwright_tests/fixtures")
+        self._load_fixtures("uitests/fixtures")
 
     def _seed_metadata_templates(self):
         """A template with all basic data types for the notebook UI tests."""

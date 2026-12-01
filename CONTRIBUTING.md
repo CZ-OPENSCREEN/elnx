@@ -70,6 +70,7 @@ uv run ruff check
 uv run pyrefly check --min-severity error
 ```
 
+We have Playwright UI tests, some written in Python and some in JS, see instructions in [uitests/README.md].
 
 ## Filing a pull request
 

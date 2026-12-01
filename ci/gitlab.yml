@@ -138,8 +138,7 @@ ui-test:
     paths:
       - coverage-report.xml
       - playwright-report.xml
-      - playwright_tests/test-results
-      - playwright_pytests/test-results
+      - uitests/test-results
       - playwright-js-junit-report.xml
     reports:
       junit:

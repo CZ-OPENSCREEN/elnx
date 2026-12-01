@@ -1,0 +1,11 @@
+node_modules/
+/test-results/
+/playwright-report/
+*.pyc
+__pycache__/
+.pytest_cache/
+.coverage
+htmlcov/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
