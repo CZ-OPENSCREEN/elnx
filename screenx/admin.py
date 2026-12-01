@@ -9,8 +9,8 @@ from django.http import HttpRequest, HttpResponseRedirect
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from django.apps import apps
+from django.db.models import Count
 
-from sxmetadata.models import LinkableContentType, TemplateableContentType
 # from django.urls import path
 # from django.urls import reverse
 
@@ -56,14 +56,14 @@ admin_site.register(auth_models.Group, GroupAdmin)
 #admin_site.register(TemplateableContentType)
 
 
-class LinkableContentInline(admin.TabularInline):
-    model = LinkableContentType
-    extra = 1
-
-
-class TemplateableContentInline(admin.TabularInline):
-    model = TemplateableContentType
-    extra = 1
+# class LinkableContentInline(admin.TabularInline):
+#     model = LinkableContentType
+#     extra = 1
+#
+#
+# class TemplateableContentInline(admin.TabularInline):
+#     model = TemplateableContentType
+#     extra = 1
 
 
 class UserGroupInline(admin.TabularInline):
@@ -73,8 +73,19 @@ class UserGroupInline(admin.TabularInline):
 
 @admin.register(models.UserGroup, site=admin_site)
 class UserGroupAdmin(admin.ModelAdmin):
+    list_display = ("name", "short_name", "user_count", "description")
+    search_fields = ["name"]
+    ordering = ('name',)
     exclude = ["tags", "settings"]
-    inlines = (LinkableContentInline, TemplateableContentInline, UserGroupInline)
+    inlines = (UserGroupInline,)
+
+    @admin.display(description="Users")
+    def user_count(self, obj):
+        return obj.user_count
+
+    def get_queryset(self, request):
+        return super().get_queryset(request) \
+                .annotate(user_count=Count('user'))
 
 
 if apps.is_installed("rest_framework.authtoken"):
