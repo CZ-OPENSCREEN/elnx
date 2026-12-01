@@ -5,8 +5,10 @@ useDefault = true
 description = "generic-password false positives"
 regexTarget = "secret"
 regexes = [
-    '''(?i)^(test|failed_|db_|root_|my)?password$''',
-    '''(?i)^(n0t-So-s3cret-pass(-test)?|TODOrandom|change-?me)$''',
+    '''(?i)^(test|failed_|db_|root_|my|wrong)?password$''',
+    '''(?i)^(n0t-So-s3cret-pass(-test)?|TODOrandom|change-?me|sx-uitest)$''',
     '''(?i)^!disabled$''',
     '''(?i)^[*]*REMOVED[*]*$''',
+    # OTP 'secret' used in UI tests
+    '''6FO32RHU6EKTH2DGTRGJQ6FBVVSB7ORT''',
 ]
