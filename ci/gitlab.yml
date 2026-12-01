@@ -157,7 +157,7 @@ public-projection:
   needs:  # only run if both test jobs passed
     - backend-test
     - ui-test
-  image: docker.io/library/python:3.14-alpine
+  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/alpine:3.24
   tags:
     - engineer
   variables:
@@ -175,6 +175,7 @@ public-projection:
   script:
     - env
     - apk add --no-cache git bash git-filter-repo glab openssh-client
+    - apk add --no-cache betterleaks --repository=https://dl-cdn.alpinelinux.org/alpine/edge/testing
     - glab config set check_update false
     # load SSH key from GitLab secure file
     - glab auth login --hostname "$CI_SERVER_FQDN" --job-token "$CI_JOB_TOKEN" --api-protocol "$CI_SERVER_PROTOCOL"
@@ -188,7 +189,12 @@ public-projection:
     # CI checks out a detached HEAD, but the projection script needs a named branch
     - git checkout -B "$CI_COMMIT_BRANCH" "origin/$CI_COMMIT_BRANCH"
     - bash ci/public-projection.sh /tmp/screenx-public
-    - cd /tmp/screenx-public/screenx
+    - cd /tmp/screenx-public
+    # copy through git bundle HEAD to make sure only this branch stays
+    - git -C screenx bundle create ../screenx.git HEAD && git clone ./screenx.git screenx2
+    - cd screenx2
+    # if this step fails on some false positive, feel free to add it to ci/betterleaks.toml
+    - betterleaks git . -v --config ci/betterleaks.toml
     # plain push on master: if you need to force-push master, do it manually
     # i.e. use this to force-push a branch, copy it to master, merge it (merge commit should push cleanly)
     - git push $(test "$CI_COMMIT_BRANCH" = "master" || printf --force) "git@github.com:CZ-OPENSCREEN/elnx.git" "HEAD:refs/heads/$CI_COMMIT_BRANCH"
