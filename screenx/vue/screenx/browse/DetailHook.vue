@@ -1,5 +1,5 @@
  <template>
-     <div class="sx-object-section" v-for="(a, idx) in attrs">
+     <div class="sx-object-section" v-for="(a, idx) in attrs" v-show="!a.hideEmpty || a.count">
         <div class="sx-object-title" v-if="a.label">
             <div class="left items-start">
                 <q-icon :name="a.icon" v-if="a.icon"></q-icon>
