@@ -87,7 +87,7 @@
     <resizable-drawer v-model="ldOpen"
                       side="left"
                       :start-width="ldStartWidth"
-                      :overlay="letfDrawerOverlay"
+                      :overlay="letfDrawerOverlay ?? $q.screen.lt.lg"
                       :fab="!!$slots.left" >
         <slot name="left" />
     </resizable-drawer>
@@ -96,7 +96,7 @@
                       v-model="rdOpen"
                       side="right"
                       :start-width="rdStartWidth"
-                      :overlay="rightDrawerOverlay" >
+                      :overlay="rightDrawerOverlay ?? $q.screen.lt.lg" >
         <slot name="right" />
     </resizable-drawer>
 
@@ -183,14 +183,10 @@ export default {
         // navigation: Array,
         // user: Object,
         letfDrawerOverlay: {
-            default(){
-                return Screen.lt.lg;
-            }
+            default: null
         },
         rightDrawerOverlay: {
-            default(){
-                return Screen.lt.lg;
-            }
+            default: null
         },
     },
     components: {
@@ -245,7 +241,7 @@ export default {
             return null;
         });
 
-        const ldOpen = ref(Boolean(slots.left && Screen.gt.sm));
+        const ldOpen = ref(Boolean(slots.left && !Screen.lt.lg));
         const rdOpen = ref(true);
 
         useWindowMessages();

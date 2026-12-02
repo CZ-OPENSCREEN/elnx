@@ -149,7 +149,7 @@
         setup(props, {slots}){
             const {navs} = useNavigation(inject("navigation"));
 
-            const ldOpen = ref(Boolean(slots.left && Screen.gt.sm));
+            const ldOpen = ref(Boolean(slots.left && !Screen.lt.lg));
 
             const startYear = window.START_YEAR;
             const currentYear = window.CURRENT_YEAR;
